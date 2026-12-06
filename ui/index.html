@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kockers Craft — база знаний и стилей</title>
+    <!-- INLINE_STYLES -->
+  </head>
+  <body>
+    <div class="app-shell" id="app-shell">
+      <header class="topbar">
+        <div class="topbar__row">
+          <div class="brand">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 256 256" width="28" height="28">
+                <rect width="256" height="256" rx="56" fill="#262d36" />
+                <g transform="translate(128 128) scale(0.76) translate(-128 -128)">
+                  <path
+                    d="M64,52 V192 H204"
+                    fill="none"
+                    stroke="#ececef"
+                    stroke-width="34"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M156,42 C164,84 176,96 218,104 C176,112 164,124 156,166 C148,124 136,112 94,104 C136,96 148,84 156,42 Z"
+                    fill="#ff5e6c"
+                  />
+                </g>
+              </svg>
+            </span>
+            <div class="brand__title-wrap">
+              <span class="brand__title">Kockers <b>Craft</b></span>
+              <span class="env-pill" id="env-badge">Загрузка…</span>
+            </div>
+          </div>
+
+          <div class="topbar__actions">
+            <button
+              type="button"
+              class="btn btn--primary btn--sm"
+              id="btn-new-entry"
+              hidden
+            >
+              + Запись
+            </button>
+            <button
+              type="button"
+              class="btn btn--soft btn--sm"
+              id="btn-git"
+              aria-label="Коммит в Git"
+              hidden
+            >
+              <span class="status-dot" id="git-dot" aria-hidden="true"></span>
+              <span id="git-label">Git</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn--soft btn--sm"
+              id="btn-theme"
+              aria-label="Переключить тему оформления"
+            >
+              <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
+              <span id="theme-label">Тёмная</span>
+            </button>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Разделы дашборда" id="main-tabs">
+          <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" data-tab="catalog">
+            <span>Каталог</span>
+            <span class="nav-tab__count" id="count-catalog">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="anti-patterns">
+            <span>Анти-паттерны</span>
+            <span class="nav-tab__count" id="count-anti-patterns">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="styles">
+            <span>Стили</span>
+            <span class="nav-tab__count" id="count-styles">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="checklists">
+            <span>Чеклисты и проверка</span>
+            <span class="nav-tab__count" id="count-checklists">0</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="projects">
+            <span>Проекты</span>
+            <span class="nav-tab__count" id="count-projects">0</span>
+          </button>
+        </nav>
+      </header>
+
+      <main class="main-scroll" id="main-scroll">
+        <div class="main-inner" id="main-content"></div>
+      </main>
+    </div>
+
+    <div class="scrim scrim--sheet" id="drawer-scrim" hidden>
+      <aside
+        class="drawer"
+        id="entry-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
+      ></aside>
+    </div>
+
+    <div class="scrim scrim--dialog" id="modal-scrim" hidden>
+      <section
+        class="modal"
+        id="modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      ></section>
+    </div>
+
+    <div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+    <!-- INLINE_SCRIPT -->
+  </body>
+</html>

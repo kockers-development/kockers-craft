@@ -1,0 +1,31 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "kockers-craft",
+  "displayName": "Kockers Craft",
+  "version": "1.0.0",
+  "description": "Единый справочник инженерных практик, принципов дизайна, подстилей, анти-паттернов против AI-slop и правил живого русского текста с MCP, CLI, мягкими хуками и GUI-дашбордом.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Kockers Development",
+    "url": "https://github.com/kockers-development"
+  },
+  "homepage": "https://github.com/kockers-development/kockers-craft",
+  "repository": "https://github.com/kockers-development/kockers-craft",
+  "license": "MIT",
+  "skills": "skills",
+  "hooks": "hooks.json",
+  "keywords": [
+    "plugin",
+    "mcp",
+    "hook",
+    "rules",
+    "design-system",
+    "antigravity",
+    "ai"
+  ],
+  "suggestedPrompts": [
+    "Открыть дашборд Kockers Craft",
+    "Собрать бриф Kockers Craft для нового проекта на Windows/Tauri",
+    "Проверить текущий UI на анти-паттерны и правила Kockers Craft"
+  ]
+}

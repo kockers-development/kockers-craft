@@ -1,0 +1,171 @@
+<div align="center">
+  <img src="assets/logo.svg" width="84" height="84" alt="Kockers Craft" />
+  <h1>Kockers Craft</h1>
+  <p>Справочник инженерных практик, принципов дизайна, стилей, анти-паттернов против AI-slop, правил русского текста и защиты дизайна проектов — для AI-агентов и разработчиков, с MCP-сервером, CLI, хуком проверки и GUI-дашбордом.</p>
+
+  <p>
+    <img src="https://img.shields.io/badge/Antigravity-MCP%20App-3d8bff?style=flat-square" alt="Antigravity MCP App" />
+    <img src="https://img.shields.io/badge/Node.js-20%2B-5fc98a?style=flat-square" alt="Node.js 20+" />
+    <img src="https://img.shields.io/badge/license-MIT-a8a8af?style=flat-square" alt="MIT License" />
+  </p>
+</div>
+
+---
+
+Работает локально без `node_modules` в установленном плагине и экономит контекст агента: собирает компактный бриф под платформу и задачу, ищет по базе через BM25 и открывает единый бандл `dist/app.html` в браузере или внутри Antigravity как MCP App.
+
+## Разделы базы знаний
+
+- **`knowledge/principles/`** — базовые принципы дизайна, иерархии, сетки `4px/8px`, контраста, типографики, движения и предсказуемых состояний загрузки и ошибок.
+- **`knowledge/anti-patterns/`** — анти-паттерны против AI-slop и ошибок вёрстки с парами «Как не надо / Как надо» и наглядными примерами в дашборде.
+- **`knowledge/platforms/`** — практики по платформам:
+  - `desktop-tauri/` — Windows 11, Tauri 2, Rust, WebView2, прокрутка 165 FPS и чеклист «Не бесит»;
+  - `android-compose/` — Kotlin, Jetpack Compose, зоны нажатия 48dp, M3E, WorkManager;
+  - `web-fullstack/` — React, CSS, Tailwind 4, SQLite, Cloudflare;
+  - `browser-extensions/` — MV3, хранение данных, изоляция стилей;
+  - `ru-text/` — русский текст интерфейса, типографика, ошибки и пустые состояния;
+  - `engineering-qa/` — проверка через CDP, автотесты без подгонки, гигиена Git и релизов.
+- **`knowledge/checklists/`** — сводные чеклисты старта и сдачи по платформам.
+- **`knowledge/styles/`** — стили дизайна (`kockers-soft-minimal`, `material-3-expressive`) с `style.json`, `GUIDE.md`, `tokens.json` и `tokens.css`.
+- **`knowledge/projects.json`** — общий реестр проектов организации `kockers-development` с режимами защиты и применения дизайна.
+
+## Установка
+
+### Antigravity CLI
+
+```bash
+agy plugin install https://github.com/kockers-development/kockers-craft
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/kockers-development/kockers-craft/main/scripts/install.ps1 | iex
+```
+
+### macOS и Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kockers-development/kockers-craft/main/scripts/install.sh | sh
+```
+
+После установки перезапусти Antigravity — MCP-сервер, хук проверки, дашборд в сайдбаре и скилл `/kockers-craft` подключатся автоматически.
+
+## Подключение к разным агентам
+
+Команда копирует локальный скилл и выводит готовые конфиги подключения:
+
+```sh
+node dist/cli.mjs sync-adapters
+```
+
+- **Claude Code:**
+  ```sh
+  claude mcp add kockers-craft -- node ~/.gemini/config/plugins/kockers-craft/dist/server.mjs
+  ```
+- **Cursor (`.cursor/mcp.json`):**
+  ```json
+  {
+    "mcpServers": {
+      "kockers-craft": {
+        "command": "node",
+        "args": ["~/.gemini/config/plugins/kockers-craft/dist/server.mjs"]
+      }
+    }
+  }
+  ```
+- **Codex (`~/.codex/config.toml`):**
+  ```toml
+  [mcp_servers.kockers-craft]
+  command = "node"
+  args = ["~/.gemini/config/plugins/kockers-craft/dist/server.mjs"]
+  ```
+
+## Реестр проектов и защита своего дизайна
+
+Чтобы агент не переписывал существующий визуальный язык проектов, реестр разделён на три слоя:
+
+1. **Общие проекты организации (`knowledge/projects.json`, `scope: "org"`)** — хранятся в Git-репозитории `kockers-development/kockers-craft`. Валидатор запрещает в этом файле локальные пути `pathPrefix`, личные данные и секреты. Стартовые проекты: `kockers-craft`, `session-map`, `kockers-updater`.
+2. **Личные проекты (`~/.kockers-craft/projects.local.json`, `scope: "local"`)** — хранятся только на компьютере разработчика, никогда не попадают в Git и не пересобирают `dist/index.json`. Папку можно переопределить через переменную среды `KOCKERS_CRAFT_LOCAL_DIR`.
+3. **Маркер проекта (`.kockers-craft.json`)** — файл в корне проекта с наивысшим приоритетом при определении режима.
+
+Режимы дизайна (`designMode`):
+- `preserve` — дизайн защищён: палитра, типографика и скругления не меняются без прямого запроса пользователя; хук пропускает стилевые и layout-замечания, оставляя производительность, `ru-text` и защиту коммитов.
+- `audit-only` — дизайн-код проекта сохраняется, предлагаются точечные исправления анти-паттернов и оптимизация производительности.
+- `extract-style` — у проекта свой стиль, который стоит вынести в общую базу `knowledge/styles/`.
+- `adopt-style` — проект использует привязанный стиль `styleId` из базы (`kockers-soft-minimal` и др.).
+- `redesign` — дизайн открыт к переработке и выбору стиля.
+
+Статусы (`designStatus`): `approved`, `in-progress`, `needs-cleanup`, `frozen` (замороженный статус защищает дизайн наравне с `preserve`). Для незарегистрированных существующих проектов `craft_brief` напоминает сначала согласовать режим с пользователем и сохранить его через `craft_projects` или `craft projects`.
+
+## MCP-инструменты
+
+| Инструмент | Что делает |
+|---|---|
+| `craft_brief` | Собирает компактный бриф (2–3 КБ) под `platforms`, `taskType` и текущий проект (`project` или `cwd`) |
+| `craft_projects` | Управляет общими и личными проектами (`list`, `resolve`, `set`, `remove`) и определяет режим дизайна по `cwd` или `filePath` |
+| `craft_search` | Ищет по базе через BM25 с поддержкой русской и английской морфологии (`ё → е`) и фильтрами `kind`, `domain`, `platform`, `severity`, `tag` |
+| `craft_get` | Возвращает полное содержимое одной или нескольких карточек по `id` |
+| `craft_styles` | Показывает список стилей дизайна или полный `GUIDE.md` и токены выбранного `styleId` |
+| `craft_check` | Проверяет код, русские строки и сообщения коммитов: сетку `4px/8px`, боковые `border-left/right`, `scrollbar-width`, нативные пикеры, градиентный текст, `animation: both`, `ru-text` и маркеры AI |
+| `craft_add_entry` | Добавляет или обновляет карточку в `knowledge/`, проверяет секреты и пересобирает индекс |
+| `open_kockers_craft` | Открывает встроенный MCP App дашборда (`ui://kockers-craft/app.html`) |
+
+## CLI `craft`
+
+```sh
+craft brief --platform windows-tauri --task feature --cwd .
+craft projects list
+craft projects resolve --cwd .
+craft projects set --id my-app --name "My App" --scope local --mode preserve --status approved --path "D:\Projects\MyApp"
+craft search "прокрутка 165" --platform windows-tauri
+craft get anti-patterns/side-border-on-rounded-card
+craft style list
+craft style show kockers-soft-minimal
+craft check src/styles.css src/App.tsx --commit-msg "feat(ui): обновил шапку"
+craft add --id desktop-tauri/my-rule --title "..." --kind rule --domain platform --platforms windows-tauri --severity high --summary "..."
+craft validate
+craft ui --port 4177
+```
+
+## GUI-дашборд и хук проверки
+
+- **`craft ui`** запускает локальный сервер `http://127.0.0.1:4177` с быстрым поиском по клавише `/`, галереей примеров анти-паттернов, интерактивными сценами стилей, вкладкой реестра проектов, созданием карточек, живым чекером и отправкой изменений `knowledge/` в Git.
+- **`dist/hook.mjs`** работает как `PreInvocation`-хук: при правках UI-файлов и русских строк подсказывает проблемные места со ссылками на карточки, учитывает `designMode` и `ignoreRules` проекта из реестра и блокирует коммит при упоминании AI/Claude/Anthropic.
+
+## Структура репозитория
+
+```text
+Kockers Craft/
+├── assets/          # Логотип и шрифт Kockers Sans
+├── knowledge/       # База знаний (Markdown + YAML frontmatter + styles/ + projects.json)
+├── src/
+│   ├── core/        # types, frontmatter, loader, projects, search, brief, writer, checker
+│   ├── server.ts    # MCP-сервер + MCP App
+│   ├── ui-server.ts # Локальный HTTP-сервер (127.0.0.1)
+│   ├── cli.ts       # Универсальный CLI craft
+│   └── hook.ts      # Мягкий PreInvocation-хук
+├── ui/              # Исходники единого GUI-дашборда
+├── skills/          # Кросс-агентный скилл SKILL.md
+├── scripts/         # build.mjs, install.ps1, install.sh
+└── dist/            # Собранные самодостаточные бандлы и index.json
+```
+
+## Разработка и проверка
+
+```sh
+pnpm install
+pnpm run typecheck
+pnpm run build
+pnpm test
+pnpm run validate
+pnpm run check
+```
+
+## Безопасность
+
+Подробности — в [SECURITY.md](./SECURITY.md). В базу знаний запрещено добавлять токены, пароли, приватные ключи и локальные пути — валидатор блокирует такие файлы при сборке и записи.
+
+## Лицензия
+
+[MIT](LICENSE)

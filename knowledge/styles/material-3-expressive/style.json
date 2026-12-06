@@ -1,0 +1,87 @@
+{
+  "id": "material-3-expressive",
+  "name": "Material 3 Expressive",
+  "tagline": "Выразительный язык Google M3E: физика пружин Spatial/Effects, 10 ступеней скруглений с морфингом форм, контрастная типографика и динамические тональные роли.",
+  "status": "stable",
+  "author": "Google Material Design (адаптация Kockers)",
+  "bestFor": [
+    "Android-приложения на Jetpack Compose с живым тактильным откликом",
+    "Продуктовые и творческие веб-сервисы с выразительными акцентами и редакционной иерархией",
+    "Сенсорные и адаптивные интерфейсы (от смартфона до широкого десктопа)"
+  ],
+  "avoidFor": [
+    "Строго монохромные утилитарные панели с высокой плотностью таблиц",
+    "Ситуации, где любое перепрыгивание или пружинный отскок мешает чтению быстро меняющихся цифр"
+  ],
+  "palette": {
+    "dark": {
+      "ground": "#131218",
+      "surface": "#1f1d26",
+      "raised": "#2a2733",
+      "fg": "#e8e3ef",
+      "dim": "#cbc4d6",
+      "accent": "#cfbcff",
+      "accentInk": "#361e73",
+      "danger": "#ffb4ab",
+      "ok": "#7adc9a",
+      "line": "#494554"
+    },
+    "light": {
+      "ground": "#faf8ff",
+      "surface": "#f0ecf7",
+      "raised": "#e7e1f0",
+      "fg": "#1c1b22",
+      "dim": "#494554",
+      "accent": "#654ea3",
+      "accentInk": "#ffffff",
+      "danger": "#b3261e",
+      "ok": "#1e7a45",
+      "line": "#cac4d4"
+    }
+  },
+  "radii": {
+    "none": "0px",
+    "extra-small": "4px",
+    "small": "8px",
+    "medium": "12px",
+    "large": "16px",
+    "large-increased": "20px",
+    "extra-large": "28px",
+    "extra-large-increased": "32px",
+    "extra-extra-large": "48px",
+    "full": "9999px"
+  },
+  "motion": {
+    "philosophy": "Физика пружин: Spatial Springs управляют положением, размером и морфингом форм с лёгким отскоком; Effects Springs управляют цветом и прозрачностью с критическим затуханием 1.0 без отскока.",
+    "curves": {
+      "fast-spatial": "cubic-bezier(0.42, 1.67, 0.21, 0.90)",
+      "default-spatial": "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
+      "slow-spatial": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+      "fast-effects": "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
+      "default-effects": "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
+      "slow-effects": "cubic-bezier(0.34, 0.88, 0.34, 1.00)"
+    },
+    "durations": {
+      "fast-effects": "150ms",
+      "default-effects": "200ms",
+      "slow-effects": "300ms",
+      "fast-spatial": "350ms",
+      "default-spatial": "500ms",
+      "slow-spatial": "650ms"
+    }
+  },
+  "typography": {
+    "displayFont": "\"Roboto Flex\", \"Google Sans Flex\", ui-sans-serif, system-ui, sans-serif",
+    "bodyFont": "\"Roboto Flex\", \"Google Sans\", ui-sans-serif, system-ui, sans-serif",
+    "monoFont": "\"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace",
+    "notes": "30 стилей (15 базовых + 15 emphasized) с вариативными осями wght, wdth, opsz и GRAD. Emphasized-роли усиливают иерархию заголовков и ключевых действий без кикеров и градиентов."
+  },
+  "principles": [
+    "Две семьи пружин: Spatial с мягким overshoot для движения и морфинга форм, Effects с damping 1.0 для цвета и прозрачности",
+    "10 ступеней скруглений (0–48dp + full) и живой морфинг углов при нажатии/выборе в Split Button и Button Groups",
+    "30 типографических ролей (15 базовых + 15 emphasized) через вариативные оси шрифта",
+    "Тональные контейнеры surface-container без лишних рамок, сетка 4/8dp, Window Size Classes и 48dp зоны касания",
+    "Выразительные паттерны: Button Groups, Split Button, Floating Toolbar и морфящийся Loading Indicator"
+  ],
+  "previewPreset": "material-3-expressive"
+}
