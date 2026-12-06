@@ -188,7 +188,7 @@ export const SEVERITY_LABELS: Record<EntrySeverity, string> = {
 const SEVERITY_DOT_CLASS: Record<EntrySeverity, string> = {
   critical: "status-dot--danger",
   high: "status-dot--warn",
-  medium: "status-dot--accent",
+  medium: "status-dot--info",
   tip: "status-dot--ok",
 };
 
@@ -301,7 +301,9 @@ function appendInlineMarkdown(parent: HTMLElement, text: string): void {
     }
     const token = match[0];
     if (token.startsWith("**") && token.endsWith("**")) {
-      parent.appendChild(h("strong", { text: token.slice(2, -2) }));
+      const strong = h("strong");
+      appendInlineMarkdown(strong, token.slice(2, -2));
+      parent.appendChild(strong);
     } else if (token.startsWith("`") && token.endsWith("`")) {
       parent.appendChild(h("code", { text: token.slice(1, -1) }));
     } else if (token.startsWith("[")) {
@@ -534,7 +536,7 @@ function renderCatalogView(state: UiState, actions: AppActions): HTMLElement {
     attrs: {
       id: "catalog-search",
       type: "text",
-      placeholder: "Поиск по карточкам, тегам и правилам…",
+      placeholder: "Найти правило, тег или анти-паттерн…",
       value: state.searchQuery,
       "aria-label": "Поиск по базе знаний",
     },
@@ -690,26 +692,31 @@ function buildCatalogResults(filtered: KnowledgeEntry[], actions: AppActions): H
 
     const mid = h(
       "div",
-      { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+      { className: "entry-card__body" },
       h("div", { className: "entry-card__title", text: entry.title }),
       h("div", { className: "entry-card__summary", text: entry.summary }),
     );
 
     const footTags = h("div", { className: "tags-row" });
-    if (entry.demoId) {
-      footTags.appendChild(h("span", { className: "tag-pill tag-pill--accent", text: "Демо" }));
-    }
-    if (entry.ruleId) {
-      footTags.appendChild(h("span", { className: "tag-pill tag-pill--mono", text: entry.ruleId }));
-    }
-    for (const p of entry.platforms.slice(0, 2)) {
-      footTags.appendChild(h("span", { className: "tag-pill", text: PLATFORM_LABELS[p] }));
+    if (entry.platforms.length > 0) {
+      const firstPlatform = entry.platforms[0];
+      footTags.appendChild(h("span", { className: "tag-pill", text: PLATFORM_LABELS[firstPlatform] }));
     }
     for (const tag of entry.tags.slice(0, 2)) {
       footTags.appendChild(h("span", { className: "tag-pill", text: `#${tag}` }));
     }
+    const extraTags = entry.tags.length > 2 ? entry.tags.length - 2 : 0;
 
-    card.append(top, mid, h("div", { className: "entry-card__foot" }, footTags));
+    card.append(
+      top,
+      mid,
+      h(
+        "div",
+        { className: "entry-card__foot" },
+        footTags,
+        extraTags > 0 ? h("span", { className: "tags-more", text: `+${extraTags}` }) : null,
+      ),
+    );
     grid.appendChild(card);
   }
 
@@ -923,19 +930,19 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
       h("button", {
         className: `seg__btn${subtab === "tokens" ? " is-active" : ""}`,
         text: "Токены",
-        attrs: { type: "button" },
+        attrs: { type: "button", role: "tab", "aria-selected": String(subtab === "tokens") },
         onClick: () => actions.onStyleSubtabChange(style.id, "tokens"),
       }),
       h("button", {
         className: `seg__btn${subtab === "principles" ? " is-active" : ""}`,
         text: "Принципы и применимость",
-        attrs: { type: "button" },
+        attrs: { type: "button", role: "tab", "aria-selected": String(subtab === "principles") },
         onClick: () => actions.onStyleSubtabChange(style.id, "principles"),
       }),
       h("button", {
         className: `seg__btn${subtab === "guide" ? " is-active" : ""}`,
         text: "Гайд и CSS",
-        attrs: { type: "button" },
+        attrs: { type: "button", role: "tab", "aria-selected": String(subtab === "guide") },
         onClick: () => actions.onStyleSubtabChange(style.id, "guide"),
       }),
     );
@@ -946,23 +953,34 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
       const swatches = h("div", { className: "swatch-grid" });
       const palette = style.palette[previewTheme];
       for (const [key, hex] of Object.entries(palette) as Array<[keyof StyleColorSet, string]>) {
-        swatches.appendChild(
-          h(
-            "button",
-            {
-              className: "swatch-btn",
-              attrs: { type: "button", "aria-label": `Копировать цвет ${key} ${hex}` },
-              onClick: () => actions.onCopyText(hex, `Скопирован цвет ${hex}`),
+        let copiedTimer: number | null = null;
+        const hexEl = h("span", { className: "swatch-btn__hex", text: hex });
+        const swatchBtn = h(
+          "button",
+          {
+            className: "swatch-btn",
+            attrs: { type: "button", "aria-label": `Копировать цвет ${key} ${hex}` },
+            onClick: () => {
+              actions.onCopyText(hex, `Скопирован цвет ${hex}`);
+              swatchBtn.classList.add("is-copied");
+              hexEl.textContent = "Скопировано";
+              if (copiedTimer !== null) window.clearTimeout(copiedTimer);
+              copiedTimer = window.setTimeout(() => {
+                copiedTimer = null;
+                swatchBtn.classList.remove("is-copied");
+                hexEl.textContent = hex;
+              }, 1200);
             },
-            h("span", { className: "swatch-btn__dot", style: { background: hex } }),
-            h(
-              "span",
-              { className: "swatch-btn__meta" },
-              h("span", { className: "swatch-btn__name", text: COLOR_TOKEN_LABELS[key] ?? key }),
-              h("span", { className: "swatch-btn__hex", text: hex }),
-            ),
+          },
+          h("span", { className: "swatch-btn__dot", style: { background: hex } }),
+          h(
+            "span",
+            { className: "swatch-btn__meta" },
+            h("span", { className: "swatch-btn__name", text: COLOR_TOKEN_LABELS[key] ?? key }),
+            hexEl,
           ),
         );
+        swatches.appendChild(swatchBtn);
       }
 
       const radiiBox = h("div", { className: "radii-pills" });
@@ -978,7 +996,9 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
       }
 
       const motionList = h("ul", { className: "plain-list" });
-      motionList.appendChild(h("li", { text: style.motion.philosophy }));
+      const motionPhilLi = h("li");
+      appendInlineMarkdown(motionPhilLi, style.motion.philosophy);
+      motionList.appendChild(motionPhilLi);
       for (const [k, v] of Object.entries(style.motion.curves)) {
         motionList.appendChild(h("li", { text: `${k}: ${v}` }));
       }
@@ -988,6 +1008,9 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
           .join(" · ");
         motionList.appendChild(h("li", { text: `Длительности: ${durLine}` }));
       }
+
+      const typoNotesEl = h("div", { className: "plain-list", style: { color: "var(--dim)", fontSize: "13px", paddingLeft: "0" } });
+      appendInlineMarkdown(typoNotesEl, style.typography.notes);
 
       card.appendChild(swatches);
       card.appendChild(
@@ -1000,7 +1023,7 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
             h("div", { className: "subpanel__title", text: "Шкала скруглений" }),
             radiiBox,
             h("div", { className: "subpanel__title", text: "Типографика", style: { marginTop: "8px" } }),
-            h("div", { text: style.typography.notes, style: { color: "var(--dim)", fontSize: "13px" } }),
+            typoNotesEl,
           ),
           h(
             "div",
@@ -1012,13 +1035,25 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
       );
     } else if (subtab === "principles") {
       const prList = h("ul", { className: "plain-list" });
-      for (const p of style.principles) prList.appendChild(h("li", { text: p }));
+      for (const p of style.principles) {
+        const li = h("li");
+        appendInlineMarkdown(li, p);
+        prList.appendChild(li);
+      }
 
       const bestList = h("ul", { className: "plain-list" });
-      for (const b of style.bestFor) bestList.appendChild(h("li", { text: b }));
+      for (const b of style.bestFor) {
+        const li = h("li");
+        appendInlineMarkdown(li, b);
+        bestList.appendChild(li);
+      }
 
       const avoidList = h("ul", { className: "plain-list" });
-      for (const a of style.avoidFor) avoidList.appendChild(h("li", { text: a }));
+      for (const a of style.avoidFor) {
+        const li = h("li");
+        appendInlineMarkdown(li, a);
+        avoidList.appendChild(li);
+      }
 
       card.appendChild(
         h(
@@ -1137,10 +1172,12 @@ function renderChecklistsView(state: UiState, actions: AppActions): HTMLElement 
   if (activeChecklist) {
     const seg = h("div", { className: "chip-group" });
     for (const cl of checklists) {
+      const raw = cl.title.replace(/^Чеклист\s+/i, "").trim();
+      const label = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : cl.title;
       seg.appendChild(
         h("button", {
           className: `chip${cl.id === activeChecklist.id ? " is-active" : ""}`,
-          text: cl.title.replace(/^Чеклист\s+/i, ""),
+          text: label,
           attrs: { type: "button" },
           onClick: () => actions.onSelectChecklist(cl.id),
         }),
@@ -1184,15 +1221,17 @@ function renderChecklistsView(state: UiState, actions: AppActions): HTMLElement 
       listEl.appendChild(h("div", { className: "checklist-section-title", text: block.section }));
       for (const item of block.items) {
         const isChecked = Boolean(checkedMap[item.index]);
+        const textEl = h("span", { className: "check-item__text" });
+        appendInlineMarkdown(textEl, item.text);
         const btn = h(
           "button",
           {
             className: `check-item${isChecked ? " is-checked" : ""}`,
-            attrs: { type: "button", "aria-pressed": String(isChecked) },
+            attrs: { type: "button", role: "checkbox", "aria-checked": String(isChecked) },
             onClick: () => actions.onToggleChecklistItem(activeChecklist.id, item.index),
           },
           h("span", { className: "check-box", attrs: { "aria-hidden": "true" } }, isChecked ? createIcon("check", 12) : null),
-          h("span", { className: "check-item__text", text: item.text }),
+          textEl,
         );
         listEl.appendChild(btn);
       }
@@ -1445,7 +1484,7 @@ function renderProjectsView(state: UiState, actions: AppActions): HTMLElement {
   localDesc.append(
     document.createTextNode("Хранятся в "),
     h("code", { text: localHint }),
-    document.createTextNode(", никогда не попадают в Git и видны только тебе."),
+    document.createTextNode(" — в Git не попадают и видны только тебе."),
   );
 
   const privacyBanner = h(
@@ -1621,7 +1660,9 @@ function renderProjectsView(state: UiState, actions: AppActions): HTMLElement {
 
   const tbody = h("tbody");
   for (const project of filtered) {
-    const matchParts = [project.match?.repo, project.match?.dirName, project.match?.pathPrefix]
+    const dirName = project.match?.dirName?.trim();
+    const includeDirName = Boolean(dirName && dirName.toLowerCase() !== project.name.trim().toLowerCase());
+    const matchParts = [project.match?.repo, includeDirName ? dirName : undefined, project.match?.pathPrefix]
       .map((s) => s?.trim())
       .filter((s): s is string => Boolean(s));
 
@@ -1710,7 +1751,7 @@ function renderProjectsView(state: UiState, actions: AppActions): HTMLElement {
 
     if (showActionsCol) {
       const editable = canEditProject(project);
-      const actionsCell = h("td");
+      const actionsCell = h("td", { attrs: { "data-label": "Действия" } });
       if (editable) {
         actionsCell.appendChild(
           h(
@@ -1794,7 +1835,7 @@ export function renderEntryDrawer(
 
   const headerActions = h(
     "div",
-    { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" } },
+    { className: "drawer__actions" },
     h(
       "button",
       {
@@ -1837,32 +1878,33 @@ export function renderEntryDrawer(
     );
   }
 
-  headerActions.appendChild(
-    h(
-      "button",
-      {
-        className: "btn btn--soft btn--sm",
-        attrs: { type: "button", "aria-label": "Закрыть карточку" },
-        onClick: actions.onCloseDrawer,
-      },
-      createIcon("close", 14),
-    ),
+  const closeBtn = h(
+    "button",
+    {
+      className: "btn btn--soft btn--sm btn--icon-sm",
+      attrs: { type: "button", "aria-label": "Закрыть карточку" },
+      onClick: actions.onCloseDrawer,
+    },
+    createIcon("close", 14),
+  );
+
+  const badges = h(
+    "div",
+    { className: "drawer__badges" },
+    makeSeverityBadge(entry.severity),
+    h("span", { className: "kind-pill", text: KIND_LABELS[entry.kind] }),
+    h("span", { className: "tag-pill tag-pill--mono", text: entry.id }),
   );
 
   const head = h(
     "div",
     { className: "drawer__head" },
-    h(
-      "div",
-      { style: { display: "flex", flexDirection: "column", gap: "8px", minWidth: "0" } },
-      h("span", { className: "tag-pill tag-pill--mono", text: entry.id, style: { alignSelf: "flex-start" } }),
-      h("h2", { className: "drawer__title", attrs: { id: "drawer-title" }, text: entry.title }),
-    ),
+    h("div", { className: "drawer__top" }, badges, closeBtn),
+    h("h2", { className: "drawer__title", attrs: { id: "drawer-title" }, text: entry.title }),
     headerActions,
   );
 
-  const metaRow = h("div", { className: "tags-row" }, makeSeverityBadge(entry.severity));
-  metaRow.appendChild(h("span", { className: "kind-pill", text: KIND_LABELS[entry.kind] }));
+  const metaRow = h("div", { className: "tags-row" });
   metaRow.appendChild(h("span", { className: "tag-pill", text: DOMAIN_LABELS[entry.domain] }));
   for (const plat of entry.platforms) {
     metaRow.appendChild(h("span", { className: "tag-pill", text: PLATFORM_LABELS[plat] }));
@@ -1875,7 +1917,7 @@ export function renderEntryDrawer(
   }
 
   const body = h("div", { className: "drawer__body" }, metaRow);
-  body.appendChild(h("p", { text: entry.summary, style: { color: "var(--dim)" } }));
+  body.appendChild(h("p", { className: "drawer__summary", text: entry.summary }));
 
   if (entry.demoId) {
     const demo = renderAntiPatternDemo(entry.demoId, actions.notify);
@@ -1914,7 +1956,7 @@ function makeModalHeader(titleLead: string, titleBold: string, onClose: () => vo
     h(
       "button",
       {
-        className: "btn btn--soft btn--sm",
+        className: "btn btn--soft btn--sm btn--icon-sm",
         attrs: { type: "button", "aria-label": "Закрыть окно" },
         onClick: onClose,
       },
@@ -1953,7 +1995,7 @@ export function renderEntryEditorModal(
     className: "field__input",
     attrs: {
       type: "text",
-      placeholder: "Например: Запрет боковой рамки на скруглённой карточке",
+      placeholder: "Например: Запрет боковой рамки карточки",
       value: existing?.title ?? "",
     },
   });
@@ -2839,12 +2881,12 @@ export function renderProjectEditorModal(
 
   const scopeLocalBtn = h("button", {
     className: `seg__btn${selectedScope === "local" ? " is-active" : ""}`,
-    text: "Личный (только этот ПК)",
+    text: "Личный (ПК)",
     attrs: { type: "button" },
   });
   const scopeOrgBtn = h("button", {
     className: `seg__btn${selectedScope === "org" ? " is-active" : ""}`,
-    text: "Общий (kockers-development)",
+    text: "Общий (org)",
     attrs: { type: "button" },
   });
   if (!canSaveOrg) {

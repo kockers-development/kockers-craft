@@ -347,7 +347,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
     case "button-jump": {
       let badTimer: number | null = null;
       const badSaveBtn = h("button", {
-        className: "btn btn--soft btn--sm",
+        className: "btn btn--surface btn--sm",
         text: "Сохранить",
         attrs: { type: "button" },
         onClick: () => {
@@ -475,7 +475,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
 
     case "focus-ring": {
       const badBtn = h("button", {
-        className: "btn btn--soft btn--sm demo-focus-bad",
+        className: "btn btn--surface btn--sm demo-focus-bad",
         text: "Нажми мышью",
         attrs: { type: "button" },
         onClick: () => {
@@ -486,7 +486,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
 
       const goodState = h("div", { className: "demo-sample-card__sub", text: "Клик мышью чистый. Tab покажет кольцо." });
       const goodBtn = h("button", {
-        className: "btn btn--soft btn--sm",
+        className: "btn btn--surface btn--sm",
         text: "Нажми мышью",
         attrs: { type: "button" },
         onClick: () => {
@@ -604,7 +604,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         style: { color: "var(--dim)", fontSize: "11px", minHeight: "16px" },
       });
       const badBtn = h("button", {
-        className: "btn btn--soft btn--sm",
+        className: "btn btn--surface btn--sm",
         text: "Сохранить",
         attrs: { type: "button" },
         onClick: () => {
@@ -654,7 +654,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       fillBoxes();
 
       const toggleBtn = h("button", {
-        className: "btn btn--surface btn--sm",
+        className: "btn btn--soft btn--sm",
         text: "Добавить строки",
         attrs: { type: "button" },
         onClick: () => {
@@ -666,9 +666,9 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
 
       return h(
         "div",
-        { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+        { style: { display: "flex", flexDirection: "column", gap: "12px" } },
         makePairShell([badBox], [goodBox]),
-        h("div", null, toggleBtn),
+        h("div", { className: "demo-btn-row" }, toggleBtn),
       );
     }
 
@@ -744,7 +744,7 @@ export function renderStyleScene(
       style: { color: "var(--scene-dim)", fontSize: "12px" },
     });
 
-    for (const tabLabel of ["Карточки", "Токены", "Правила"]) {
+    for (const tabLabel of ["Карточки", "Стиль", "Правила"]) {
       const b = h("button", {
         className: `seg__btn${tabLabel === activeMode ? " is-active" : ""}`,
         text: tabLabel,
@@ -870,16 +870,22 @@ export function renderStyleScene(
     );
 
     let selectedPeriod = "Неделя";
-    const btnGroup = h("div", { className: "scene-m3-group" });
+    const btnGroup = h("div", {
+      className: "scene-m3-group",
+      attrs: { role: "radiogroup", "aria-label": "Период" },
+    });
     for (const label of ["День", "Неделя", "Месяц"]) {
+      const active = label === selectedPeriod;
       const b = h("button", {
-        className: `scene-m3-group-btn${label === selectedPeriod ? " is-active" : ""}`,
+        className: `scene-m3-group-btn${active ? " is-active" : ""}`,
         text: label,
-        attrs: { type: "button" },
+        attrs: { type: "button", role: "radio", "aria-checked": String(active) },
         onClick: () => {
           selectedPeriod = label;
           for (const item of Array.from(btnGroup.children)) {
-            item.classList.toggle("is-active", item.textContent === selectedPeriod);
+            const isSelected = item.textContent === selectedPeriod;
+            item.classList.toggle("is-active", isSelected);
+            item.setAttribute("aria-checked", String(isSelected));
           }
         },
       });
@@ -1060,7 +1066,7 @@ export function renderStyleScene(
 }
 
 export const FALLBACK_INDEX: KnowledgeIndex = {
-  version: "1.0.0",
+  version: "1.1.0",
   builtAt: "2026-12-06T00:00:00.000Z",
   counts: {
     total: 18,

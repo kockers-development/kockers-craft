@@ -64,11 +64,13 @@ const elBtnTheme = document.getElementById("btn-theme") as HTMLButtonElement;
 const elThemeIcon = document.getElementById("theme-icon") as HTMLElement;
 const elThemeLabel = document.getElementById("theme-label") as HTMLElement;
 const elMainTabs = document.getElementById("main-tabs") as HTMLElement;
+const elMainTabsPill = document.getElementById("main-tabs-pill") as HTMLElement;
 const elCountCatalog = document.getElementById("count-catalog") as HTMLElement;
 const elCountAnti = document.getElementById("count-anti-patterns") as HTMLElement;
 const elCountStyles = document.getElementById("count-styles") as HTMLElement;
 const elCountChecklists = document.getElementById("count-checklists") as HTMLElement;
 const elCountProjects = document.getElementById("count-projects") as HTMLElement;
+const elMainScroll = document.getElementById("main-scroll") as HTMLElement;
 const elMainContent = document.getElementById("main-content") as HTMLElement;
 const elDrawerScrim = document.getElementById("drawer-scrim") as HTMLElement;
 const elEntryDrawer = document.getElementById("entry-drawer") as HTMLElement;
@@ -94,7 +96,7 @@ function safeStorageSet(key: string, value: string): void {
 function loadInitialTheme(): "dark" | "light" {
   const saved = safeStorageGet(STORAGE_THEME_KEY);
   if (saved === "dark" || saved === "light") return saved;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "dark";
 }
 
 function loadSavedChecklists(entries: KnowledgeEntry[]): Record<string, Record<number, boolean>> {
@@ -145,21 +147,105 @@ let mcpConnected = false;
 let receivedToolResult = false;
 const fetchedEntryIds = new Set<string>();
 const fetchedStyleIds = new Set<string>();
+let themeSwitchSeq = 0;
+let lastPillTab: TabId | null = null;
+let tabsPillPositioned = false;
+let animateTabEntrance = false;
+const overlayState = new WeakMap<HTMLElement, { token: number; timer: number | null }>();
 
-function applyTheme(theme: "dark" | "light", persist = false): void {
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getOverlaySlot(scrim: HTMLElement): { token: number; timer: number | null } {
+  let slot = overlayState.get(scrim);
+  if (!slot) {
+    slot = { token: 0, timer: null };
+    overlayState.set(scrim, slot);
+  }
+  return slot;
+}
+
+function isOverlayActive(scrim: HTMLElement): boolean {
+  return !scrim.hidden && !scrim.classList.contains("is-closing");
+}
+
+function openOverlay(scrim: HTMLElement): void {
+  const slot = getOverlaySlot(scrim);
+  slot.token += 1;
+  if (slot.timer !== null) {
+    window.clearTimeout(slot.timer);
+    slot.timer = null;
+  }
+  scrim.classList.remove("is-closing");
+  scrim.hidden = false;
+  if (prefersReducedMotion()) {
+    scrim.classList.add("is-open");
+    return;
+  }
+  scrim.classList.remove("is-open");
+  void scrim.offsetWidth;
+  scrim.classList.add("is-open");
+}
+
+function closeOverlay(scrim: HTMLElement, durationMs: number, onClosed?: () => void): void {
+  const slot = getOverlaySlot(scrim);
+  slot.token += 1;
+  const myToken = slot.token;
+  if (slot.timer !== null) {
+    window.clearTimeout(slot.timer);
+    slot.timer = null;
+  }
+  scrim.classList.remove("is-open");
+  if (prefersReducedMotion() || scrim.hidden) {
+    scrim.classList.remove("is-closing");
+    scrim.hidden = true;
+    onClosed?.();
+    return;
+  }
+  scrim.classList.add("is-closing");
+  slot.timer = window.setTimeout(() => {
+    if (slot.token !== myToken) return;
+    slot.timer = null;
+    scrim.classList.remove("is-closing");
+    scrim.hidden = true;
+    onClosed?.();
+  }, durationMs);
+}
+
+function applyTheme(theme: "dark" | "light", persist = false, disableTransitions = false): void {
+  const root = document.documentElement;
+  let seq = 0;
+  if (disableTransitions) {
+    themeSwitchSeq += 1;
+    seq = themeSwitchSeq;
+    root.classList.add("is-theme-switching");
+  }
   state.theme = theme;
-  document.documentElement.setAttribute("data-theme", theme);
-  document.documentElement.style.colorScheme = theme;
+  root.setAttribute("data-theme", theme);
+  root.style.colorScheme = theme;
   elThemeIcon.replaceChildren(createIcon(theme === "dark" ? "moon" : "sun", 14));
   elThemeLabel.textContent = theme === "dark" ? "Тёмная" : "Светлая";
   if (persist) {
     safeStorageSet(STORAGE_THEME_KEY, theme);
   }
+  if (disableTransitions) {
+    void getComputedStyle(root).opacity;
+    requestAnimationFrame(() => {
+      if (themeSwitchSeq === seq) {
+        root.classList.remove("is-theme-switching");
+      }
+    });
+  }
 }
 
 function notify(message: string, kind: ToastKind = "info"): void {
-  while (elToastHost.children.length >= 3) {
-    elToastHost.firstElementChild?.remove();
+  const activeToasts = Array.from(elToastHost.children).filter(
+    (el) => !el.classList.contains("is-leaving"),
+  );
+  while (activeToasts.length >= 3) {
+    const oldest = activeToasts.shift();
+    oldest?.remove();
   }
   const toast = h("div", {
     className: `toast${kind === "error" ? " toast--error" : ""}`,
@@ -173,7 +259,15 @@ function notify(message: string, kind: ToastKind = "info"): void {
   toast.appendChild(document.createTextNode(message));
   elToastHost.appendChild(toast);
   window.setTimeout(() => {
-    toast.remove();
+    if (!toast.isConnected) return;
+    if (prefersReducedMotion()) {
+      toast.remove();
+      return;
+    }
+    toast.classList.add("is-leaving");
+    window.setTimeout(() => {
+      toast.remove();
+    }, 190);
   }, 4500);
 }
 
@@ -202,6 +296,38 @@ async function copyText(text: string, label: string): Promise<void> {
   } catch {
   }
   notify("Не удалось скопировать в буфер обмена", "error");
+}
+
+function syncTabsPill(instant = false): void {
+  const active = elMainTabs.querySelector<HTMLElement>(".nav-tab.is-active");
+  if (!active) return;
+  const navRect = elMainTabs.getBoundingClientRect();
+  const tabRect = active.getBoundingClientRect();
+  const w = tabRect.width;
+  const h = tabRect.height;
+  if (w === 0 || h === 0) return;
+  const x = tabRect.left - navRect.left + elMainTabs.scrollLeft;
+  const y = tabRect.top - navRect.top + elMainTabs.scrollTop;
+  const shouldBeInstant = !tabsPillPositioned || instant || prefersReducedMotion();
+  if (shouldBeInstant) {
+    elMainTabsPill.classList.add("is-instant");
+  }
+  elMainTabsPill.style.width = `${w}px`;
+  elMainTabsPill.style.height = `${h}px`;
+  elMainTabsPill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  elMainTabsPill.classList.add("is-ready");
+  if (!instant && elMainTabs.scrollWidth > elMainTabs.clientWidth) {
+    active.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      inline: "nearest",
+      block: "nearest",
+    });
+  }
+  if (shouldBeInstant) {
+    void elMainTabsPill.offsetWidth;
+    elMainTabsPill.classList.remove("is-instant");
+    tabsPillPositioned = true;
+  }
 }
 
 function syncHeader(): void {
@@ -236,11 +362,18 @@ function syncHeader(): void {
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", String(active));
   }
+
+  const instantPill = lastPillTab === null || lastPillTab === state.tab;
+  lastPillTab = state.tab;
+  syncTabsPill(instantPill);
 }
 
 function renderAll(): void {
   syncHeader();
   renderMainView(elMainContent, state, actions);
+  if (animateTabEntrance && !prefersReducedMotion()) {
+    elMainContent.firstElementChild?.classList.add("is-tab-entering");
+  }
   if (state.openEntryId) {
     const entry = state.index.entries.find((e) => e.id === state.openEntryId);
     if (entry) {
@@ -250,6 +383,17 @@ function renderAll(): void {
     }
   }
   ensureActiveChecklistLoaded();
+}
+
+function selectTab(nextTab: TabId): void {
+  if (nextTab === state.tab) return;
+  state.tab = nextTab;
+  elMainScroll.scrollTop = 0;
+  animateTabEntrance = true;
+  renderAll();
+  animateTabEntrance = false;
+  const activeTabBtn = elMainTabs.querySelector<HTMLElement>(`.nav-tab[data-tab="${nextTab}"]`);
+  activeTabBtn?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function ensureActiveChecklistLoaded(): void {
@@ -282,9 +426,13 @@ function openDrawer(id: string): void {
     notify(`Карточка «${id}» не найдена`, "error");
     return;
   }
+  const wasOpen = isOverlayActive(elDrawerScrim);
   state.openEntryId = id;
   renderEntryDrawer(elEntryDrawer, entry, state, actions);
-  elDrawerScrim.hidden = false;
+  if (!wasOpen) {
+    openOverlay(elDrawerScrim);
+    elEntryDrawer.querySelector<HTMLElement>(".btn--icon-sm")?.focus();
+  }
 
   if (state.mode === "mcp" && mcpConnected && !entry.body.trim() && !fetchedEntryIds.has(id)) {
     fetchedEntryIds.add(id);
@@ -307,19 +455,20 @@ function openDrawer(id: string): void {
 
 function closeDrawer(): void {
   state.openEntryId = null;
-  elDrawerScrim.hidden = true;
+  closeOverlay(elDrawerScrim, 230);
 }
 
 function openModal(renderFn: () => void): void {
   renderFn();
-  elModalScrim.hidden = false;
+  openOverlay(elModalScrim);
   const firstInput = elModalPanel.querySelector<HTMLElement>("input, textarea, button");
   firstInput?.focus();
 }
 
 function closeModal(): void {
-  elModalScrim.hidden = true;
-  elModalPanel.replaceChildren();
+  closeOverlay(elModalScrim, 180, () => {
+    elModalPanel.replaceChildren();
+  });
 }
 
 function guardScrim(scrim: HTMLElement, onClose: () => void): void {
@@ -328,7 +477,7 @@ function guardScrim(scrim: HTMLElement, onClose: () => void): void {
     downOnScrim = e.target === scrim;
   });
   scrim.addEventListener("pointerup", (e) => {
-    if (downOnScrim && e.target === scrim) {
+    if (downOnScrim && e.target === scrim && isOverlayActive(scrim)) {
       onClose();
     }
     downOnScrim = false;
@@ -1114,7 +1263,7 @@ async function connectMcpApp(): Promise<boolean> {
     const initRes = (await sendMcpRequest(
       "ui/initialize",
       {
-        appInfo: { name: "Kockers Craft", version: "1.0.0" },
+        appInfo: { name: "Kockers Craft", version: "1.1.0" },
         appCapabilities: {},
         protocolVersion: "2026-01-26",
       },
@@ -1231,7 +1380,7 @@ function wireGlobalEvents(): void {
       }
 
       if (e.key === "Escape") {
-        if (!elModalScrim.hidden) {
+        if (isOverlayActive(elModalScrim)) {
           e.preventDefault();
           const openTrigger = elModalPanel.querySelector<HTMLButtonElement>(
             '.picker-trigger[aria-expanded="true"]',
@@ -1246,7 +1395,7 @@ function wireGlobalEvents(): void {
           closeModal();
           return;
         }
-        if (!elDrawerScrim.hidden) {
+        if (isOverlayActive(elDrawerScrim)) {
           e.preventDefault();
           closeDrawer();
           return;
@@ -1258,12 +1407,9 @@ function wireGlobalEvents(): void {
         const isTyping =
           active &&
           (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
-        if (!isTyping && elModalScrim.hidden && elDrawerScrim.hidden) {
+        if (!isTyping && !isOverlayActive(elModalScrim) && !isOverlayActive(elDrawerScrim)) {
           e.preventDefault();
-          if (state.tab !== "catalog") {
-            state.tab = "catalog";
-            renderAll();
-          }
+          selectTab("catalog");
           const searchEl = document.getElementById("catalog-search") as HTMLInputElement | null;
           searchEl?.focus();
         }
@@ -1284,7 +1430,7 @@ function wireGlobalEvents(): void {
   guardScrim(elModalScrim, closeModal);
 
   elBtnTheme.addEventListener("click", () => {
-    applyTheme(state.theme === "dark" ? "light" : "dark", true);
+    applyTheme(state.theme === "dark" ? "light" : "dark", true, true);
   });
 
   elBtnNewEntry.addEventListener("click", () => {
@@ -1302,9 +1448,33 @@ function wireGlobalEvents(): void {
     if (!btn) return;
     const nextTab = btn.dataset.tab as TabId | undefined;
     if (!nextTab || nextTab === state.tab) return;
-    state.tab = nextTab;
-    renderAll();
+    selectTab(nextTab);
   });
+
+  let pillResizeRaf = 0;
+  const schedulePillSync = () => {
+    if (pillResizeRaf) cancelAnimationFrame(pillResizeRaf);
+    pillResizeRaf = requestAnimationFrame(() => {
+      pillResizeRaf = 0;
+      syncTabsPill(true);
+    });
+  };
+
+  window.addEventListener("resize", schedulePillSync, { passive: true });
+
+  if (typeof ResizeObserver !== "undefined") {
+    const tabsObserver = new ResizeObserver(schedulePillSync);
+    tabsObserver.observe(elMainTabs);
+    for (const tabBtn of Array.from(elMainTabs.querySelectorAll<HTMLElement>(".nav-tab"))) {
+      tabsObserver.observe(tabBtn);
+    }
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    void document.fonts.ready.then(() => {
+      syncTabsPill(true);
+    });
+  }
 }
 
 async function bootstrap(): Promise<void> {
