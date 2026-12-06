@@ -1,0 +1,86 @@
+{
+  "id": "kockers-soft-minimal",
+  "name": "Kockers Soft Minimal",
+  "tagline": "Спокойный тональный минимализм: три ступени графита, капсулы, двухвесовые заголовки и один яркий акцент.",
+  "status": "stable",
+  "author": "kockers-development",
+  "bestFor": [
+    "Десктопные приложения на Tauri 2 и Electron с долгим временем за экраном",
+    "Системные утилиты, менеджеры знаний, медиа-каталоги и рабочие инструменты",
+    "Браузерные расширения и веб-панели с плотной информацией"
+  ],
+  "avoidFor": [
+    "Маркетинговые лендинги с эмоциональной игрой форм и крупной промо-графикой",
+    "Промо-витрины, где стиль требует активного морфинга фигур и пружинных отскоков"
+  ],
+  "palette": {
+    "dark": {
+      "ground": "#141416",
+      "surface": "#1c1c1f",
+      "raised": "#242427",
+      "fg": "#ececef",
+      "dim": "#a8a8af",
+      "accent": "#ececef",
+      "accentInk": "#141416",
+      "danger": "#ff8a80",
+      "ok": "#5fc98a",
+      "line": "#2e2e33"
+    },
+    "light": {
+      "ground": "#f4f4f6",
+      "surface": "#ffffff",
+      "raised": "#ebebee",
+      "fg": "#17171a",
+      "dim": "#56565e",
+      "accent": "#17171a",
+      "accentInk": "#f4f4f6",
+      "danger": "#b3261e",
+      "ok": "#1e7a45",
+      "line": "#dedee2"
+    }
+  },
+  "radii": {
+    "kbd": "6px",
+    "mini": "12px",
+    "tile": "16px",
+    "pocket": "20px",
+    "card": "28px",
+    "control": "999px"
+  },
+  "motion": {
+    "philosophy": "Стремительная кривая с мягкой посадкой без отскока; выход всегда короче входа и исчезает туда, откуда пришёл.",
+    "curves": {
+      "ease": "cubic-bezier(0.2, 0, 0, 1)",
+      "ease-sheet": "cubic-bezier(0.32, 0.72, 0, 1)",
+      "ease-sheet-out": "cubic-bezier(0.4, 0, 1, 1)",
+      "ease-ambient": "ease-in-out"
+    },
+    "durations": {
+      "press": "120ms",
+      "out-menu": "150ms",
+      "out": "180ms",
+      "hover": "200ms",
+      "in": "240ms",
+      "out-sheet": "280ms",
+      "wait": "300ms",
+      "page": "320ms",
+      "sheet": "440ms",
+      "stagger": "40ms",
+      "breathe": "1600ms"
+    }
+  },
+  "typography": {
+    "displayFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
+    "bodyFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
+    "monoFont": "\"Cascadia Mono\", Consolas, ui-monospace, monospace",
+    "notes": "Шрифт Kockers Sans 300/400/500/700 без синтетического курсива. Заголовки двухвесовые: начало 300, ключевое слово в <b> 700, межстрочный 1.06, трекинг -0.02em. Числа с tabular-nums."
+  },
+  "principles": [
+    "Тон в тон: три ступени нейтралей (ground → cosmic/surface → raised) без лишних рамок",
+    "Всё нажимаемое — капсула 999px или круг; контейнеры 28px/20px с концентрическим отступом",
+    "Один главный акцент на экран, остальное нейтрально; продукт задаёт лишь свою пару accent/accent-ink",
+    "Одна быстрая кривая cubic-bezier(0.2, 0, 0, 1) с обязательным тактильным сжатием scale(0.96/0.98)",
+    "Каркас с data-keys, кастомным скроллбаром и запретом выделения интерфейса с первого дня"
+  ],
+  "previewPreset": "kockers-soft-minimal"
+}

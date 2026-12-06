@@ -1,0 +1,35 @@
+{
+  "name": "@kockers-development/kockers-craft",
+  "version": "1.0.0",
+  "description": "Единый справочник инженерных практик, принципов дизайна, подстилей, анти-паттернов и русских текстов для AI-агентов и людей — MCP, CLI, хуки и GUI-дашборд",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "craft": "./dist/cli.mjs",
+    "kockers-craft": "./dist/cli.mjs"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs all",
+    "build:index": "node scripts/build.mjs index",
+    "build:ui": "node scripts/build.mjs ui",
+    "build:server": "node scripts/build.mjs server",
+    "validate": "node dist/cli.mjs validate",
+    "ui": "node dist/cli.mjs ui",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "pnpm run typecheck && pnpm run build && pnpm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  }
+}

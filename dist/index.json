@@ -1,0 +1,2297 @@
+{
+  "version": "1.0.0",
+  "builtAt": "2026-12-06T12:50:55.451Z",
+  "counts": {
+    "total": 48,
+    "byKind": {
+      "principle": 6,
+      "anti-pattern": 16,
+      "rule": 22,
+      "checklist": 4,
+      "recipe": 0
+    },
+    "byPlatform": {
+      "android-compose": 5,
+      "all": 23,
+      "desktop": 18,
+      "windows-tauri": 18,
+      "web": 14,
+      "browser-ext": 5
+    },
+    "styles": 2,
+    "projects": 3
+  },
+  "entries": [
+    {
+      "id": "android-compose/compose-perf-and-surfaces",
+      "title": "Плавность прокрутки Compose, поверхности под оверлеем, Baseline Profile и WorkManager",
+      "kind": "rule",
+      "domain": "performance",
+      "platforms": [
+        "android-compose"
+      ],
+      "severity": "high",
+      "tags": [
+        "compose",
+        "performance",
+        "baseline-profile",
+        "workmanager",
+        "key",
+        "surface",
+        "blur"
+      ],
+      "summary": "Держи plain scroll плавным за счёт вынесенного key() и Baseline Profile, не делай полупрозрачные оверлеи поверх ярких карточек прозрачнее 70 % и сбрасывай unique-воркеры через REPLACE.",
+      "body": "## Суть\n\nДаже грамотная вёрстка в Compose теряет ощущение качества, если список дёргается на первом запуске без Baseline Profile, `key()` поставлен внутри ветки `if`, оверлей превращает яркую карточку под собой в кислотное пятно, а фоновая синхронизация застревает в четырёхчасовом экспоненциальном backoff.\n\n## Решение\n\n- **Стабильные ключи и фон переходов:**\n  - В циклах списков ставь `key(item.id)` **над** ветками `if/else`, а не внутри них — иначе Compose сопоставляет ветки позиционно и теряет состояние.\n  - Под `NavHost` и `AnimatedContent` задавай явный фон палитры (`MaterialTheme.colorScheme.background`), чтобы в момент кроссфейда не просвечивало белое окно активности.\n  - Жесты свайпа храни в `mutableFloatStateOf` и синхронизируй возврат отдельной `Job`, отменяемой при новом касании, чтобы запоздалые шаги `snapTo` не рвали анимацию возврата.\n- **Читаемость полупрозрачных поверхностей поверх ярких карточек:** если под оверлеем, боковой панелью или нав-баром проезжает яркая акцентная карточка, подложка оверлея должна быть плотной (минимум `70%` непрозрачности, без агрессивного `saturate`) — иначе карточка превращается в ядовитое грязное пятно. Внутренние плитки на тёмных панелях делай непрозрачными с чётким контрастом.\n- **Baseline Profile без сбоев на сетевом `adb`:** в `baselineprofile` избегай генерации на Windows при подключении по Wi-Fi с двоеточием `host:port` в имени устройства (двоеточие в пути файла ломает задачу Gradle). Генерируй профиль через `am instrument`, выгружай в `src/release/generated/baselineProfiles/baseline-prof.txt` и проверяй плавность исключительно на **release-сборке** (на `debuggable` замеры `p99` и janky-кадров недостоверны). При смене шрифтовых ресурсов проверяй ссылки внутри профиля.\n- **Фоновые задачи `WorkManager`:** для повторяющейся уникальной задачи синхронизации используй `ExistingWorkPolicy.REPLACE`, а не `APPEND_OR_REPLACE` (иначе при ошибках сети копится хвост `BLOCKED` задач и воркер уходит в многочасовой backoff).\n\n## Проверка\n\n- Оцени плавность прокрутки на реальном устройстве в `release`-варианте с применённым `speed-profile` и проверь отсутствие просвечивания окна при навигации и проезда ярких карточек под оверлеями.\n- Прогони повторную постановку уникального воркера в `WorkManager`: в базе не должно копиться цепочек зависших `BLOCKED` задач.",
+      "filePath": "knowledge/platforms/android-compose/compose-perf-and-surfaces.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "android-compose/compose-pill-centering",
+      "title": "Вертикальное центрирование текста в пилюлях и чипах Jetpack Compose",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "android-compose"
+      ],
+      "severity": "high",
+      "tags": [
+        "compose",
+        "android",
+        "typography",
+        "line-height-style",
+        "pills",
+        "chips",
+        "optical-alignment"
+      ],
+      "summary": "Кастомный шрифт и встроенные font padding прижимают текст в чипе к верхнему краю — используй общий компонент с Box(contentAlignment = Alignment.Center) и LineHeightStyle(Center, Trim.Both).",
+      "body": "## Суть\n\nКогда в Jetpack Compose пилюля или чип собирается как голый `Text` с `heightIn(min = ...)` и вертикальными отступами, асимметричные метрики шрифта (или стандартный `includeFontPadding`) прижимают подпись вверх. Визуально центр заглавных букв оказывается заметно выше середины капсулы.\n\n## Решение\n\n- **Общий переиспользуемый компонент пилюли:** не собирай чипы по месту через `Text` + `padding`. Оборачивай подпись в `Box` с фиксированной или минимальной высотой и `contentAlignment = Alignment.Center`.\n- **Жёсткая обрезка вертикальных полей шрифта:** задай в стиле текста:\n\n```kotlin\nval pillTextStyle = MaterialTheme.typography.labelMedium.copy(\n    platformStyle = PlatformTextStyle(includeFontPadding = false),\n    lineHeightStyle = LineHeightStyle(\n        alignment = LineHeightStyle.Alignment.Center,\n        trim = LineHeightStyle.Trim.Both,\n    ),\n)\n```\n\n- **Компоновка чипа с иконкой:** располагай иконку и `Text` внутри `Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp))`, вложенного в центрированный `Box` нужной высоты (например, `28.dp` или `32.dp`).\n- **Масштаб нажатия перед фоном:** если на пилюлю или кнопку вешается модификатор тактильного сжатия (`graphicsLayer { scaleX = s; scaleY = s }`), ставь его в цепочке `Modifier` **до** `clip(...)` и `background(...)`, иначе сжимается только внутренний текст, а подложка остаётся неподвижной.\n\n## Проверка\n\n- Сними скриншот экрана и увеличь пилюлю: расстояние от верхней границы чипа до верха заглавных букв должно совпадать с расстоянием от базовой линии букв до нижнего края (допуск ≤ 1 dp).\n- Нажми и удерживай чип — фон, граница и подпись сжимаются вместе как единое тело.",
+      "filePath": "knowledge/platforms/android-compose/compose-pill-centering.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "android-compose/touch-targets-and-safe-area",
+      "title": "Зоны касания 48×48 dp, безопасные отступы и запрет hover-действий",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "android-compose"
+      ],
+      "severity": "critical",
+      "tags": [
+        "android",
+        "compose",
+        "touch-target",
+        "safe-area",
+        "insets",
+        "accessibility",
+        "bottom-sheet"
+      ],
+      "summary": "Каждому интерактивному элементу гарантируй зону касания 48×48 dp с зазором от 8 dp, учитывай systemBars/navigationBars отступы и убирай любую логику, скрытую за наведением.",
+      "body": "## Суть\n\nНа мобильных экранах визуально компактные элементы (иконка `24 dp`, тумблер, крестик чипа, кнопка `32 dp`) часто становятся источником постоянных промахов пальцем. А тосты, нижние панели и листы без учёта системных отступов наползают под жестовую полосу Android.\n\n## Решение\n\n- **Минимум `48 × 48 dp` для каждого касания:** если визуальная кнопка меньше, расширяй её кликабельную область за счёт `minimumInteractiveComponentSize()` или невидимого `padding` / внешнего обёртки-бокса, не искажая визуальную сетку. Между соседними зонами касания держи зазор минимум `8 dp`.\n- **Тосты и шторки над системными барами:** всегда добавляй `WindowInsets.navigationBars` (и `ime` при полях ввода) для нижних элементов: плавающие кнопки, шторки и тосты (`Toast` / `Snackbar`) не должны перекрываться жестовой полосой навигации или вылезать за скругления экрана.\n- **Нет действий только по hover:** на сенсорном экране нет курсора. Всё, что на десктопе появляется при наведении (кнопки удаления на карточке, скрытые действия строки, подсказки), должно быть сразу видно, вынесено в кнопку меню `more` или вызываться явным нажатием; состояния `:hover` не должны залипать после тапа.\n- **Скрытие Kbd-подсказок:** на сенсорных устройствах колпачки горячих клавиш скрываются (`if (!isTouchDevice)` / `@media (hover: none)`), чтобы не загромождать экран бесполезными символами.\n- **Шторка внутри окна приложения:** для интерактивных шторок с быстрым прерыванием касаниями предпочитай встроенный `SheetHost` в основном окне вместо системного `ModalBottomSheet` в отдельном окне, где при закрытии теряются первые касания по экрану.\n\n## Проверка\n\n- Включи отображение границ макета (Layout Bounds) в параметрах разработчика Android или в Compose Preview Inspector: у каждой кнопки, иконки и переключателя зона нажатия не меньше `48 × 48 dp`.\n- Проверь приложение с жестовой навигацией и с трёхкнопочной панелью снизу: контент, нижние кнопки и тосты стоят чисто над системной областью.",
+      "filePath": "knowledge/platforms/android-compose/touch-targets-and-safe-area.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "anti-patterns/ai-slop-russian-copy",
+      "title": "Канцелярит, калька и шаблонные AI-фразы в русском интерфейсе",
+      "kind": "anti-pattern",
+      "domain": "copy",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "ru-text",
+        "copy",
+        "microcopy",
+        "anti-slop",
+        "localization"
+      ],
+      "summary": "Фразы «успешно выполнено!», «Вы уверены?», «данный функционал», «осуществить» и «нажмите здесь» звучат как машинный перевод — пиши коротко, живо, от лица действия и с ясными последствиями.",
+      "body": "## Как не надо\n\n- Кнопка: `ОК`, `Да`, `Нажмите здесь для начала`\n- Заголовок диалога: `Вы уверены, что хотите удалить данный элемент?`\n- Тост: `Операция успешно выполнена!`\n- Ошибка: `Произошла непредвиденная ошибка (HTTP 404). Пожалуйста, повторите попытку.`\n- Описание: `В рамках данного функционала пользователь может осуществить экспорт.`\n\n## Как надо\n\n- Кнопка: `Сохранить`, `Начать поиск`, `Удалить запись`\n- Заголовок диалога: `Удалить 3 заметки? Копии останутся в архиве.`\n- Тост: `Запись сохранена`\n- Ошибка: `Не удалось открыть страницу — адреса больше нет`\n- Описание: `Выгружает заметки в Markdown-архив`\n\n## Почему\n\nШтампы вроде «осуществить», «в рамках», «данный функционал» и пассивные «произошла ошибка!» заставляют читать текст дважды и раздражают фальшивой вежливостью. Живой интерфейс уважает время человека: он говорит прямо, без системного жаргона и без лишних восклицательных знаков.\n\n## Как проверить\n\n- Прогони все UI-строки через `craft_check` (`ru-slop-phrases` и `ru-exclamation`).\n- Прочитай текст кнопок и диалогов вслух: если слышится бюрократия или непонятно, что будет после нажатия — перепиши одной простой фразой.",
+      "filePath": "knowledge/anti-patterns/ai-slop-russian-copy.md",
+      "updated": "2026-12-06",
+      "demoId": "ru-copy",
+      "ruleId": "ru-slop-phrases",
+      "avoid": "Использовать «успешно выполнено!», «произошла ошибка!», «Вы уверены, что хотите…», «данный функционал», «осуществить», «в рамках», «нажмите здесь», восклицания и «пожалуйста».",
+      "instead": "Называть действие глаголом на кнопке, объяснять последствия в диалоге удаления, указывать причину + решение в ошибке и общаться на живом человеческом языке."
+    },
+    {
+      "id": "anti-patterns/button-width-jump",
+      "title": "Скачок ширины кнопки и перенос подписи в две строки",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "buttons",
+        "layout-shift",
+        "loading",
+        "nowrap",
+        "grid"
+      ],
+      "summary": "Кнопка не должна расширяться, сжиматься при переключении в «Сохраняю…» / «Готово» или переносить текст в две строки — состояния укладываются в одну ячейку grid, а подпись держит white-space: nowrap.",
+      "body": "## Как не надо\n\n```css\n.btn {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 16px;\n}\n```\n\n```tsx\n<button onClick={save}>{saving ? \"Сохраняю…\" : \"Сохранить\"}</button>\n```\n\n## Как надо\n\n```css\n.btn {\n  display: inline-grid;\n  place-items: center;\n  height: 40px;\n  padding: 0 16px;\n  white-space: nowrap;\n  flex-shrink: 0;\n}\n\n.btn > span {\n  grid-area: 1 / 1;\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  opacity: 0;\n  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);\n}\n\n.btn[data-state=\"idle\"] > .s-idle,\n.btn[data-state=\"busy\"] > .s-busy {\n  opacity: 1;\n}\n```\n\n## Почему\n\nКогда ширина кнопки меняется от «Проверить» к «Проверяю…» или «Готово», весь ряд кнопок или соседняя подпись дёргается на несколько пикселей. Если в макете или на узком окне забыт `white-space: nowrap`, капсула раздувается в высоту и текст падает в две строки. Оба эффекта ощущаются как сырой, «хрупкий» интерфейс.\n\n## Как проверить\n\n- Прокликай все кнопки с загрузкой и изменением подписи: проверь через DevTools, что `rect.width` и `rect.height` остаются прежними в каждом состоянии.\n- Сожми окно до минимальной поддерживаемой ширины и проверь, что ни одна кнопка не перенесла слова на вторую строку и текст кнопки без значка стоит ровно по центру.",
+      "filePath": "knowledge/anti-patterns/button-width-jump.md",
+      "updated": "2026-12-06",
+      "demoId": "button-jump",
+      "avoid": "Менять текст кнопки условным рендером, ломая ширину, или позволять подписи кнопки-капсулы переноситься на вторую строку.",
+      "instead": "Помещать все состояния кнопки в одну ячейку CSS Grid (grid-area: 1 / 1) с переключением opacity и задавать white-space: nowrap; flex-shrink: 0."
+    },
+    {
+      "id": "anti-patterns/dark-gold-ai-branding",
+      "title": "Шаблонный «нейросетевой» брендинг на тёмном фоне с золотом",
+      "kind": "anti-pattern",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "branding",
+        "palette",
+        "anti-slop",
+        "dark-gold",
+        "typography"
+      ],
+      "summary": "Схема «глубокий чернильный фон + золото, янтарь или латунь» стала дефолтом генераторов и читается как безликая заглушка — выразительность строится через знак, материальность и типографику.",
+      "body": "## Как не надо\n\n```css\n:root {\n  --bg: #0b1020;\n  --card: #121930;\n  --accent: #eab308;\n  --accent-glow: rgba(234, 179, 8, 0.28);\n}\n```\n\n## Как надо\n\n```css\n:root {\n  --ground: #141416;\n  --surface: #1c1c1f;\n  --raised: #242427;\n  --fg: #ececef;\n  --dim: #a8a8af;\n  --accent: #ececef;\n  --accent-ink: #141416;\n}\n```\n\n## Почему\n\nПалитра из тёмно-синего или сливового фона и тёплого золота настолько заезжена сгенерированными лендингами, что перестала говорить о продукте хоть что-нибудь. У пользователя возникает ощущение шаблонного макета, в котором за красивым контрастом нет продуманного продукта. Богатство интерфейса дают точные пропорции, чистый знак, работа со светом и контрастом весов в заголовках, а не «роскошный» жёлто-латунный оттенок.\n\n## Как проверить\n\n- Посмотри на первый экран приложения без логотипа: если палитра напоминает стандартный шаблон «тёмный фон + золото + неоновое свечение вокруг», пересобери систему поверхностей и проверь выбор цветов сразу на реальных карточках, формах и списках продукта, а не на пустых свотчах.",
+      "filePath": "knowledge/anti-patterns/dark-gold-ai-branding.md",
+      "updated": "2026-12-06",
+      "demoId": "dark-gold",
+      "avoid": "Полагаться на контраст «глубокий тёмно-синий/чёрный фон + золотой/янтарный/латунный акцент» как на готовый брендинг.",
+      "instead": "Строить характер через выверенный знак, нейтральную шкалу поверхностей с лёгким тоном, чёткую типографику и один осознанный цвет действия, показанный на реальном экране продукта."
+    },
+    {
+      "id": "anti-patterns/empty-state-shimmer",
+      "title": "Силуэты строк и блик-шиммер в пустом состоянии",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "empty-state",
+        "skeleton",
+        "shimmer",
+        "loading",
+        "honesty"
+      ],
+      "summary": "Анимированные серые полосы-скелеты и блик-шиммер в блоке, где данных просто нет, обманывают человека — он ждёт загрузку, которая никогда не закончится.",
+      "body": "## Как не надо\n\n```html\n<div class=\"empty-block\">\n  <div class=\"skeleton-line shimmer\"></div>\n  <div class=\"skeleton-line short shimmer\"></div>\n  <p>Пока пусто</p>\n</div>\n```\n\n## Как надо\n\n```html\n<div class=\"empty-state\">\n  <b>Здесь пока нет заметок</b>\n  <span>Создай первую заметку кнопкой выше или перетащи файл сюда</span>\n</div>\n```\n\n## Почему\n\nЗа годы использования веб-приложений пульсирующий или переливающийся силуэт строки стал жёстким визуальным сигналом «данные сейчас придут». Когда дизайнер ставит такие же полосы в пустое состояние ради «заполненности кадра», пользователь сидит перед экраном и ждёт загрузки, а затем решает, что приложение зависло или сломался интернет.\n\n## Как проверить\n\n- Открой экран без данных и посмотри на него 3 секунды глазами нового пользователя: ничего не должно мигать, переливаться или намекать на процесс загрузки, которого нет.\n- Убедись, что пустое состояние понятно объясняет, откуда в этом месте появятся элементы.",
+      "filePath": "knowledge/anti-patterns/empty-state-shimmer.md",
+      "updated": "2026-12-06",
+      "demoId": "empty-shimmer",
+      "avoid": "Рисовать серые силуэты строк, заглушки-прямоугольники или переливающийся блик в пустом списке или карточке без реальной загрузки.",
+      "instead": "Использовать скелеты только пока запрос действительно выполняется (после порога 300 мс), а при пустом результате показывать честное сообщение или реальный пример."
+    },
+    {
+      "id": "anti-patterns/glass-small-icons",
+      "title": "Мелкие стеклянные и полупрозрачные иконки статуса",
+      "kind": "anti-pattern",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "medium",
+      "tags": [
+        "icons",
+        "glassmorphism",
+        "status",
+        "readability",
+        "oklch"
+      ],
+      "summary": "Полупрозрачные «стеклянные» плашки с бликами и тонкими контурами на мелких значках статуса теряют читаемость — делай мелкие иконки сплошными, контрастными и различимыми по цвету.",
+      "body": "## Как не надо\n\n```css\n.status-badge {\n  width: 24px;\n  height: 24px;\n  border-radius: 8px;\n  background: rgba(255, 255, 255, 0.14);\n  border: 1px solid rgba(255, 255, 255, 0.35);\n  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);\n}\n```\n\n## Как надо\n\n```css\n.status-badge {\n  display: inline-grid;\n  place-items: center;\n  width: 24px;\n  height: 24px;\n  border-radius: 999px;\n  background: var(--status-color);\n  color: var(--status-ink);\n}\n```\n\n## Почему\n\nСтеклянные блики, полупрозрачные подложки и тонкие внутренние обводки красиво выглядят лишь на крупных демонстрационных карточках. В реальном интерфейсе при размере `16–24 px` — особенно поверх разноцветных обложек, обоев или в панели задач — стекло превращается в мутное пятно. Статус должен читаться с первого взгляда за доли секунды.\n\n## Как проверить\n\n- Уменьши превью до реального размера (`1:1` на `100%` масштаба, без зума) на светлом, тёмном и пёстром фоне: форма и состояние значка считываются моментально, без щурения.\n- Выравнивай цвета разных типов статуса по светлоте в OKLCH, чтобы один значок не кричал ярче других.",
+      "filePath": "knowledge/anti-patterns/glass-small-icons.md",
+      "updated": "2026-12-06",
+      "demoId": "glass-icons",
+      "avoid": "Рисовать мелкие иконки статуса (трей, таббар, бейджи 16–24 px) со стеклянной подложкой, бликами и полупрозрачными градиентами.",
+      "instead": "Рисовать строгие сплошные или чёткие линейные значки с ровной яркостью цветов по типу и без лишних декоративных слоёв."
+    },
+    {
+      "id": "anti-patterns/gradient-text-and-kicker",
+      "title": "Градиентный текст и kicker-подпись над заголовком",
+      "kind": "anti-pattern",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "typography",
+        "gradient-text",
+        "kicker",
+        "eyebrow",
+        "anti-slop"
+      ],
+      "summary": "Радужный или переливающийся текст через background-clip: text и мелкая надпись капсом над заголовком засоряют иерархию — выделяй смысл весом, размером и ясной формулировкой самого заголовка.",
+      "body": "## Как не надо\n\n```html\n<span class=\"kicker\">НОВЫЕ ВОЗМОЖНОСТИ</span>\n<h1 class=\"hero-gradient\">Управляй задачами быстрее</h1>\n```\n\n```css\n.hero-gradient {\n  background: linear-gradient(90deg, #60a5fa, #c084fc);\n  -webkit-background-clip: text;\n  color: transparent;\n}\n```\n\n## Как надо\n\n```html\n<h1 class=\"screen-title\">Управляй задачами <b>быстрее</b></h1>\n```\n\n```css\n.screen-title {\n  margin: 0;\n  font-size: 42px;\n  font-weight: 300;\n  line-height: 1.06;\n  letter-spacing: -0.02em;\n  text-wrap: balance;\n  color: var(--fg);\n}\n\n.screen-title b {\n  font-weight: 700;\n}\n```\n\n## Почему\n\nМелкий серый или цветной капс над заголовком («01 · ОБЗОР», «РЕШЕНИЯ ДЛЯ БИЗНЕСА») почти никогда не несёт новой информации — он лишь добавляет визуальный шум перед главным сообщением. Градиент на тексте снижает читаемость на мелких дисплеях, ломает антиалиасинг в WebView и выдаёт шаблонный приём ради «праздничности».\n\n## Как проверить\n\n- Удали все строки капсом над заголовками и проверь, потерялся ли хоть один смысл на экране — если не потерялся, строкам там не место.\n- Проверь CSS через `craft_check` (`no-gradient-text`) на наличие `background-clip: text` в сочетании с `transparent`.",
+      "filePath": "knowledge/anti-patterns/gradient-text-and-kicker.md",
+      "updated": "2026-12-06",
+      "demoId": "kicker-gradient",
+      "ruleId": "no-gradient-text",
+      "avoid": "Вешать background-clip: text с color: transparent и добавлять над заголовком капсовый kicker/eyebrow-ярлык или порядковые номера 01 / 02 / 03.",
+      "instead": "Держать акцент контрастом веса и масштаба (например, светлый 300 + жирный 700 на ключевом слове) и позволять заголовку говорить самостоятельно."
+    },
+    {
+      "id": "anti-patterns/hero-metric-slop",
+      "title": "Шаблонная витрина «огромная цифра + спарклайн + кольцо»",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "medium",
+      "tags": [
+        "metrics",
+        "dashboard",
+        "anti-slop",
+        "widgets",
+        "content"
+      ],
+      "summary": "Крупные KPI-плашки с гигантской цифрой, декоративным спарклайном и кольцом прогресса ради красоты отнимают первый экран у настоящих данных и рабочих инструментов.",
+      "body": "## Как не надо\n\n```html\n<section class=\"hero-kpi\">\n  <div class=\"kpi-big\">1 284</div>\n  <div class=\"kpi-label\">Всего элементов · +14% за неделю</div>\n  <svg class=\"fake-sparkline\" viewBox=\"0 0 120 32\"></svg>\n</section>\n```\n\n## Как надо\n\n```html\n<header class=\"section-head\">\n  <h2>Недавние записи <span class=\"count\">18</span></h2>\n  <button type=\"button\" class=\"btn primary\">Добавить запись</button>\n</header>\n```\n\n## Почему\n\nКогда главную часть окна занимают три картонных блока с гигантскими цифрами и декоративными графиками, пользователь каждый раз пролистывает их, чтобы добраться до списка или поиска. Спарклайны без осей и вырванные из контекста проценты создают иллюзию «аналитики», не помогая решить задачу и перегружая интерфейс.\n\n## Как проверить\n\n- Убедись, что каждая цифра и диаграмма на экране отвечает на конкретный вопрос пользователя или помогает принять решение прямо сейчас, а не заполняет пустое место в макете.\n- При работе с числами всегда приводи реальные, согласованные между собой суммы и включай `font-variant-numeric: tabular-nums`.",
+      "filePath": "knowledge/anti-patterns/hero-metric-slop.md",
+      "updated": "2026-12-06",
+      "demoId": "hero-metric",
+      "avoid": "Ставить в шапку экрана декоративные KPI-блоки с гигантским числом, выдуманной динамикой +12 % и кольцами прогресса вместо рабочего содержимого.",
+      "instead": "Выносить на главный экран реальные объекты, с которыми человек работает прямо сейчас, а счётчики оставлять компактными и привязанными к контексту."
+    },
+    {
+      "id": "anti-patterns/lazy-identical-cards-bento",
+      "title": "Одинаковые карточки-близнецы, вложенные карты и жёсткие тени",
+      "kind": "anti-pattern",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "cards",
+        "bento",
+        "shadows",
+        "layout",
+        "anti-slop"
+      ],
+      "summary": "Сетка однотипных плиток «иконка + заголовок + две строки», матрёшка из карточек внутри карточек и декоративные жёсткие тени 4px 4px 0 превращают интерфейс в скучный шаблон.",
+      "body": "## Как не надо\n\n```css\n.feature-card {\n  border: 2px solid #17171a;\n  border-radius: 14px;\n  box-shadow: 4px 4px 0 #17171a;\n  padding: 20px;\n}\n```\n\n## Как надо\n\n```css\n.section-surface {\n  padding: 24px;\n  border-radius: 28px;\n  background: var(--surface);\n}\n\n.section-pocket {\n  padding: 16px;\n  border-radius: 20px;\n  background: var(--raised);\n}\n```\n\n## Почему\n\nКогда разработчик не продумывает информационную архитектуру, он складывает любые данные в одинаковую трёхэтажную коробку «иконка сверху, заголовок, пара строчек текста». Пользователь не видит главного: все блоки выглядят равнозначно и сливаются в сетку. Жёсткая тень `4px 4px 0` без размытия — костюм необрутализма, который чужеродно смотрится на спокойном продуктовом экране, а вложенная карточка внутри карточки создаёт двойные рамки и ворует полезное место.\n\n## Как проверить\n\n- Пролистай экран: если больше половины блоков имеют одинаковую высоту, иконку в кружке и два абзаца заглушки — замени однотипные плитки на список, компактную таблицу или асимметричную композицию под задачу.\n- Прогони `craft_check` на жёсткие смещённые тени без blur (`no-hard-offset-shadow`).",
+      "filePath": "knowledge/anti-patterns/lazy-identical-cards-bento.md",
+      "updated": "2026-12-06",
+      "demoId": "lazy-cards",
+      "ruleId": "no-hard-offset-shadow",
+      "avoid": "Заполнять страницу рядами одинаковых карточек «иконка + заголовок + 2 строки», вкладывать карточку с рамкой в другую карточку и вешать жёсткие тени без размытия 4px 4px 0.",
+      "instead": "Подавать контент в живой структуре (списки, таблицы, сгруппированные секции), разделять вложенность ступенями тона и применять тени с мягким размытием только на всплывающих слоях."
+    },
+    {
+      "id": "anti-patterns/mouse-click-focus-ring",
+      "title": "Навязчивое кольцо :focus-visible после клика мышью",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "desktop",
+        "windows-tauri",
+        "web",
+        "browser-ext"
+      ],
+      "severity": "critical",
+      "tags": [
+        "focus-visible",
+        "keyboard",
+        "data-keys",
+        "accessibility",
+        "focus-ring"
+      ],
+      "summary": "После клика мышью и случайного нажатия Shift или программного ref.focus() браузер зажигает рамку фокуса — прячь кольцо без глобального режима клавиатуры data-keys.",
+      "body": "## Как не надо\n\n```css\nbutton:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n```\n\n```ts\nbutton.addEventListener(\"pointerup\", () => button.blur());\n```\n\n## Как надо\n\n```ts\nconst NAV_KEYS = new Set([\n  \"Tab\",\n  \"ArrowUp\",\n  \"ArrowDown\",\n  \"ArrowLeft\",\n  \"ArrowRight\",\n  \"Home\",\n  \"End\",\n  \"PageUp\",\n  \"PageDown\",\n]);\n\nwindow.addEventListener(\n  \"keydown\",\n  (e) => {\n    if (NAV_KEYS.has(e.key)) document.documentElement.dataset.keys = \"\";\n  },\n  true,\n);\n\nwindow.addEventListener(\n  \"pointerdown\",\n  () => {\n    delete document.documentElement.dataset.keys;\n  },\n  true,\n);\n```\n\n```css\n:root:not([data-keys]) *:focus-visible {\n  outline: none !important;\n  --tw-ring-shadow: 0 0 #0000 !important;\n  --tw-ring-offset-shadow: 0 0 #0000 !important;\n}\n```\n\n## Почему\n\nВ Chromium и WebView2 после клика по кнопке или ползунку элемент остаётся активным: стоит нажать `Shift`, `Ctrl` или любую служебную клавишу — тут же загорается яркая рамка `:focus-visible`. То же самое происходит при программном `ref.focus()` во время открытия модалки или экрана. Локальный `blur()` ломает доступность и не покрывает программный фокус, а `data-keys` в корне приложения решает проблему раз и навсегда для всех элементов (включая тени Tailwind `ring`).\n\n## Как проверить\n\n- Кликни по любой кнопке или ползунку мышью, затем нажми `Shift` или `Alt` — вокруг элемента не должно появляться обводки.\n- Открой экран с программным переводом фокуса в поле или на кнопку — обводки нет, но при нажатии `Tab` или стрелок она появляется чётко и ярко.",
+      "filePath": "knowledge/anti-patterns/mouse-click-focus-ring.md",
+      "updated": "2026-12-06",
+      "demoId": "focus-ring",
+      "avoid": "Полагаться на стандартный :focus-visible или делать ref.blur() по pointerup для отдельных кнопок.",
+      "instead": "Включать атрибут data-keys на <html> по навигационным клавишам (Tab, стрелки, Home/End, PageUp/PageDown) и снимать его по pointerdown, гася фокус без data-keys."
+    },
+    {
+      "id": "anti-patterns/native-scrollbar-and-pickers",
+      "title": "Системный скроллбар из-за scrollbar-width и стоковые пикеры",
+      "kind": "anti-pattern",
+      "domain": "platform",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "critical",
+      "tags": [
+        "scrollbar",
+        "scrollbar-width",
+        "select",
+        "date-picker",
+        "webview2"
+      ],
+      "summary": "Свойство scrollbar-width отключает кастомный ::-webkit-scrollbar в Chromium 121+ и WebView2, а нативные <select> и <input type=\"date|time\"> показывают чужеродные серые окна Windows.",
+      "body": "## Как не надо\n\n```css\n.scroll-area {\n  scrollbar-width: thin;\n  scrollbar-color: var(--hover-strong) transparent;\n}\n\n.scroll-area::-webkit-scrollbar {\n  width: 10px;\n}\n```\n\n```html\n<select name=\"priority\"><option>Обычный</option></select>\n<input type=\"date\" />\n```\n\n## Как надо\n\n```css\n::-webkit-scrollbar {\n  width: 10px;\n  height: 10px;\n}\n::-webkit-scrollbar-track {\n  background: transparent;\n  margin-block: var(--scroll-inset, 24px);\n}\n::-webkit-scrollbar-thumb {\n  background: var(--hover-strong);\n  border: 2px solid transparent;\n  border-radius: 999px;\n  background-clip: padding-box;\n}\n@supports not selector(::-webkit-scrollbar) {\n  * {\n    scrollbar-width: thin;\n    scrollbar-color: var(--hover-strong) transparent;\n  }\n}\n```\n\n## Почему\n\nНачиная с Chromium 121 и в актуальных версиях WebView2 стандартизированное правило `scrollbar-width` или `scrollbar-color` имеет приоритет и полностью отключает стили `::-webkit-scrollbar`. В результате в приложении на Windows появляется стандартная серая полоса системы. Нативные `<select>`, `type=\"date\"` и `type=\"time\"` работают так же: их выпадающие меню рисует ОС в своих цветах и шрифтах, что мгновенно ломает цельность дизайна (особенно в тёмной теме).\n\n## Как проверить\n\n- Проверь проект поиском и через `craft_check` (`no-scrollbar-width`): в стилях не должно быть `scrollbar-width` вне `@supports not selector(::-webkit-scrollbar)`, а в JSX/HTML не должно быть стоковых `<select>` и `type=\"date|time\"`.\n- Открой прокручиваемый список и форму именно в живом WebView2 на Windows (а не только в headless Chrome, где скроллбары часто поверх контента с шириной 0).",
+      "filePath": "knowledge/anti-patterns/native-scrollbar-and-pickers.md",
+      "updated": "2026-12-06",
+      "demoId": "native-controls",
+      "ruleId": "no-scrollbar-width",
+      "avoid": "Писать scrollbar-width / scrollbar-color рядом с ::-webkit-scrollbar и оставлять нативные <select>, <input type=\"date\"> и <input type=\"time\"> в интерфейсе.",
+      "instead": "Задавать глобальный ::-webkit-scrollbar без scrollbar-width (завернув фолбэк в @supports not selector(::-webkit-scrollbar)) и использовать свои компоненты Select, DateField и TimeField."
+    },
+    {
+      "id": "anti-patterns/no-feedback-toast-and-inline-error",
+      "title": "Молчаливые действия без тоста и серая ошибка внизу формы",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "toast",
+        "validation",
+        "forms",
+        "feedback",
+        "errors"
+      ],
+      "summary": "После сохранения или удаления пользователь не должен гадать, сработало ли действие, а ошибка валидации обязана подсвечивать конкретное поле вместо безликой строки в самом низу формы.",
+      "body": "## Как не надо\n\n```tsx\nasync function handleSave() {\n  if (!name.trim()) {\n    setFormError(\"Введите название\");\n    return;\n  }\n  await saveItem();\n  onClose();\n}\n```\n\n```html\n<div class=\"form-footer-note\">Введите название</div>\n```\n\n## Как надо\n\n```tsx\nasync function handleSave() {\n  if (!name.trim()) {\n    setFieldErrors({ name: \"Назови правило, чтобы отличить его в списке\" });\n    nameRef.current?.focus();\n    return;\n  }\n  try {\n    await saveItem();\n    toast.ok(\"Правило сохранено\");\n    onClose();\n  } catch (err) {\n    toast.fail(humanizeError(err));\n  }\n}\n```\n\n## Почему\n\nЕсли карточка после клика «Сохранить» или «Удалить» просто исчезает, возникает тревожное ощущение, что ничего не произошло или данные потерялись. А серая строчка ошибки внизу длинной формы теряется мимо взгляда — человек не понимает, к какому именно полю она относится. Единый хост тостов над маршрутами живёт даже после закрытия модалки, а локальная обводка поля `--danger` + текст прямо под ним сразу приводят к исправлению.\n\n## Как проверить\n\n- Выполни создание, сохранение, удаление и ошибку сети на закрывающейся панели: тост должен появляться ровно поверх экрана и исчезать сам (успех ~2 с, ошибка ~4 с).\n- Попробуй отправить невалидную форму: фокус переходит на первое поле с ошибкой, оно подсвечено `aria-invalid`, а под ним цветом `--danger` указаны причина и решение. Пустые поля не ругаются, пока пользователь их ещё не отправил.",
+      "filePath": "knowledge/anti-patterns/no-feedback-toast-and-inline-error.md",
+      "updated": "2026-12-06",
+      "demoId": "silent-form",
+      "avoid": "Молча закрывать карточку после сохранения/удаления или выводить общую ошибку серым текстом под последним блоком формы.",
+      "instead": "Показывать единый тост в оболочке поверх маршрутов для каждого действия и подсвечивать ошибочное поле на месте цветом --danger с переводом фокуса."
+    },
+    {
+      "id": "anti-patterns/scroll-animation-both-explosion",
+      "title": "animation: ... both на карточках списка вызывает layer explosion при скролле",
+      "kind": "anti-pattern",
+      "domain": "performance",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "critical",
+      "tags": [
+        "animation",
+        "fill-mode",
+        "backwards",
+        "both",
+        "scroll",
+        "fps-165",
+        "layer-explosion"
+      ],
+      "summary": "Свойство animation-fill-mode: both или forwards на элементах списка навсегда удерживает ActiveTransformAnimation — сотни карточек не выходят из композитора и просаживают скролл со 165 до 5–60 FPS.",
+      "body": "## Как не надо\n\n```css\n.card-enter {\n  animation: card-in 180ms cubic-bezier(0.2, 0, 0, 1) both;\n}\n\n@keyframes card-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px);\n  }\n}\n```\n\n## Как надо\n\n```css\n.card-enter {\n  animation: card-in 180ms cubic-bezier(0.2, 0, 0, 1) backwards;\n}\n\n@keyframes card-in {\n  from {\n    opacity: 0;\n    transform: translateY(8px);\n  }\n}\n```\n\n## Почему\n\nКогда анимация ключевых кадров заканчивается с `both` или `forwards`, движок Chromium/Blink продолжает удерживать анимационный эффект активным бесконечно (`ActiveTransformAnimation`). Если у тебя в сетке 200 карточек с картинками, каждая из них застрянет на отдельном GPU-слое (layer explosion) и одновременно начнёт перебивать CSS `transition` для тех же свойств (`opacity`, `transform`). С `backwards` анимация честно держит кадр `from` на время `animation-delay`, плавно доезжает до исходного состояния и сразу освобождает слой.\n\n## Как проверить\n\n- Проверь скролл в DevTools (слой Layers / Rendering → Layer borders) или через FPS-счётчик: на неподвижных карточках после завершения входа не должно висеть десятки лишних композиторных слоёв.\n- Прогони `craft_check` (`scroll-animation-both`) — анализатор поймает `both` и `forwards` в CSS-анимациях появления.",
+      "filePath": "knowledge/anti-patterns/scroll-animation-both-explosion.md",
+      "updated": "2026-12-06",
+      "demoId": "scroll-both",
+      "ruleId": "scroll-animation-both",
+      "avoid": "Ставить animation: enter ... both или forwards на карточки сетки, строки списка и элементы с последующими transition.",
+      "instead": "Использовать animation-fill-mode: backwards для одноразового входа — после завершения анимации браузер отпускает композиторный слой и не блокирует transition."
+    },
+    {
+      "id": "anti-patterns/scrollbar-layout-shift",
+      "title": "Сдвиг интерфейса вбок при появлении и исчезновении скроллбара",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "high",
+      "tags": [
+        "scrollbar-gutter",
+        "layout-shift",
+        "overflow",
+        "centering"
+      ],
+      "summary": "При раскрытии аккордеона или смене вкладки полоса прокрутки внезапно появляется и сдвигает всю центрированную колонку на 10 px — резервируй место через scrollbar-gutter: stable both-edges.",
+      "body": "## Как не надо\n\n```css\n.page-scroll {\n  overflow-y: auto;\n}\n```\n\n## Как надо\n\n```css\n.page-scroll {\n  overflow-y: auto;\n  scrollbar-gutter: stable both-edges;\n}\n```\n\n## Почему\n\nВ десктопных окнах классический кастомный скроллбар шириной `10 px` занимает место в потоке. Когда контента мало, полосы нет, а стоит добавить строку или раскрыть фильтр — ширина `clientWidth` внезапно сжимается на `10 px`, и весь макет дёргается влево (при обычном `stable` центрированная колонка сдвигается односторонне на `5 px`, а `both-edges` удерживает её идеально по центру окна).\n\n## Как проверить\n\n- Открой страницу с коротким списком и с длинным списком (или раскрой/сверни блок, переключи вкладку): замерь `container.clientWidth` и положение заголовка по X — координаты должны совпадать до пикселя.\n- Проверь также отсутствие ложного скроллбара: убери лишний запасной `padding-bottom`, если в этом блоке нет парящей кнопки, чтобы на коротком экране `scrollHeight === clientHeight`.",
+      "filePath": "knowledge/anti-patterns/scrollbar-layout-shift.md",
+      "updated": "2026-12-06",
+      "demoId": "layout-shift",
+      "avoid": "Оставлять overflow-y: auto на прокручиваемых контейнерах без резерва места под полосу прокрутки.",
+      "instead": "Задавать прокручиваемым контейнерам страниц, шторок и списков scrollbar-gutter: stable (и both-edges для центрированных колонок)."
+    },
+    {
+      "id": "anti-patterns/side-border-on-rounded-card",
+      "title": "Односторонний цветной border на скруглённой карточке",
+      "kind": "anti-pattern",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "border-left",
+        "border-radius",
+        "card",
+        "anti-slop",
+        "status"
+      ],
+      "summary": "Цветная полоса border-left или border-right на скруглённом блоке выгибается в некрасивые «скобки» на углах — вместо неё используй тональную поверхность и внутренний маркер.",
+      "body": "## Как не надо\n\n```css\n.notice-card {\n  border-radius: 16px;\n  background: var(--surface);\n  border-left: 4px solid var(--accent);\n}\n```\n\n## Как надо\n\n```css\n.notice-card {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  padding: 16px 20px;\n  border-radius: 20px;\n  background: var(--raised);\n}\n\n.notice-card__dot {\n  width: 8px;\n  height: 8px;\n  margin-top: 6px;\n  border-radius: 50%;\n  background: var(--accent);\n  flex: none;\n}\n```\n\n## Почему\n\nКогда на скруглённой коробке оставляют только левую или правую границу, браузер рисует срез дуги сходящейся на нет полосой. Сверху и снизу торчат острые рога или «скобки», которые сразу ломают чистоту геометрии и считываются как дешёвый шаблон дашборда.\n\n## Как проверить\n\n- Найди в CSS и стилях компонентов все `border-left`, `border-right`, `border-inline-start`, асимметричные `inset` тени или узкие полоски `::before` рядом с `border-radius`.\n- Прогони `craft_check` — правило `no-side-border-radius` подсветит такие места автоматически.",
+      "filePath": "knowledge/anti-patterns/side-border-on-rounded-card.md",
+      "updated": "2026-12-06",
+      "demoId": "side-border",
+      "ruleId": "no-side-border-radius",
+      "avoid": "Односторонний border-left, border-right, боковой inset-shadow или боковой псевдоэлемент на карточках с border-radius.",
+      "instead": "Чистая тональная заливка или полная тонкая рамка по периметру плюс внутренний ведущий бейдж, иконка или точка внутри padding."
+    },
+    {
+      "id": "anti-patterns/simulated-tests-not-live",
+      "title": "Подмена живой проверки синтетическими событиями и моками",
+      "kind": "anti-pattern",
+      "domain": "qa",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "qa",
+        "cdp",
+        "testing",
+        "e2e",
+        "integrity"
+      ],
+      "summary": "Синтетический DragEvent или замоканный IPC-ответ проверяют лишь твою заглушку, но не нативный слой ОС, WebView2, компоновку и реальные права — проверяй работу в живом приложении.",
+      "body": "## Как не надо\n\n- Диспатчить `new DragEvent('drop')` в тесте и заявлять, что нативный drag-and-drop из проводника Windows работает.\n- Подменять `invoke()` моком, возвращающим идеальный массив, и считать, что бэкенд и сериализация проверены.\n- Проверять свёрстанный макет в одном лишь headless Chrome, не учитывая особенности WebView2 (полосы прокрутки, шрифты, DPI).\n\n## Как надо\n\n- Подключаться к живому окну приложения через Chrome DevTools Protocol (CDP): читать реальный DOM и `getBoundingClientRect()`, посылать `Input.dispatchMouseEvent` / `Input.dispatchKeyEvent`, снимать `Page.captureScreenshot`.\n- Для системных настроек (например, экономии анимаций) использовать `Emulation.setEmulatedMedia`, а не переписывать конфиги ОС.\n- При проверке нативных мостов (OLE-перетаскивание, глобальные хоткеи, права расширений, закрытие окна через `WM_CLOSE`) пробовать реальные системные сценарии, а если шаг не поддался автоматике — честно писать: «не проверено» и чётко просить о ручной проверке.\n\n## Почему\n\nБольшинство самых неприятных багов рождается на стыке слоёв: между JS и WebView2, между CSS и дробным DPI, между расширением и политиками браузера, между Tauri capabilities и окном ОС. Заглушка в тесте всегда зелёная, пока реальный пользователь не натыкается на неработающий крестик окна или пустой список после обновления.\n\n## Как проверить\n\n- Убедись, что в итоговом отчёте каждое утверждение опирается на свежий прогон проверки, а для визуальных и нативных изменений сделана проверка на живом рендере.\n- После завершения проверки не оставляй висящие тестовые браузеры и временные процессы.",
+      "filePath": "knowledge/anti-patterns/simulated-tests-not-live.md",
+      "updated": "2026-12-06",
+      "avoid": "Выдавать синтетические DOM-события, jsdom или подмену IPC-вызовов за доказательство работы реального UI и нативных механизмов.",
+      "instead": "Запускать живую сборку, управлять ей через CDP (настоящие события ввода, DOM, стили, скриншоты) или нативный UIA и честно помечать, что не удалось проверить."
+    },
+    {
+      "id": "anti-patterns/stretched-link-scale-bug",
+      "title": "Конфликт растянутой ссылки ::after и глобального :active { scale }",
+      "kind": "anti-pattern",
+      "domain": "ui-ux",
+      "platforms": [
+        "desktop",
+        "windows-tauri",
+        "web"
+      ],
+      "severity": "high",
+      "tags": [
+        "stretched-link",
+        "scale",
+        "pointer-events",
+        "active",
+        "list-row"
+      ],
+      "summary": "Если на кнопке с ::after { inset: 0 } срабатывает :active { scale: 0.98 }, элемент создаёт новый containing block — псевдоэлемент сжимается до заголовка, и клик по пустой части строки промахивается.",
+      "body": "## Как не надо\n\n```css\na, button {\n  transition: scale 120ms ease;\n}\na:active, button:active {\n  scale: 0.98;\n}\n.row-title-link::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n}\n```\n\n## Как надо\n\n```css\n.row-container {\n  position: relative;\n  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1), scale 120ms cubic-bezier(0.2, 0, 0, 1);\n}\n\n.row-container:has([data-row-link]:active) {\n  scale: 0.99;\n}\n\n.stretched-link {\n  position: static;\n}\n.stretched-link:active {\n  scale: none;\n}\n.stretched-link::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n}\n```\n\n## Почему\n\nПо спецификации CSS любое значение `transform` или `scale !== none` превращает элемент в `containing block` для абсолютно позиционированных потомков. В момент `pointerdown` по пустой части строки или по числу справа кнопка сжимается, её `::after` мгновенно схлопывается с размеров всей строки до размеров короткого текста заголовка, курсор оказывается за пределами кнопки, и `click` уходит в никуда — карточка открывается только при попадании точно в буквы заголовка. Плюс на обычных широких ссылках сжатие к центру сдвигает выровненный по левому краю текст вбок.\n\n## Как проверить\n\n- Кликни по любой строке списка или карточке мимо заголовка — по числу справа, по свободному полю или краю строки. Панель должна открываться с первого раза.\n- Убедись в инспекторе, что `pointerdown` и `pointerup` приходят на одну и ту же кнопку/ссылку, а текст при зажатии не съезжает вправо.",
+      "filePath": "knowledge/anti-patterns/stretched-link-scale-bug.md",
+      "updated": "2026-12-06",
+      "avoid": "Навешивать scale или transform на кнопку/ссылку, внутри которой лежит растянутый псевдоэлемент ::after на всю строку.",
+      "instead": "Отключать scale на самой ссылке (active:scale-none), убирать transform у всех её предков до строки и вдавливать всю строку целиком через :has() или data-pressed."
+    },
+    {
+      "id": "browser-extensions/firefox-mv3-and-manifest",
+      "title": "Firefox MV3: права host_permissions, UTF-8 манифест и чистый профиль",
+      "kind": "rule",
+      "domain": "platform",
+      "platforms": [
+        "browser-ext"
+      ],
+      "severity": "critical",
+      "tags": [
+        "firefox",
+        "mv3",
+        "host-permissions",
+        "manifest",
+        "utf8",
+        "popup",
+        "grid"
+      ],
+      "summary": "В Firefox MV3 пользователь может отозвать host_permissions (а при обновлении с новым доменом их не выдают автоматически) — всегда проверяй permissions.contains, держи manifest.json в чистом UTF-8 и тестируй в чистом профиле.",
+      "body": "## Суть\n\nРасширение, идеально работающее в Chrome и во время отладки в Puppeteer/BiDi, в живом Firefox у пользователя нередко падает на старте: popup ловит CORS-ошибку из-за невыданных `host_permissions`, при добавлении нового домена в обновлении доступ к нему остаётся закрытым, а `manifest.json` или `background` с кривой кодировкой ломают русские названия.\n\n## Решение\n\n- **Явная проверка `host_permissions` в интерфейсе:** в Firefox MV3 все `host_permissions` — отключаемые права. Временная установка и часть сценариев обновления (когда в новой версии добавлен ещё один хост или локальный сервер) оставляют право невыданным. Перед сетевыми запросами из popup/панели проверяй `browser.permissions.contains({ origins })` и при отсутствии показывай понятную кнопку «Разрешить доступ», вызывающую `browser.permissions.request(...)` прямо по клику пользователя.\n- **Манифест и файлы строго в UTF-8:** проверяй `manifest.json` и локали `_locales/*/messages.json` на чистую кодировку UTF-8 без битых символов (`Ð...`) и следи за полями совместимости Firefox (`browser_specific_settings.gecko`).\n- **Верстальные особенности Firefox:**\n  - Для центрированного оверлея поверх длинной ленты задавай затемнению `grid-template: minmax(0, 1fr) / minmax(0, 1fr)` и проверяй реальное положение окна через `getBoundingClientRect()` (иначе `height: min(760px, 100%)` в обычном `place-items: center` может уехать ниже экрана, считая 100% от раздутой сетки).\n  - Остерегайся `mask-image` на прокручиваемых popup-контейнерах с изменяемой высотой в Firefox — при нехватке места надёжнее использовать липкий `::after` с градиентом.\n- **Сборка и подпись без мусора:** исключай черновики, исходники дизайна и тесты из пакета (`.xpi` / `.zip`) через ignore-список сборщика, а финальную сборку проверяй установкой на **чистом профиле Firefox** без заранее прописанных разрешений (не полагаясь только на отладочную сессию, где права подставляются автоматически).\n\n## Проверка\n\n- Загрузи собранный пакет на свежий профиль Firefox, отзови доступ к одному из сайтов в настройках дополнения и открой popup — интерфейс не падает, а предлагает выдать доступ в один клик.\n- Убедись, что название и описание расширения в `about:addons` читаются чистым русским текстом без артефактов кодировки.",
+      "filePath": "knowledge/platforms/browser-extensions/firefox-mv3-and-manifest.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "browser-extensions/mv3-storage-and-isolation",
+      "title": "Хранилище MV3 (шардинг и pagehide), запрет localStorage сайта и изоляция CSS",
+      "kind": "rule",
+      "domain": "architecture",
+      "platforms": [
+        "browser-ext"
+      ],
+      "severity": "critical",
+      "tags": [
+        "mv3",
+        "chrome-storage",
+        "localstorage",
+        "sharding",
+        "pagehide",
+        "css-isolation",
+        "hotkeys"
+      ],
+      "summary": "Не клади данные расширения в общий localStorage сайта, дроби крупные часто меняющиеся коллекции в storage.local на бакеты, сбрасывай debounce на pagehide и изолируй классы/хоткеи от страницы.",
+      "body": "## Суть\n\nВ контент-скриптах и фоновых процессах расширений MV3 три промаха приводят к загадочным поломкам у пользователей:\n\n1. Запись кэша расширения в `localStorage` чужого сайта съедает общую 5 МБ квоту, после чего сам сайт перестаёт сохранять свои настройки.\n2. Частая перезапись одного огромного ключа `chrome.storage.local` на сотни килобайт или мегабайты раздувает память родительского процесса браузера до гигабайтов через рассылку `storage.onChanged` во все контексты.\n3. Отложенное сохранение по `setTimeout` не успевает сработать, если пользователь переходит по обычной ссылке на другую страницу.\n\n## Решение\n\n- **Только `storage.local` вместо `localStorage` сайта:** все кэши, индексы, списки просмотренного и настройки держи в `browser.storage.local` / `chrome.storage.local`. В `localStorage` страницы ничего объёмного не пиши.\n- **Шардинг крупных наборов данных:** если коллекция превышает ~50 КБ и часто меняется (история ID, кэш тегов, индексы), не храни её одним ключом. Разбивай ID-множества и словари на фиксированные бакеты (`items#0..63`, `cache#0..255` по хэшу/остатку) или храни элементы по `prefix:<id>`, чтобы каждый `storage.set` передавал в `onChanged` несколько килобайт вместо мегабайтов.\n- **Сброс отложенной записи на `pagehide`:** любой debounce-таймер сохранения в контент-скрипте обязан сбрасываться при уходе со страницы (`window.addEventListener(\"pagehide\", flushPendingSave)`).\n- **Изоляция CSS и клавиатуры:** давай всем классам и переменным расширения собственный уникальный префикс или Shadow DOM, чтобы стили сайта не ломали панель (и наоборот). Хоткеи расширения отключай, когда фокус находится в полях ввода страницы (`input`, `textarea`, `select`, `isContentEditable`).\n\n## Проверка\n\n- Открой страницу, сделай действие, которое пишет в отложенный кэш, и тут же перейди по обычной ссылке — при открытии следующей страницы изменение уже сохранено.\n- Проверь `storage.local` на 10 000+ записей и посмотри потребление памяти браузера: при добавлении одного элемента не переписывается вся база целиком.",
+      "filePath": "knowledge/platforms/browser-extensions/mv3-storage-and-isolation.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "checklists/android-screen",
+      "title": "Чеклист экрана и анимаций на Android (Jetpack Compose)",
+      "kind": "checklist",
+      "domain": "platform",
+      "platforms": [
+        "android-compose"
+      ],
+      "severity": "high",
+      "tags": [
+        "checklist",
+        "android",
+        "compose",
+        "m3e",
+        "touch-targets",
+        "baseline-profile"
+      ],
+      "summary": "Проверка Compose-экрана перед релизом: зоны касания 48×48 dp, LineHeightStyle в пилюлях, системные отступы insets, плавность в release с Baseline Profile и корректная настройка WorkManager.",
+      "body": "## Разметка, касания и типографика\n\n- [ ] Каждый интерактивный элемент имеет зону нажатия не менее `48 × 48 dp` (с зазором от `8 dp` между соседями).\n- [ ] Пилюли и чипы используют общий компонент с `Box(contentAlignment = Alignment.Center)` и `LineHeightStyle(Center, Trim.Both)` + `includeFontPadding = false`.\n- [ ] Учтены `WindowInsets.systemBars` / `navigationBars` и `ime`; тосты и нижние кнопки не залезают под жестовую полосу Android.\n- [ ] Нет действий, спрятанных за наведением (`hover`); все действия доступны по нажатию или из явного меню; подписи `Kbd` на тач-экране скрыты.\n\n## Поверхности, движение и производительность\n\n- [ ] Модификатор масштаба при нажатии стоит в цепочке `Modifier` **до** `clip` и `background`.\n- [ ] Под `NavHost` и `AnimatedContent` задан цвет фона темы, а `key(id)` в списках вынесен за пределы условных веток `if/else`.\n- [ ] Полупрозрачные панели и оверлеи поверх ярких карточек имеют плотность ≥ 70 % без кислотного `saturate`, а внутренние плитки на тёмном фоне непрозрачны.\n- [ ] Плавность прокрутки и входов замерена на **release-сборке** с актуальным Baseline Profile (не на `debuggable`).\n- [ ] Периодические и уникальные задачи `WorkManager` ставят политику `REPLACE` там, где не нужна очередь старых попыток, и не копятся в статусе `BLOCKED`.",
+      "filePath": "knowledge/checklists/android-screen.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "checklists/browser-extension",
+      "title": "Чеклист браузерного расширения (Chrome / Firefox MV3)",
+      "kind": "checklist",
+      "domain": "platform",
+      "platforms": [
+        "browser-ext"
+      ],
+      "severity": "high",
+      "tags": [
+        "checklist",
+        "browser-ext",
+        "mv3",
+        "firefox",
+        "chrome-storage",
+        "isolation"
+      ],
+      "summary": "Перед публикацией и подписью MV3-расширения проверь шардирование storage.local, сброс debounce на pagehide, отсутствие записи в localStorage сайта, права host_permissions в Firefox и чистую сборку UTF-8.",
+      "body": "## Хранилище и работа на странице\n\n- [ ] Кэши, история и настройки хранятся в `storage.local`, а не в общем `localStorage` сайта.\n- [ ] Крупные и часто обновляемые коллекции (> 50 КБ) шардированы на бакеты или отдельные записи по ID, чтобы `storage.onChanged` не раздувал память браузера.\n- [ ] Все отложенные записи с debounce принудительно сбрасываются по событию `pagehide`.\n- [ ] Классы стилей контент-скрипта изолированы префиксом или Shadow DOM, а горячие клавиши расширения не срабатывают при фокусе в полях ввода страницы.\n\n## Манифест, Firefox MV3 и чистая проверка\n\n- [ ] `manifest.json` и файлы локализации сохранены в валидном UTF-8 без битых символов; из итогового архива исключены исходники дизайна, черновики и тестовые скрипты.\n- [ ] В Firefox MV3 перед сетевыми запросами из popup/панели проверяется `permissions.contains({ origins })`, и при отзыве прав (или при добавлении нового хоста в обновлении) пользователю показывается кнопка запроса доступа `permissions.request`.\n- [ ] Все модальные оверлеи и прокручиваемые области popup проверены в живом Firefox на реальном экране (по координатам `getBoundingClientRect` и без проблем `mask-image`).\n- [ ] Итоговый пакет протестирован на **чистом профиле браузера**, а не только в автотестах с принудительно выданными разрешениями.",
+      "filePath": "knowledge/checklists/browser-extension.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "checklists/new-tauri-app",
+      "title": "Чеклист запуска нового десктопного приложения на Tauri 2",
+      "kind": "checklist",
+      "domain": "platform",
+      "platforms": [
+        "windows-tauri",
+        "desktop"
+      ],
+      "severity": "critical",
+      "tags": [
+        "checklist",
+        "tauri-2",
+        "webview2",
+        "desktop",
+        "fps-165",
+        "starter"
+      ],
+      "summary": "Что заложить в каркас десктопного приложения с первого коммита: режим data-keys, запрет выделения интерфейса, кастомный скроллбар, Mouse4/5, guardScrim, единые тосты, 165 FPS композитинг и async-команды Rust.",
+      "body": "## Дизайн и каркас в `main.tsx` и базовом CSS\n\n- [ ] Подключены токены тёмной и светлой темы (контраст текста ≥ 4,5:1) с поддержкой `prefers-color-scheme`.\n- [ ] Включён глобальный режим клавиатуры `data-keys` на `<html>` только для навигационных клавиш (`Tab`, стрелки, `Home`/`End`, `PageUp`/`PageDown`); без `data-keys` фокус гасится глобально.\n- [ ] В базовых стилях (`@layer base` при Tailwind 4) запрещён `user-select` на кнопках, вкладках, пунктах меню, чипах и `:placeholder-shown`; в утилитах выделяется только `.selectable` и поля ввода.\n- [ ] Задан глобальный кастомный `::-webkit-scrollbar` 10 px с отступом `--scroll-inset` для скруглённых блоков и без `scrollbar-width` / `scrollbar-color` (чтобы не сломать WebView2).\n- [ ] Всем прокручиваемым страницам и шторкам задан `scrollbar-gutter: stable both-edges`.\n- [ ] В каркас сразу встроены свои `Select`, `DateField`, `TimeField` порталом и колпачок `Kbd`; в коде нет системных `<select>`, `type=\"date|time\"` и `title=\"...\"`.\n\n## Взаимодействие, слои и навигация\n\n- [ ] Кнопки получили `white-space: nowrap; flex-shrink: 0` и глобальное тактильное нажатие `scale` в `transition`; карточки с текстом и растянутыми ссылками вдавливаются целиком через `data-pressed` или `:has()`.\n- [ ] Настроена единая история переходов для `Mouse4`/`Mouse5` (`e.button === 3|4` с `preventDefault`), `Alt+←/→` и `Esc`, а скролл сбрасывается только при смене верхнего раздела.\n- [ ] Подключена защита подложки `guardScrim`, единый хост тостов над маршрутами и общая пара анимаций входа/выхода (выход короче входа).\n\n## Производительность 165 FPS и Rust / Tauri 2\n\n- [ ] Контейнерам прокрутки задан `will-change: scroll-position`, входным анимациям — `backwards` (никогда `both`/`forwards`), карточкам — `contain: layout style`, без статичного `transform: scale(1)`.\n- [ ] Длинные сетки виртуализированы по рядам с `ResizeObserver` по `clientWidth` и компенсацией `scrollTop` при прокрутке вверх.\n- [ ] Все тяжёлые команды Rust объявлены `#[tauri::command(async)]`, права в `capabilities` включают `core:window:allow-destroy` при `onCloseRequested`, иконка трея грузится из PNG нужного DPI.\n- [ ] Для каждого кэша на диске заложены TTL, атомарная запись и фоновая уборка осиротевших файлов при запуске.",
+      "filePath": "knowledge/checklists/new-tauri-app.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "checklists/ui-before-ship",
+      "title": "Чеклист проверки интерфейса перед показом и релизом",
+      "kind": "checklist",
+      "domain": "qa",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "checklist",
+        "ui-qa",
+        "anti-slop",
+        "ru-text",
+        "a11y",
+        "motion"
+      ],
+      "summary": "Финальная проверка экрана перед отдачей: сетка 4/8 dp, отсутствие AI-slop приёмов, 8 состояний контролов, живой русский язык, проверка глазами новичка и чистые живые замеры.",
+      "body": "## Композиция, сетка и отсутствие AI-slop\n\n- [ ] Все `padding`, `margin`, `gap` кратны `4 px` (основной ритм `8 px`), края элементов выровнены по единым вертикальным осям, вложенные скругления соблюдают `R_outer - padding`.\n- [ ] На скруглённых карточках нет односторонних цветных `border-left` / `border-right` и жёстких смещённых теней `4px 4px 0`.\n- [ ] Нет кикеров капсом над заголовками, градиентного текста, рядов одинаковых карточек-заглушек и декоративных KPI-блоков ради заполнения.\n- [ ] Экран одинаково читается в тёмной и светлой теме (контраст текста ≥ 4,5:1), цвет статуса всегда подкреплён словом.\n\n## Состояния, кнопки и движение\n\n- [ ] Проверены все 8 состояний: hover, press (`scale`), keyboard focus (`data-keys`), selected, disabled, error под полем (`--danger`), loading (порог 300 мс) и selection.\n- [ ] Кнопки с асинхронным состоянием не меняют ширину (состояния в одной ячейке grid), подписи не переносятся на две строки, инлайновые `<svg>` в кругах имеют `display: block`.\n- [ ] В пустом состоянии нет силуэтов-шиммеров — показано честное сообщение, откуда появятся данные.\n- [ ] Проверен `prefers-reduced-motion: reduce`: анимации и переходы отключаются чисто, ни один слой не застревает и не скрывается рывком.\n\n## Живой русский текст и финальная проверка\n\n- [ ] Единое обращение на «ты», глаголы на кнопках вместо «ОК/Да», без «пожалуйста», канцелярита и лишних восклицаний.\n- [ ] Кавычки «ёлочки», длинное тире с пробелами, буква `ё`, `×` в размерах, неразрывные пробелы в числах и правильные склонения через `Intl.PluralRules('ru-RU')`.\n- [ ] Пройден сценарий глазами нового пользователя («сразу понятно, где я и что нажать»).\n- [ ] Выполнена проверка в живом окне (CDP) на реальных размерах, прокрутке и консольных ошибках; тестовый браузер после проверки закрыт.",
+      "filePath": "knowledge/checklists/ui-before-ship.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "desktop-tauri/cache-ttl-cleanup",
+      "title": "Срок жизни и фоновая уборка любого кэша на диске",
+      "kind": "rule",
+      "domain": "architecture",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "android-compose"
+      ],
+      "severity": "high",
+      "tags": [
+        "cache",
+        "cleanup",
+        "ttl",
+        "storage",
+        "background"
+      ],
+      "summary": "Любой файловый кэш (превью, кадры, обложки, векторы, временные архивы) проектируется сразу со сроком жизни и тихой уборкой осиротевших файлов при запуске.",
+      "body": "## Суть\n\nФункции «сохраним на диск, чтобы быстрее открывалось» без регламента очистки со временем раздувают папку данных приложения до гигабайтов. На диске копятся превью от давно удалённых объектов, осиротевшие миниатюры и временные файлы прерванных импортов.\n\n## Решение\n\n- **Два обязательных параметра при проектировании кэша:** ещё до написания кода записи на диск определи **TTL** (срок неиспользования или лимит объёма) и **правило сиротства** (как понять, что исходный файл или запись в БД уже удалены).\n- **Уборка в фоне при старте (или по расписанию):** после запуска интерфейса ставь низкоприоритетную фоновую задачу, которая:\n  1. сверяет файлы кэша с актуальным списком ID/ключей в базе данных и удаляет всё осиротевшее;\n  2. подчищает устаревшие записи старше заданного TTL (например, 14–30 дней без обращения);\n  3. удаляет застрявшие временные каталоги (`.tmp`) старше 1 часа от аварийных завершений.\n- **Атомарная запись:** записывай крупный кэш-файл во временный файл рядом и переименовывай его (`rename`) после завершения, чтобы при падении не оставить битую половину картинки.\n- **Обязательный тест на уборку:** покрывай удаление сирот и протухших файлов юнит-тестом прямо рядом с логикой кэша.\n\n## Проверка\n\n- Подложи в кэш-папку фиктивный старый файл и файл с несуществующим ID из базы, перезапусти фоновую очистку и убедись, что оба удалены, а актуальный кэш цел.",
+      "filePath": "knowledge/platforms/desktop-tauri/cache-ttl-cleanup.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "desktop-tauri/custom-scrollbars-and-gutter",
+      "title": "Кастомные скроллбары с отступом и защита от скачков ширины",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "high",
+      "tags": [
+        "scrollbar",
+        "scroll-inset",
+        "scrollbar-gutter",
+        "overflow",
+        "webview2"
+      ],
+      "summary": "Глобальный кастомный ::-webkit-scrollbar без scrollbar-width, отступ дорожки --scroll-inset внутри скруглённых блоков, стабильный жёлоб scrollbar-gutter: stable both-edges и запрет ложного переполнения.",
+      "body": "## Суть\n\nВ WebView2 и десктопных окнах на Windows четыре дефекта прокрутки повторяются чаще всего:\n\n1. Стоковая серая полоса Windows вылезает в новых модалках или возвращается из-за CSS-свойства `scrollbar-width`.\n2. Бегунок наезжает на скруглённые углы карточек и штор.\n3. Появление или исчезновение скроллбара смещает страницу на 10 px вбок.\n4. Запасной `padding-bottom: 96px` «на всякий случай» порождает скроллбар там, где весь контент свободно влезает на экран.\n\n## Решение\n\n- **Глобальный скроллбар под `@media (pointer: fine)`** (на сенсорных экранах оставляй нативные накладные полосы, чтобы не воровать ширину штор):\n\n```css\n:root {\n  --scroll-inset: 24px;\n}\n\n@media (pointer: fine) {\n  ::-webkit-scrollbar {\n    width: 10px;\n    height: 10px;\n  }\n  ::-webkit-scrollbar-track {\n    background: transparent;\n    margin-block: var(--scroll-inset);\n    margin-inline: var(--scroll-inset);\n  }\n  ::-webkit-scrollbar-thumb {\n    background: var(--hover-strong);\n    border: 2px solid transparent;\n    border-radius: 999px;\n    background-clip: padding-box;\n  }\n  ::-webkit-scrollbar-corner {\n    background: transparent;\n  }\n}\n```\n\n- **Отступ дорожки в скруглённых контейнерах:** на прямоугольных окнах обнуляй `--scroll-inset: 0`, а вложенную область прокрутки сдвигай от края, чтобы бегунок не выходил за дугу радиуса `20–28 px`. Не назначай стили скроллбара точечно по классам страниц — новые диалоги и `textarea` будут выпадать со стоковыми полосами.\n- **Одна прокрутка в модалке:** в диалоге не должно быть двух вложенных прокруток; ограничивай высоту многострочного поля формулой вроде `clamp(96px, calc(100vh - 400px), 420px)`.\n- **Без ложного скроллбара и прыжков ширины:** ставь `scrollbar-gutter: stable both-edges` прокручиваемым страницам и центрированным шторкам, а большой нижний отступ добавляй только там, где реально висит плавающая кнопка.\n- **Кольцо выделения в скролл-списке:** у списка с `overflow` делай запас `padding` не меньше `outline-offset + outline-width` (например, `4px`) с компенсирующим отрицательным `margin`, чтобы фокус крайних строк не срезался.\n\n## Проверка\n\n- Проверь прокрутку в живом окне WebView2 (в headless Chrome полосы часто накладываются поверх контента шириной `0`).\n- На типичном коротком содержимом карточки убедись, что `el.scrollHeight === el.clientHeight`.\n- Сравни `el.clientWidth` при коротком и длинном списке: ширина не меняется ни на пиксель.",
+      "filePath": "knowledge/platforms/desktop-tauri/custom-scrollbars-and-gutter.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "desktop-tauri/focus-keys-and-selection",
+      "title": "Режим клавиатуры data-keys и запрет выделения интерфейса",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "critical",
+      "tags": [
+        "focus-visible",
+        "data-keys",
+        "user-select",
+        "placeholder-shown",
+        "selectable"
+      ],
+      "summary": "Включай data-keys только по навигационным клавишам, запрещай user-select на хроме приложения и пустых полях с placeholder-shown, оставляя выделение только контенту и классу .selectable.",
+      "body": "## Суть\n\nВ десктопных окнах без глобальной гигиены фокуса и выделения две мелочи портят ощущение качества с первой минуты:\n\n1. После клика мышью по кнопке или ползунку нажатие `Shift`/`Ctrl` или программный `ref.focus()` включает `:focus-visible` прямо посреди экрана.\n2. Двойной клик по кнопке, вкладке, чипу или заголовку настройки выделяет подпись синим фоном, а `Ctrl+A` красит серые `placeholder` пустых полей ввода.\n\n## Решение\n\n### 1. Глобальный режим клавиатуры (`main.tsx`)\n\nДобавь на старте приложения глобальный перехват в фазе захвата (`capture: true`):\n\n- Нажатие `Tab`, `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`, `End`, `PageUp`, `PageDown` ставит `document.documentElement.dataset.keys = \"\"`. Служебные модификаторы (`Shift`, `Ctrl`, `Alt`) режим не включают.\n- Любой `pointerdown` удаляет `data-keys`.\n- В `@layer base` (если используется Tailwind 4) или корневых стилях пропиши:\n\n```css\n:root:not([data-keys]) *:focus-visible {\n  outline: none !important;\n  --tw-ring-shadow: 0 0 #0000 !important;\n  --tw-ring-offset-shadow: 0 0 #0000 !important;\n}\n```\n\n### 2. Выделение текста по ролям\n\n- **В обычных приложениях с читаемым контентом:** запрещай выделение для всех элементов управления и навигационного хрома:\n\n```css\n:where(\n  button, a[href], label, summary,\n  [role=\"button\"], [role=\"tab\"], [role=\"radio\"],\n  [role=\"menuitem\"], [role=\"menuitemradio\"], [role=\"menuitemcheckbox\"],\n  [role=\"option\"], [role=\"switch\"], [data-no-select]\n) {\n  user-select: none;\n  -webkit-user-select: none;\n}\n\n:where(input, textarea):placeholder-shown {\n  user-select: none;\n  -webkit-user-select: none;\n}\n```\n\n- **В компактных утилитах и окнах настроек** (трей-флайауты, панели без длинных текстов): запрети выделение на всём `body` (`user-select: none; cursor: default;`) и разрешай только в `:where(input, textarea, [contenteditable=\"true\"], .selectable)`. Класс `.selectable` вешай точечно на пути файлов, HEX-коды и текст для копирования.\n- Для выделенного текста в полях и контенте задавай фирменный `::selection { background: var(--accent); color: var(--accent-ink); }`.\n\n## Проверка\n\n- Кликни по любой кнопке, нажми `Shift` — рамки нет; нажми `Tab` — рамка появляется.\n- Дважды кликни по вкладке, заголовку панели и пустому полю поиска с подсказкой — ничего лишнего не подсвечивается, а введённый текст выделяется как обычно.",
+      "filePath": "knowledge/platforms/desktop-tauri/focus-keys-and-selection.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "desktop-tauri/modals-scrim-and-toasts",
+      "title": "Защита подложки модалок, единый хост тостов и парный выход слоёв",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "high",
+      "tags": [
+        "modal",
+        "scrim",
+        "toast",
+        "animation",
+        "accessibility"
+      ],
+      "summary": "Диалог не закрывается при случайном срыве выделения текста на подложку, единый хост тостов живёт над маршрутами для каждого действия, а вход и выход слоёв всегда ходят парой.",
+      "body": "## Суть\n\nВыделяешь текст в поле внутри модального окна, палец чуть съезжает с границы, отпускаешь кнопку мыши на затемнённом фоне — диалог мгновенно захлопывается, и все несохранённые данные пропадают. Рядом — обратная проблема: модалка сохраняет данные и закрывается молча, или исчезает резким рывком без анимации ухода.\n\n## Решение\n\n- **Защита подложки `guardScrim`:** диалог, шторка или поповер закрывается по клику на затемнённую подложку **только** тогда, когда и `pointerdown`/`mousedown`, и `click` начались и закончились на самой подложке (`e.target === scrimEl`).\n\n```ts\nlet downOnScrim = false;\nscrim.addEventListener(\"pointerdown\", (e) => {\n  downOnScrim = e.target === scrim;\n});\nscrim.addEventListener(\"click\", (e) => {\n  if (downOnScrim && e.target === scrim) close();\n  downOnScrim = false;\n});\n```\n\n- **Единый хост тостов над маршрутами:** в корне приложения монтируется один контейнер тостов (`z-index: 400`, поверх диалогов). Хук `useToast()` предоставляет `ok(text)` и `fail(text)`. Каждое пользовательское действие (создать, сохранить, удалить, отправить, массовая операция) вызывает тост в `onSuccess`/`onError` — тогда уведомление переживает закрытие модалки или шторки.\n- **Правила тоста:** один тост за раз (новый сменяет старый); внизу по центру (`bottom: calc(16px + env(safe-area-inset-bottom, 0px))`); `role=\"status\"` для успеха (~2–3 с) и `role=\"alert\"` для ошибки (~4–6 с). В тексте успеха короткий факт («Запись добавлена»), в ошибке — понятная причина.\n- **Парная анимация show/hide:** держи показ и скрытие меню, диалога, шторки и тоста в одном хелпере: выход короче входа (например, `240 → 180 ms`, шторка `440 → 280 ms`), узел скрывается или удаляется из DOM только в `onfinish` анимации выхода (с мгновенным фолбэком при `prefers-reduced-motion`).\n\n## Проверка\n\n- Начни выделение текста внутри поля диалога и отпусти кнопку мыши за пределами окна на затемнённой подложке — окно остаётся открытым.\n- Закрой модалку сохранением или удалением: тост плавно выезжает поверх экрана, а сама модалка уходит с короткой анимацией без мгновенного исчезновения.",
+      "filePath": "knowledge/platforms/desktop-tauri/modals-scrim-and-toasts.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "desktop-tauri/navigation-history-mouse45",
+      "title": "Единая история переходов, Mouse4/Mouse5 и сохранение скролла списка",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "windows-tauri",
+        "desktop"
+      ],
+      "severity": "high",
+      "tags": [
+        "navigation",
+        "mouse4",
+        "mouse5",
+        "history",
+        "scroll-restore",
+        "escape"
+      ],
+      "summary": "Боковые кнопки мыши Mouse4/Mouse5, Alt+стрелки и Esc ходят через единый стек переходов без дефолтной поломки WebView2, а прокрутка сбрасывается только при смене раздела — но не при открытии карточки из списка.",
+      "body": "## Суть\n\nНа Windows пользователи инстинктивно жмут боковые кнопки мыши (`Mouse4`/`Mouse5`) для шага назад и вперёд. В десктопном окне это часто либо игнорируется, либо запускает нативную историю WebView2, которая ломает состояние приложения. Вторая частая боль: при прокрутке длинного списка вниз открытие карточки детализации (или возврат из неё) внезапно сбрасывает скролл списка обратно на самый верх.\n\n## Решение\n\n- **Единый маршрут истории:** заведи в корневой оболочке один стек навигации (`{ раздел, открытая_карточка }` или интеграция с роутером). Через него работают все команды возврата и шага вперёд: кнопка «Назад» в интерфейсе, `Mouse4`/`Mouse5`, `Alt+←`/`Alt+→` и `Esc`.\n- **Перехват боковых кнопок мыши:** повесь глобальные слушатели на `window` для `mousedown`, `mouseup` и `auxclick`: если `e.button === 3 || e.button === 4`, обязательно вызывай `e.preventDefault()`, чтобы заблокировать внутреннюю навигацию WebView2/Chromium, а на `mouseup` вызывай `back()` или `forward()` своей истории. Для Electron на Windows дополнительно обрабатывай событие окна `app-command` (`browser-backward` / `browser-forward`).\n- **Приоритет слоёв по `Esc` и «Назад»:** сначала закрываются верхние оверлеи (контекстное меню → диалог → боковая шторка), и только когда слоёв нет — происходит переход назад по истории экранов.\n- **Умный сброс `scrollTop`:** обнуляй `scrollTop = 0` у основного контейнера прокрутки **до** запуска анимации входа и **только при смене верхнего раздела** (сравнивай первый сегмент маршрута). Переходы `список ↔ карточка` и `карточка ↔ карточка` позицию скролла списка не трогают (или восстанавливают её перед пересчётом виртуализации).\n\n## Проверка\n\n- Прокрути список до середины, открой карточку, нажми боковую кнопку мыши `Mouse4` (`button === 3`), затем `Mouse5` (`button === 4`): экран плавно возвращается, а список остаётся ровно на той же строке, где был.\n- Переключи раздел (например, «Список» → «Настройки») — новый экран открывается с самого верха.",
+      "filePath": "knowledge/platforms/desktop-tauri/navigation-history-mouse45.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "desktop-tauri/scroll-165fps-compositing",
+      "title": "Прокрутка на 165 FPS в Tauri и WebView2: композитинг и виртуализация",
+      "kind": "rule",
+      "domain": "performance",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "critical",
+      "tags": [
+        "fps-165",
+        "compositing",
+        "will-change",
+        "virtualization",
+        "webview2",
+        "resize-observer",
+        "contain",
+        "backwards"
+      ],
+      "summary": "Аппаратная прокрутка длинных сеток в WebView2 на частоте 165 Гц требует промоушена скроллера в GPU-слой, отказа от fill-mode: both и статичного scale(1), contain: layout style и виртуализации рядов с компенсацией scrollTop.",
+      "body": "## Суть\n\nДаже мощный ПК даёт рваные 5–60 FPS в окне Tauri/WebView2 на мониторе 165 Гц, если прокрутка упирается в главный поток или композитор пересобирает сотни слоёв. Быстрая прокрутка строится на пяти обязательных правилах:\n\n1. **`will-change: scroll-position` на контейнере прокрутки** — явно переводит скроллируемую область в аппаратный GPU Composited Scroller. Колесо и тачпад крутят контент на потоке композитора даже при занятом JS.\n2. **`animation-fill-mode: backwards` вместо `both` / `forwards`** — входные анимации с `both` навсегда оставляют активный `ActiveTransformAnimation` на карточке, провоцируя взрыв числа композиторных слоёв (layer explosion).\n3. **Никакого статического `transform: scale(1)` в покое** — например, на десятках мелких иконок рейтинга или кнопок внутри каждой карточки. Статичный `scale(1)` заранее создаёт отдельный слой на каждую иконку (сотни слоёв на экран); задавай трансформацию только на `:hover` / `:active`.\n4. **`contain: layout style` на карточке** — изолирует перерасчёт макета и стилей внутри одной карточки. Не добавляй `contain: paint`, иначе обрежешь внешнюю обводку фокуса `:focus-visible` или выходящие за границы состояния.\n5. **Виртуализация рядов с `ResizeObserver` и компенсацией `scrollTop`** — при числе карточек выше порога (например, `> 48`) монтируются только видимые строки плюс буфер `overscan` (~750 px).\n\n## Решение\n\n### Слой стилей для скроллера и карточек\n\n```css\n.scroll-view {\n  overflow-y: auto;\n  scrollbar-gutter: stable;\n  will-change: scroll-position;\n}\n\n.grid-enter {\n  animation: grid-in 180ms cubic-bezier(0.2, 0, 0, 1) backwards;\n}\n\n.media-card {\n  background: var(--raised);\n  overflow: hidden;\n  contain: layout style;\n}\n\n.icon-btn {\n  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);\n}\n.icon-btn:hover {\n  transform: scale(1.15);\n}\n```\n\n### Виртуализация сетки без прыжков на дробном DPI\n\n- **Ширина через `el.clientWidth`:** используй целочисленную ширину `clientWidth` в обработчике `ResizeObserver` (не мутируй `ref` во время рендера, иначе сломается `React.StrictMode` и собьются замеры при ресайзе), с порогом `Math.abs(prevWidth - nextWidth) > 2` — это защищает от бесконечных осцилляций на масштабировании Windows `125%` / `150%`.\n- **Позиция списка `listOffsetTop` без искажения от `transform`:** считай смещение списка до скроллера циклом по `offsetTop` через `offsetParent`, а не через `getBoundingClientRect()`, иначе входная анимация `translateY(4px)` собьёт диапазон видимых строк на старте.\n- **Удержание выбранной карточки `pinnedId`:** при возврате со страницы детализации (или при удержании фокуса) включай строку с `pinnedId` в рендер, а сначала восстанавливай габариты контейнера, затем применяй сохранённый `pendingScrollTop` и только потом пересчитывай видимый диапазон.\n- **Компенсация прокрутки вверх (`applyRowMeasurements`):** если `ResizeObserver` зафиксировал уточнение высоты строки, чей `offset < viewTop` (находится выше текущей видимой области), накапливай разницу `delta` и сдвигай `scrollEl.scrollTop += adjust` в `requestAnimationFrame`, чтобы экран не дёргался при быстрой прокрутке снизу вверх.\n\n## Проверка\n\n- Сними профиль прокрутки на **release-сборке** через CDP (`requestAnimationFrame` интервалы, layer borders и FPS-счётчик) — в dev-сборке `StrictMode` и отладчики искажают картину.\n- Погоняй длинную ленту (200+ карточек с обложками) вверх и вниз колесом: интервалы кадров держатся у ~6 ms (165 Гц), строки не наезжают друг на друга и скролл не прыгает при догрузке высот.\n- Проверь `craft_check` (`static-scale-one` и `scroll-animation-both`), чтобы в CSS не просочились `transform: scale(1)` в покое и `both`.",
+      "filePath": "knowledge/platforms/desktop-tauri/scroll-165fps-compositing.md",
+      "updated": "2026-12-06",
+      "ruleId": "static-scale-one"
+    },
+    {
+      "id": "desktop-tauri/tactile-press-and-pickers",
+      "title": "Тактильное нажатие, свои пикеры, колпачки Kbd и отказ от title",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web"
+      ],
+      "severity": "high",
+      "tags": [
+        "active-scale",
+        "data-pressed",
+        "select",
+        "datepicker",
+        "kbd",
+        "tooltip",
+        "title"
+      ],
+      "summary": "Каждое нажатие откликается мягким scale(0.96/0.98) через глобальные правила или data-pressed, системные select/date/time и атрибут title полностью заменяются своими компонентами, а горячие клавиши рисуются колпачком Kbd.",
+      "body": "## Суть\n\nЧувство «нативного, отзывчивого» десктоп-приложения разрушается, если при зажатии кнопки ничего не происходит, поверх тёмного окна вылезает серый системный календарь Windows, при наведении всплывает жёлто-серый прямоугольник `title=\"...\"`, а шорткат выглядит как случайная серая буква «C» в углу.\n\n## Решение\n\n- **Глобальное вдавливание компактных контролов:** в базовых стилях добавь `scale` в `transition` (`transition: color 200ms, background-color 200ms, scale 120ms cubic-bezier(0.2, 0, 0, 1)`). Простой `transition-colors` в Tailwind `scale` не анимирует — без него сжатие срабатывает рывком. Компактные кнопки получают `:not(:disabled):active { scale: 0.96; }`, пункты меню и переключатели — `scale: 0.98`.\n- **Карточки и строки с текстом через `data-pressed`:** если внутри кликабельной карточки есть выделяемый текст или вложенные кнопки, чистый `:active` держит карту сжатой на всём протяжении выделения текста. Ставь атрибут `data-pressed` на `pointerdown` (игнорируя внутренние `button, a`) и снимай его на `pointermove` при сдвиге `> 4 px`, а также на `pointerup`, `pointerleave` и `pointercancel` — в CSS стилизуй `[data-pressed] { scale: 0.99; }`.\n- **Свои `Select`, `DateField`, `TimeField` вместо нативных контролов:** выпадашка рендерится порталом в `body` с `position: fixed`, переворачивается вверх при нехватке места и закрывается по клику вне, `Esc`, скроллу и `blur` окна. Календарь — сетка 7×6 с понедельником первым, кольцом на сегодняшнем дне, стрелками `←→↑↓` и `PageUp/PageDown`; время — две колонки, шаг минут 5, автоцентрирование выбранного значения.\n- **Отказ от системного `title`:** подписывай кнопки словами, а для иконок и усечённого текста делай кастомный тултип в палитре приложения, сохраняя `aria-label` для скринридеров.\n- **Колпачок `Kbd`:** рамка `1px solid var(--line)`, нижняя грань `2px`, `border-radius: 6px`, высота `22px`, `11px` bold; сочетания клавиш показываются несколькими отдельными колпачками с зазором `4px`, при `@media (hover: none)` скрываются.\n\n## Проверка\n\n- Зажми каждую кнопку, строку списка и карточку: компактные кнопки мягко проседают, при протягивании выделения текста карточка отпускает нажатие.\n- Прогони код через `craft_check` (`no-native-title-attr`, системные теги `<select>` / `type=\"date|time\"`).",
+      "filePath": "knowledge/platforms/desktop-tauri/tactile-press-and-pickers.md",
+      "updated": "2026-12-06",
+      "ruleId": "no-native-title-attr"
+    },
+    {
+      "id": "desktop-tauri/tauri-async-and-webview2",
+      "title": "Асинхронные команды Tauri, права закрытия, трей и версии крейтов",
+      "kind": "rule",
+      "domain": "platform",
+      "platforms": [
+        "windows-tauri",
+        "desktop"
+      ],
+      "severity": "critical",
+      "tags": [
+        "tauri-2",
+        "rust",
+        "webview2",
+        "async",
+        "capabilities",
+        "tray-icon",
+        "wry"
+      ],
+      "summary": "Тяжёлые команды Tauri объявляются async (чтобы не блокировать главный поток и загрузку картинок), закрытие через onCloseRequested требует allow-destroy, трей-иконке нужны точные PNG вместо 256px ICO, а версии webview2-com/windows должны совпадать с wry.",
+      "body": "## Суть\n\nСпецифика архитектуры Tauri 2 + Rust на Windows скрывает несколько неочевидных ловушек, из-за которых интерфейс замирает, крестик окна перестаёт закрывать приложение, иконка в трее мылится, а сборка падает после обновления зависимостей.\n\n## Решение\n\n- **Тяжёлые команды только `#[tauri::command(async)]`:** синхронная команда Tauri 2 крутится на главном потоке. Там же `wry` обрабатывает синхронный `asset:`-протокол загрузки локальных обложек и изображений (`WebResourceRequested`). Любой обход папок, чтение БД или сетевой запрос без `async` останавливает отрисовку картинок до конца команды. Пути к медиа склеивай локально строками вместо лишних IPC-вызовов `join()`, а для ускорения списков заменяй парные сравнения `O(N²)` индексацией и батч-запросами вместо N+1.\n- **Право `core:window:allow-destroy` при `onCloseRequested`:** если в JS подписан слушатель `win.onCloseRequested`, Tauri 2 перехватывает системное закрытие и при разрешении закрытия сам вызывает `destroy()`. Одного `allow-close` недостаточно — без `core:window:allow-destroy` в `capabilities/default.json` крестик и `WM_CLOSE` молча перестают закрывать окно.\n- **Чёткая иконка трея под DPI:** `app.default_window_icon()` берёт крупнейший кадр `.ico` (обычно `256 px`), и Windows замыливает его при сжатии до `16–32 px`. Грузи для трея набор готовых PNG (`16, 20, 24, 28, 32, 40, 48 px`) под `scale_factor` монитора.\n- **Совпадение версий крейтов:** держи одинаковую minor-версию `tauri` и `@tauri-apps/api`, а если подключаешь нативные мосты OLE drag-and-drop в Rust (`webview2-com`, `windows`), ставь в `Cargo.toml` ровно те же версии этих крейтов, на которые опирается твой `wry` (иначе словишь конфликт типов `ICoreWebView2...`).\n- **Быстрые окна (quick-add):** вторичные редко используемые окна создавай лениво при первом вызове, чтобы не держать в фоне лишний процесс рендерера (~140 МБ ОЗУ) с холодного старта.\n\n## Проверка\n\n- Проверь закрытие окна в сборке через крестик и `WM_CLOSE` (при выключенном сворачивании в трей).\n- Осмотри значок в трее на масштабе экрана `100%`, `125%` и `150%` — края знака чёткие и без мыла.\n- Проверь `Cargo.lock`, что в дереве нет двух разных версий `webview2-com` или `windows`, а холодный старт измеряй только на release-сборке.",
+      "filePath": "knowledge/platforms/desktop-tauri/tauri-async-and-webview2.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "engineering-qa/git-and-release-hygiene",
+      "title": "Гигиена Git, чистые коммиты без AI-атрибуции и безопасные релизы",
+      "kind": "rule",
+      "domain": "architecture",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "git",
+        "commits",
+        "release",
+        "branches",
+        "security",
+        "hygiene"
+      ],
+      "summary": "Коммиты и PR пишутся без упоминаний инструментов генерации, их моделей и Co-Authored-By, новые ветки ответвляются от свежего main без чужих коммитов, а релизы идут строго по семантическим тегам.",
+      "body": "## Суть\n\nИстория репозитория, описания релизов и пул-реквесты — лицо инженерной команды, которое читают коллеги и внешние пользователи. Автоматические приписки в трейлерах коммитов, утечка локальных путей и неряшливое ветвление создают проблемы на ревью, ломают публичный образ проекта и сбивают автообновления.\n\n## Решение\n\n- **Чистые сообщения коммитов и PR:**\n  - Пиши коммиты в принятом формате проекта (например, `feat(scope): краткая суть` или `fix(scope): …` на живом языке).\n  - Категорически запрещено добавлять в коммиты, заголовки/описания PR, теги и публичную документацию любые упоминания моделей, генераторов кода и строки-трейлеры вроде `Co-Authored-By:` или `Generated with ...`.\n  - В публичном репозитории проверяй каждый коммит на отсутствие личных имён, абсолютных локальных путей на диске, токенов, IP-адресов и внутренних названий клиентских проектов.\n- **Чистое ветвление от `main`:**\n  - Перед созданием рабочей ветки обнови базовую ветку (`git fetch`) и убедись, что отводишь ветку именно от чистого актуального состояния, не утаскивая за собой посторонние незавершённые коммиты.\n  - При первом пуше ветки явно задавай апстрим (`git push -u origin <branch>`).\n- **Аккуратный staging на Windows:**\n  - Если нужно разбить правки на несколько коммитов без потери рабочих файлов, избегай `git stash --include-untracked`, когда неотслеживаемые временные файлы заблокированы фоновым процессом — работай через точечное индексирование (`git add`) и проверяй содержимое индекса (`git diff --cached`).\n  - Проверяй регистр имён файлов: на Windows `Model.ts` и `model.ts` в одном каталоге ломают TypeScript и перенос на Linux.\n- **Релизы и автообновление:**\n  - Перед сборкой релиза обязательно прогоняй полную проверку проекта (`check` + `build`).\n  - Не теряй ключ подписи артефактов и не меняй публичный ключ проверки обновлений без плана миграции, иначе установленные приложения перестанут обновляться.\n\n## Проверка\n\n- Запусти `craft_check` на текст подготовленного коммита (`no-ai-attribution`) и прогони проверку базы на отсутствие приватных строк и секретов до `git push`.\n- Проверь `git log -n 5` и `git status`, чтобы убедиться в чистоте ветки и отсутствии лишних файлов.",
+      "filePath": "knowledge/platforms/engineering-qa/git-and-release-hygiene.md",
+      "updated": "2026-12-06",
+      "ruleId": "no-ai-attribution"
+    },
+    {
+      "id": "engineering-qa/live-cdp-verification",
+      "title": "Живая проверка интерфейса через CDP и изоляция тестового браузера",
+      "kind": "rule",
+      "domain": "qa",
+      "platforms": [
+        "windows-tauri",
+        "desktop",
+        "web",
+        "browser-ext"
+      ],
+      "severity": "critical",
+      "tags": [
+        "cdp",
+        "qa",
+        "testing",
+        "browser",
+        "cleanup",
+        "webview2",
+        "tmpdir"
+      ],
+      "summary": "Проверяй собранный UI в живом окне или WebView2 через CDP (реальный DOM, ввод, скриншоты), держи профиль тестового браузера в os.tmpdir(), проверяй свободность порта и закрывай браузер сразу после прогона.",
+      "body": "## Суть\n\nПроверка по коду или сухим юнит-тестам не ловит промахи вёртки, перекрытия оверлеев, битую геометрию кнопок на дробном масштабе и зависания WebView2. Надёжная приёмка всегда проходит в живом рендере через Chrome DevTools Protocol (CDP), но с жёсткой дисциплиной портов и процессов, чтобы не задеть окружение разработки.\n\n## Решение\n\n- **Проверка порта перед стартом:** перед запуском headless-браузера для отладки убедись, что порт CDP свободен (`fetch` к `json/version` падает), иначе подключишься к чужому окну или соседнему WebView2.\n- **Профиль браузера — только во временной папке (`os.tmpdir()`):** никогда не создавай кэш-профиль тестового Chrome внутри папки проекта. Наблюдатель файлов dev-сервера (Vite / Tauri) попытается прочитать заблокированные файлы `Cookies` / lock-файлы, упадёт с `EBUSY` и остановит разработку. И служебные каталоги держи в списке исключений вотчера.\n- **Проверка обеих сцен — с интерфейсом и без него:** если верстается стенд вариантов или компонент с несколькими состояниями, проверяй как основную страницу, так и изолированный киоск/узкий экран (`hashchange`), убеждаясь в нуле ошибок консоли (`console.error` / `pageerror`).\n- **Настоящие замеры через CDP:**\n  - читай `getBoundingClientRect()` у кнопок, строк, капсул и тултипов;\n  - отправляй реальные `Input.dispatchMouseEvent` / `Input.dispatchKeyEvent`;\n  - эмулируй настройки вроде экономии анимаций через `Emulation.setEmulatedMedia` (`prefers-reduced-motion: reduce`), не трогая системные настройки ОС;\n  - снимай скриншоты через `Page.captureScreenshot` и оценивай визуальный результат глазами.\n- **Уборка хвостов:** после завершения проверки обязательно закрывай запущенный тестовый процесс Chrome (не трогая личный браузер пользователя) и останавливай временные серверы, не оставляя висящих фоновых задач.\n\n## Проверка\n\n- После завершения прогона проверь, что тестовый браузер и временный HTTP-сервер остановлены, в рабочей папке проекта не осталось `chrome-profile`, а порт снова свободен.",
+      "filePath": "knowledge/platforms/engineering-qa/live-cdp-verification.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "engineering-qa/visual-polish-lessons",
+      "title": "Боевые уроки вёрстки: SVG в кругах, обводка внутри overflow, капсулы и иконки",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "svg",
+        "overflow",
+        "box-shadow",
+        "badges",
+        "optical-alignment",
+        "text-wrap",
+        "css"
+      ],
+      "summary": "Сводка проверенных уроков вёрстки: display: block у SVG в кнопках, внутренняя обводка box-shadow: inset, обрезка ряда капсул до 3 + «+N», единый ink bbox иконок, text-wrap: pretty и строгий селектор > span.",
+      "body": "## Суть\n\nДаже когда общая сетка и цвета соблюдены, десяток мелких CSS-эффектов регулярно портит чистую вёрстку при первом живом просмотре. Все эти ошибки уже пойманы на реальных экранах и закрываются простыми правилами.\n\n## Решение\n\n- **`display: block` на инлайновых `<svg>` внутри круглой кнопки:** без `block` SVG садится на базовую линию строки (`inline`) и стоит ниже геометрического центра даже внутри `display: grid; place-items: center`.\n- **Выделение внутри `overflow: hidden` — только `box-shadow: inset`:** наружное кольцо `box-shadow: 0 0 0 2px` у крайних плиток или плавающей полосы срезается границами прокрутки. Рисуй обводку выбранного элемента внутрь (`inset 0 0 0 2px`) либо оставляй внешний зазор не меньше толщины кольца.\n- **Ряд капсул в узкой ячейке — до 3 штук + «+N»:** не выводи длинный список тегов с тихим `overflow: hidden` — на узкой ширине последняя капсула рубится пополам. Ограничивай видимый ряд (например, до 3 капсул) и дописывай `+N` приглушённым текстом без подложки.\n- **Оптический баланс иконок в одном ряду:** иконки с одинаковым `viewBox=\"0 0 24 24\"` выглядят разного размера (широкая фигура кажется мельче квадрата). Подгоняй по оптической сетке (круг ~20, квадрат 18×18, вытянутая вертикаль 16×20, горизонталь 20×16), чтобы высота закраски (ink bbox) отличалась не больше чем на 8 %, а площадь — на 15 %.\n- **Висячие короткие слова и переполнение текста:** длинные предупреждения оформляй с `text-wrap: pretty`, чтобы на последней строке не оставалось одинокое короткое слово короче 5 букв. Вторичный текст в строке списка держи в одну строку с `ellipsis` (плюс своя подсказка, только если текст реально не влез), а у кнопок «Показать ещё N» не ставь тяжёлую рамку ярче самого контента.\n- **Прямые потомки и переносимые контейнеры:** при стилизации текста внутри блока с вложенным логотипом пиши `.row > span:first-child`, а не `.row span` (иначе сломаешь `span` внутри логотипа). А надписи вроде бейджа над словом клади внутрь потока (`inline-flex; flex-direction: column`), а не на `position: absolute`, чтобы соседние метки не наезжали друг на друга на узком экране.\n- **Сверка цифр и симметрии:** перед показом пересчитай все суммы в примере и проверь через `getBoundingClientRect()`, что центры выровненных «по центру» блоков сходятся с допуском `≤ 2 px`, тултип над верхним рядом открывается вниз, не упираясь в край панели, и все переводимые при смене объекта числа обновляются вместе с заголовком.\n\n## Проверка\n\n- Пробегись в инспекторе по центрам `<svg>` в кнопках, `scrollWidth <= clientWidth` у рядов капсул и полей выбора (в том числе капсулы-селекта без `ellipsis`), и проверь вёрстку как на широком экране, так и на узкой колонке.",
+      "filePath": "knowledge/platforms/engineering-qa/visual-polish-lessons.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "principles/contrast-and-surfaces",
+      "title": "Тональная иерархия поверхностей и честный контраст",
+      "kind": "principle",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "contrast",
+        "surfaces",
+        "accessibility",
+        "dark-theme",
+        "light-theme",
+        "status"
+      ],
+      "summary": "Зоны интерфейса разделяются ступенями тона и отступами вместо обводок и тяжёлых теней, текст держит контраст от 4,5:1 в обеих темах, а статус никогда не передаётся одним только цветом.",
+      "body": "## Суть\n\nКогда каждый блок обведён рамкой и бросает тень, экран превращается в сетку клеток. Тональная иерархия работает чище: глаз мгновенно считывает вложенность по лёгкой разнице светлоты фона, а рамки и тени остаются только там, где элемент действительно парит над контентом.\n\n- **Ступени поверхностей:** окно (`ground`) → основная карточка или панель (`surface` / `surface-container`) → внутренний карман, поле ввода или вторичная кнопка (`raised` / `surface-container-high`). Внутри кармана вторичные контролы и поля снова опускаются на ступень `surface`, чтобы не сливаться со своим родителем.\n- **Один способ отделения:** либо разница тона, либо тень/кольцо у всплывающих слоёв. Не вешай на обычную карточку одновременно `1px border` и широкую мягкую тень — получается «призрачная» граница.\n- **Контраст без компромиссов:** основной текст (`fg`) и вторичный текст/иконки (`dim`) обязаны держать минимум `4,5:1` на любом фоновом оттенке (включая состояния наведения `hover-strong`), крупный текст — минимум `3:1`. На цветных поверхностях подбирай оттенок вторичного текста от цвета самой поверхности или её текста, а не бездушным серым.\n- **Пересчёт акцентов для светлой темы:** яркий цвет, который отлично читается на тёмном фоне, на белом часто проваливается по светлоте. Светлый вариант акцента всегда темнится по OKLCH при сохранении тона, чтобы удержать `4,5:1`, а текст на мягкой заливке (`--accent-soft`) смешивается с `fg` (`color-mix(in oklab, var(--accent) 78%, var(--fg))`).\n- **Статус — цвет плюс слово:** оттенки успеха и ошибки бывают близки по яркости, а часть людей плохо различает красный и зелёный. Цветной индикатор или точка статуса всегда идут в паре с понятным словом.\n\n## Решение\n\n- Задай единые токены обеих тем (тёмной и светлой) через `data-theme` и `prefers-color-scheme`, привязав к ним `color-scheme: dark | light`.\n- Заливку `scrim` (подложки диалогов) делай плотной (`~82%` цвета фона), без кислотного `saturate`, чтобы яркие карточки под оверлеем не просвечивали грязными пятнами.\n- Внутренние плитки на тёмной панели делай непрозрачными, иначе на тёмной карте или фото они сливаются с фоном.\n\n## Проверка\n\n- Переключи интерфейс между тёмной и светлой темой: ни одна кнопка, подпись, плейсхолдер или иконка не теряет читаемость и не сливается с подложкой.\n- Переведи экран в оттенки серого: статусы, активные вкладки и главное действие по-прежнему безошибочно угадываются по слову, весу и контрасту.",
+      "filePath": "knowledge/principles/contrast-and-surfaces.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "principles/first-time-user-clarity",
+      "title": "Проверка экрана глазами новичка и стабильная геометрия",
+      "kind": "principle",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "ux",
+        "onboarding",
+        "layout-stability",
+        "buttons",
+        "clarity",
+        "affordance"
+      ],
+      "summary": "Человек, открывший экран впервые, должен сразу понять что здесь происходит и с чего начать, а кнопки при смене состояния никогда не меняют свою ширину.",
+      "body": "## Суть\n\nРазработчик знает, куда нажать на своём экране, поэтому легко пропускает тупики. Человек, открывающий приложение в первый раз, видит только подсказки, подписи и структуру текущего вида: если ключевое действие спрятано под неочевидной иконкой или экран встречает пустотой без объяснения, пользователь застревает.\n\n- **Сценарий первого взгляда:** оцени каждый новый экран так, будто видишь его впервые. Заголовок, главное действие и краткий подзаголовок должны отвечать на три вопроса за пару секунд: «где я?», «зачем этот экран?» и «что нажать первым?».\n- **Названия действий словами:** в ключевых местах текст на кнопке («Сохранить», «Добавить папку», «Начать поиск») всегда понятнее безымянной иконки. Одинокий крестик без пояснения в углу блока или безымянный ряд значков в таблице требуют догадок — оставляй иконкам подписи там, где действие не очевидно на 100 %.\n- **Стабильные размеры кнопок:** при переходе кнопки из состояния покоя в «Проверяю…», «Скопировано» или обратно ширина и высота кнопки обязаны оставаться неизменными. Когда кнопка дёргается, соседние элементы и текст рядом прыгают, а курсор или палец может промахнуться.\n- **Запрет переноса подписи:** кнопка-капсула всегда остаётся однострочной (`white-space: nowrap; flex-shrink: 0`). Если текст не помещается на узком экране — сократи формулировку, а не ломай её на две строки.\n\n## Решение\n\n- Кнопку с несколькими состояниями собирай через `display: inline-grid; place-items: center`: все варианты подписи и спиннера кладутся в одну ячейку `grid-area: 1 / 1`, а видимым через `opacity` (и при желании лёгкий `scale`) остаётся только активный — ширина при этом автоматически берётся по самой длинной подписи.\n- Перед открытием диалога или удалением показывай сам объект и последствия действия, а не абстрактное «Продолжить?».\n- Исключай тупиковые пустые экраны: на пустом списке всегда есть понятная кнопка или инструкция, откуда здесь появятся элементы.\n\n## Проверка\n\n- Скрой мысленно память о проекте и прочитай экран сверху вниз: путь к первому действию считывается без пояснений?\n- Нажми каждую кнопку с асинхронным состоянием: замерь `getBoundingClientRect().width` до, во время и после операции — ширина не меняется ни на пиксель.",
+      "filePath": "knowledge/principles/first-time-user-clarity.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "principles/honest-ui-states",
+      "title": "Восемь обязательных состояний интерфейса и честные заглушки",
+      "kind": "principle",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "states",
+        "hover",
+        "active",
+        "focus",
+        "disabled",
+        "error",
+        "loading",
+        "selection",
+        "empty"
+      ],
+      "summary": "Каждый интерактивный компонент проектируется сразу со всеми восемью состояниями по единой таблице, а пустой экран честно сообщает об отсутствии данных без ложного шиммера загрузки.",
+      "body": "## Суть\n\nМакет из одной «картинки покоя» ломается на первом же клике. Пока не описаны наведение, зажатие, клавиатурный фокус, выбор, блокировка, ошибка, загрузка и поведение выделения текста, в каждом экране эти состояния дописываются по-разному и начинают конфликтовать.\n\n| Состояние | Правило |\n|---|---|\n| **Наведение (`hover`)** | Заметный отклик тоном: строка списка — `hover`, кнопка и пункт меню — `hover-strong`. На сенсорных экранах оборачивай в `@media (hover: hover)`, чтобы подсветка не залипала после тапа. |\n| **Нажатие (`press`)** | Тактильное вдавливание: компактные кнопки — `scale(0.96)`, строки и карточки — `scale(0.98–0.99)` за `120 ms`. Не ставь `scale` на элемент, внутри которого выделяется текст или лежит растянутая `::after`-ссылка. |\n| **Фокус (`keyboard focus`)** | Чёткое кольцо `2px solid var(--fg)` (или внутреннее `inset`-кольцо в поле), видимое **только** в режиме навигации с клавиатуры (`data-keys`). |\n| **Выбрано (`selected`)** | Понятная фиксация без лишней пестроты: поднятый фон, лёгкая тень или инверсия, более жирный вес текста (`700`). |\n| **Недоступно (`disabled`)** | Приглушённая прозрачность (`0.4–0.55`), нейтральный фон, `cursor: not-allowed` и отмена вдавливания. |\n| **Ошибка (`error`)** | Внутренняя обводка поля цветом `--danger` (`aria-invalid=\"true\"`) и пояснение под самим полем: причина + как исправить. Не ругайся на пустое поле, пока человек ещё печатает. |\n| **Загрузка (`loading`)** | Невидима до `300 ms`; дольше — скелет той же формы или крутилка в кнопке без прыжка ширины; дольше пары секунд — описание этапа и кнопка «Отмена». |\n| **Выделение (`selection`)** | Хром приложения (кнопки, меню, чипы, табы, заголовки настроек) имеет `user-select: none`. Выделяется только контент (текст, поля с текстом, код, `.selectable`). |\n\nОтдельное правило касается пустых состояний: **никаких серых силуэтов и шиммер-бликов, когда загрузка не идёт**. Шиммер обманывает пользователя, заставляя ждать несуществующих данных.\n\n## Решение\n\n- Заложи базовую таблицу состояний в общий CSS/компонентный слой, чтобы каждый новый контрол получал hover, press, focus-ring и запрет выделения автоматически.\n- Если в поле есть подсказка `placeholder`, запрещай выделение при `:placeholder-shown`, чтобы выделение страницы не красило серую подсказку как реальный текст.\n- В пустом блоке показывай понятный текст («откуда здесь появятся элементы»), реальный пример или кнопку создания первого объекта.\n\n## Проверка\n\n- Пройди каждый элемент формы, списка и тулбара по всем 8 строкам таблицы: есть ли фокус, disabled, ошибка поля, спиннер без скачка, и не выделяются ли подписи двойным кликом.\n- Открой экран с пустой базой данных: на экране нет анимации скелетов и бесконечного шиммера.",
+      "filePath": "knowledge/principles/honest-ui-states.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "principles/kockers-eight-principles",
+      "title": "Восемь принципов проектирования интерфейсов",
+      "kind": "principle",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "principles",
+        "design-system",
+        "hierarchy",
+        "typography",
+        "motion",
+        "states",
+        "copy"
+      ],
+      "summary": "Базовый каркас решений для любых экранов и компонентов: тон вместо рамок, капсулы и концентричность, один яркий акцент, честная типографика, горячие клавиши, физика движения, живой язык и каркас без раздражающих мелочей.",
+      "body": "## Суть\n\nКогда готового рецепта для экрана нет, опирайся на восемь опорных принципов. Они одинаково работают на десктопе, мобильных платформах, в вебе и браузерных расширениях — меняется лишь акцент продукта, а логика и качество каркаса остаются общими.\n\n1. **Тон в тон.** Разделяй уровни глубины тремя ступенями нейтральных поверхностей: фон окна (`ground`) → карточка (`surface`) → внутренний карман или поле (`raised`). Контролы внутри кармана меняют тон на ступень назад, чтобы край читался сам по себе. Рамки оставляй лишь разделителям меню и парящим слоям, а тени — только оверлеям.\n2. **Капсула и концентричность.** Интерактивные контролы стремятся к ясной нажимаемой форме (капсула `999px` или круг), вмещающие блоки — к мягкому скруглению `20–28 px`. Вложенный радиус всегда считается по формуле `R_inner = max(0, R_outer - padding)`.\n3. **Один яркий блок.** На одном экране — одно главное действие. Всё остальное остаётся спокойным и нейтральным. Цвет отвечает на вопрос «куда нажать дальше» или показывает статус, а не развлекает глаз.\n4. **Честная типографика.** Заголовок и основной текст держат чёткую шкалу веса и размера без градиентов, кикеров над заголовком и синтетического курсива. Для чисел в счётчиках, таблицах и таймерах всегда включай `tabular-nums`.\n5. **Клавиша рядом.** У частых действий — аккуратный колпачок `Kbd`. При этом кольцо фокуса `:focus-visible` появляется только в режиме клавиатуры, а не после клика мышью.\n6. **Физика движения.** Движение показывает, откуда элемент появился и куда ушёл. Вход и выход всегда ходят парой (выход короче входа), анимируются только свойства композитора (`transform`, `opacity`, `scale`, `translate`) и цвета.\n7. **Понятные сообщения.** Вместо сухих «ошибка» или «нет данных» интерфейс честно объясняет, что случилось, откуда появятся данные и какое действие решает проблему.\n8. **Каркас «не бесит».** Кастомные скроллбары с отступом от скруглений, невыделяемые подписи контролов, тактильное нажатие, возврат по боковым кнопкам мыши и защита модалок от закрытия при выделении текста закладываются в скелет с первого коммита.\n\n## Решение\n\n- При старте нового приложения или редизайне сперва собери общий слой токенов (темы, поверхности, радиусы, кривые движения, базовые стили контролов), а уже потом верстай экраны.\n- Не изобретай локальные отступы, цвета и формы для отдельной страницы — бери их из единого набора стиля.\n- Каждое новое состояние проверяй целиком: покой, наведение, нажатие, фокус с клавиатуры, ошибка, загрузка и пустой экран.\n\n## Проверка\n\n- Открой экран в тёмной и светлой теме: зоны отделяются тоном поверхностей, главное действие видно сразу, мелких нестыковок в отступах и скруглениях нет.\n- Прокликай элементы мышью и пройди их с клавиатуры: фокус виден только по `Tab`/стрелкам, кнопки вдавливаются, подписи не выделяются и не прыгают по ширине.",
+      "filePath": "knowledge/principles/kockers-eight-principles.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "principles/motion-with-purpose",
+      "title": "Осмысленное движение, кривые и экономия анимаций",
+      "kind": "principle",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "motion",
+        "animation",
+        "gpu",
+        "reduced-motion",
+        "springs",
+        "transitions"
+      ],
+      "summary": "Анимация объясняет происхождение и исчезновение элемента, затрагивает только GPU-свойства, уходит быстрее входа, молчит до порога 300 мс и полностью выключается при prefers-reduced-motion.",
+      "body": "## Суть\n\nДвижение — это не украшение, а пространственная подсказка. Когда меню, диалог или карточка появляется из точки вызова и уходит обратно, пользователь не теряет контекст. Если же элементы хлопаются на экран одинаковым заездом или застывают после долгого ожидания без причины, анимация только тормозит работу.\n\n- **Только композиторные свойства:** анимируй `transform`, `opacity`, `scale`, `translate` и цвет. Никогда не анимируй `width`, `height`, `top`, `left`, `margin`, `padding` и не переходи плавно между числовым радиусом и `999px` — это вызывает постоянный перерасчёт макета (`layout`).\n- **Вход и выход — одной парой:** всё, что появляется с анимацией (меню, тост, диалог, шторка), обязано закрываться с анимацией, причём выход всегда короче входа (`240 → 180 ms`, шторка `440 → 280 ms`, меню `200 → 150 ms`). Прячь узел (`hidden` или размонтирование) только в колбэке `onfinish` анимации выхода.\n- **Один авторский характер кривой:** в спокойном минимализме работает стремительная кривая с мягкой посадкой `cubic-bezier(0.2, 0, 0, 1)`; в выразительных системах — пружины Spatial (с лёгким перелётом для позиции и формы) и Effects (критическое затухание для цвета и прозрачности без отскока).\n- **Тишина до 300 мс:** если операция длится меньше `300 ms`, индикатор загрузки не показывается вообще — иначе экран мигает скелетами на быстрых ответах. После `300 ms` показывается скелет той же геометрии (мягкое дыхание `opacity: 1 → 0.5`) или спиннер внутри кнопки.\n- **Уважение к пользователю:** повторный рендер с теми же данными не переигрывает анимацию входа. При `@media (prefers-reduced-motion: reduce)` переходы и анимации обнуляются, оставляя мгновенное и стабильное финальное состояние.\n\n## Решение\n\n- Храни анимации появления и скрытия в одной общей паре хелперов (`show`/`hide`), чтобы выход не забывали дописывать на каждом новом поповере.\n- В CSS-анимациях появления списков и блоков используй `animation-fill-mode: backwards` вместо `both` / `forwards`, чтобы анимация не блокировала последующие `transition` и не удерживала активный слой композитора навсегда.\n- Для перестроения сетки с множеством картинок предпочитай ручной FLIP через Web Animations API вместо тяжёлых `View Transitions`, дающих паузу на снимок кадра.\n\n## Проверка\n\n- Закрой каждое меню, диалог, шторку и тост: ни один из них не исчезает мгновенным щелчком.\n- Включи эмуляцию `prefers-reduced-motion: reduce` в DevTools / CDP и прокликай приложение — прыжков и движений нет, фокус и состояние обновляются сразу.",
+      "filePath": "knowledge/principles/motion-with-purpose.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "principles/spacing-and-keylines",
+      "title": "Сетка 4/8 dp, вертикальные оси и концентрические углы",
+      "kind": "principle",
+      "domain": "ui-ux",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "spacing",
+        "grid",
+        "keylines",
+        "radius",
+        "concentric",
+        "typography",
+        "layout"
+      ],
+      "summary": "Все отступы кратны базовой сетке 4/8 dp, ключевые границы лежат на общих вертикальных осях без «лесенок», длина строки ограничена 60–75ch, а вложенные скругления считаются от внешнего радиуса.",
+      "body": "## Суть\n\nАккуратность интерфейса на 80 % держится на предсказуемом ритме и ровных осях. Случайные числа вроде `5px`, `7px`, `13px`, `15px` или сдвиги на `2–6 px` между соседними блоками сразу выдают несобранную вёрстку.\n\n- **Базовый шаг:** `4dp`/`4px` — для микрозазоров, внутренних отступов мелких элементов и оптических поправок; `8dp`/`8px` — основной шаг для отступов секций, карточек и промежутков между панелями.\n- **Разрешённая шкала:** `0, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64` (где `2px` — только минимальный зазор между строками списка, а `6px` — концентрический отступ внутри капсулы `44px` вокруг круглой кнопки `32px`).\n- **Иерархия близости:** тесно связанные пары (иконка + подпись, заголовок + подзаголовок) держат `4–8 px`; элементы внутри карточки — `8–16 px`; поля карточки или диалога — `16–24 px`; независимые секции и панели — `24–32 px`. Над заголовком раздела всегда больше воздуха, чем под ним.\n- **Единые оси (keylines):** левый край заголовка, край списка, край карточки и поля формы выравниваются по одной вертикальной линии (`16 px` на узких экранах, `24 px` на широких). В списке с ведущими иконками текст всех строк стартует на одной вертикали.\n- **Концентрические скругления:** вложенный блок внутри скруглённого контейнера вычисляется по формуле `R_inner = max(0, R_outer - padding)`. Например, в карточке `28 px` с внутренним отступом `8 px` карман получает радиус `20 px`. Для круглой кнопки внутри капсулы боковой отступ равен `(H_outer - H_inner) / 2`.\n- **Мера строки:** длинный текст в колонке чтения не растягивается на всю ширину монитора — ограничивай его пределами `60–75ch`.\n\n## Решение\n\n- Проверяй значения `padding`, `margin` и `gap` на кратность `4 px` ещё на этапе стилей.\n- В текстах со списком или формой выравнивай строки по стартовому краю (`text-align: start`), оставляя центрирование лишь для пустых состояний, кнопок, чипов и диалогов с иконкой сверху.\n- Для капсул с текстом и числом справа задавай правый отступ равным левому, а формулу `(высота_строки - высота_элемента) / 2` применяй только если справа стоит круглая кнопка или чип.\n\n## Проверка\n\n- Проведи мысленную (или через инструменты отладки) вертикальную линию от заголовка экрана вниз: левые границы карточек, полей и текста не «пляшут» лесенкой.\n- Осмотри вложенные блоки в углах и убедись, что зазор между внешним и внутренним скруглением равномерный по всей дуге.",
+      "filePath": "knowledge/principles/spacing-and-keylines.md",
+      "updated": "2026-12-06",
+      "ruleId": "spacing-grid"
+    },
+    {
+      "id": "ru-text/ru-errors-and-empty-states",
+      "title": "Понятные ошибки, пустые состояния и диалоги подтверждения",
+      "kind": "rule",
+      "domain": "copy",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "ru-text",
+        "errors",
+        "empty-state",
+        "confirmation",
+        "dialog",
+        "microcopy"
+      ],
+      "summary": "Ошибка называет причину и путь к исправлению, пустой экран объясняет откуда возьмутся данные, а диалог удаления показывает конкретный объект и последствия вместо вопроса «Вы уверены?».",
+      "body": "## Суть\n\nТри самых слабых места в большинстве интерфейсов — сообщения об ошибках, пустые экраны и подтверждения опасных действий. Сухие штампы вроде «Произошла ошибка», «Нет данных» и «Вы уверены?» оставляют пользователя наедине с догадками.\n\n## Решение\n\n- **Формула ошибки — причина + выход:** вместо кода сбоя и извинений скажи, что пошло не так и как починить прямо сейчас.\n  - Плохо: `Ошибка сохранения!`\n  - Хорошо: `Не удалось сохранить файл — он открыт в другой программе. Закрой её и попробуй ещё раз.`\n  - Плохо: `Сервер вернул 503.`\n  - Хорошо: `Сервис сейчас перегружен — повтори запрос через минуту.`\n- **Формула пустого состояния — откуда появятся данные:** не ограничивайся фразой «Здесь пусто». Назови условие или дай действие.\n  - Плохо: `Нет данных`\n  - Хорошо: `Оглавления пока нет — оно соберётся автоматически из заголовков с #`\n  - Плохо: `Дублей не найдено`\n  - Хорошо: `Все 412 записей разные — можно продолжать`\n- **Формула диалога подтверждения — объект и последствия:** никогда не спрашивай «Вы уверены, что хотите удалить?». Назови конкретный объект, его объём или счётчик и объясни, можно ли вернуть удалённое.\n  - Заголовок: `Удалить 3 правила?`\n  - Пояснение: `Правила исчезнут из всех папок, но исходные файлы на диске останутся.`\n  - Кнопки: `Отмена` слева и красная `Удалить` справа.\n\n## Проверка\n\n- Открой все тексты ошибок, пустых экранов и подтверждений проекта: ни в одном не должно быть голого «Вы уверены?», «Нет данных», «Что-то пошло не так» или сырого HTTP-статуса без объяснения.",
+      "filePath": "knowledge/platforms/ru-text/ru-errors-and-empty-states.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "ru-text/ru-typography-and-plurals",
+      "title": "Русская типографика, неразрывные пробелы и склонения через Intl.PluralRules",
+      "kind": "rule",
+      "domain": "copy",
+      "platforms": [
+        "all"
+      ],
+      "severity": "medium",
+      "tags": [
+        "ru-text",
+        "typography",
+        "quotes",
+        "em-dash",
+        "plurals",
+        "intl",
+        "nbsp"
+      ],
+      "summary": "В русских текстах используй кавычки «ёлочки», длинное тире с пробелами, букву ё, знак × в размерах, неразрывный пробел для разрядов и честное склонение чисел через Intl.PluralRules('ru-RU').",
+      "body": "## Суть\n\nТипографские мелочи — прямые программистские кавычки в тексте, дефис вместо тире, буква «е» вместо «ё» и уродливые подписи `запись(ей)` — сразу выдают неряшливость. Набор этих правил легко автоматизировать в одном небольшом модуле форматирования на весь проект.\n\n## Решение\n\n- **Знаки препинания и буквы:**\n  - Кавычки в русском UI-тексте — только `«ёлочки»` (внутри кода, атрибутов и примеров кода остаются прямые `\"`).\n  - Тире между частями предложения и в паре «было — стало» — длинное `—` с пробелами по краям (` — `), а не дефис `-`.\n  - Буква `ё` пишется последовательно во всех словах («ещё», «чётко», «ёлочки», «счётчик», «скруглённый»).\n  - Размеры экранов, картинок и зон касания пишутся через знак умножения `×`, а не латинскую `x`: `1920 × 1080`, `48 × 48 dp`.\n- **Числа и склонения через `Intl.PluralRules('ru-RU')`:**\n  - Разряды крупных чисел разделяй неразрывным пробелом (`\\u00A0`): `1 692`, не `1692` и не запятой. (Если ESLint `no-irregular-whitespace` ругается на сырой символ `\\u00A0` в шаблонных строках — используй `Intl.NumberFormat('ru-RU')` или константу `NBSP = \"\\u00A0\"`.)\n  - Склоняй существительные единым хелпером на базе `new Intl.PluralRules(\"ru-RU\")`, подставляя формы для `one` / `few` / `many` («1 элемент / 2 элемента / 5 элементов»). Никаких `элемент(ов)` и единой формы для всех чисел.\n  - Отделяй хелпер с числом (`plural(n, forms)` → `1 692 символа`) от чистого слова (`pluralWord(n, forms)` → `символа`), чтобы не получать двойное число `«6 6 объявлений»`.\n- **Относительное время:** пиши коротко и без воды — `только что · 12 мин назад · вчера · 15 сент`.\n\n## Проверка\n\n- Прогони тексты с числами `1, 2, 5, 11, 21, 1002` и убедись, что склонения и пробелы разрядов верны во всех вариантах.\n- Проверь `craft_check` на прямые кавычки и дефисы вместо тире в русских строках интерфейса.",
+      "filePath": "knowledge/platforms/ru-text/ru-typography-and-plurals.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "ru-text/ru-ui-voice-and-actions",
+      "title": "Живой голос русского интерфейса и глаголы действий",
+      "kind": "rule",
+      "domain": "copy",
+      "platforms": [
+        "all"
+      ],
+      "severity": "high",
+      "tags": [
+        "ru-text",
+        "microcopy",
+        "buttons",
+        "voice",
+        "tone",
+        "aria-label"
+      ],
+      "summary": "Обращайся на «ты» без канцелярита, ставь на кнопку точный глагол вместо «ОК/Да», пиши одной короткой фразой на языке пользователя и убирай лишние «пожалуйста» и восклицательные знаки.",
+      "body": "## Суть\n\nТекст интерфейса — это не перевод англоязычных штампов, а прямой разговор с человеком. Когда на кнопках стоят «ОК» или «Отправить», вместо понятных названий мелькают технические термины вроде «JSONL» или «IPC», а тосты кричат восклицательными знаками, приложение сразу кажется сырым.\n\n## Решение\n\n- **Обращение на «ты» по всему продукту:** пиши ровно в одном тоне («Сохрани», «Открой папку», «Проверь обновления»), без перескоков на «вы» в соседнем диалоге и без мужского/женского рода от первого лица («Сделать вручную», не «Сделаю сам»).\n- **Глагол на кнопке:** называй точное действие — «Сохранить», «Удалить заметку», «Начать поиск», «Забрать копию». Никаких «ОК», «Да» и «Нажмите здесь». Многоточие (`…`) ставь только если откроется промежуточный выбор («Сохранить как…», «Обзор…»).\n- **Одна фраза вместо абзаца:** заголовку, кнопке и подписи не нужна точка в конце; законченная поясняющая фраза пишется с точкой. Не дублируй заголовок в первом предложении текста под ним.\n- **Слова пользователя вместо внутреннего жаргона:** «Переписки» вместо «Session JSONL», «Настройка прав» вместо «Capabilities JSON», «Страницы больше нет» вместо «HTTP 404».\n- **Ноль лишней вежливости и крика:** не добавляй «пожалуйста» и восклицательные знаки в тосты, ошибки и подсказки. Доступное имя у иконок дублируй в `aria-label` (без системного атрибута `title`).\n\n## Проверка\n\n- Прогони UI-тексты через `craft_check` (`ru-exclamation` и `ru-slop-phrases`).\n- Просмотри все кнопки и заголовки экрана: каждая кнопка говорит, что сделает при нажатии, и нигде нет смешения «ты» и «вы».",
+      "filePath": "knowledge/platforms/ru-text/ru-ui-voice-and-actions.md",
+      "updated": "2026-12-06",
+      "ruleId": "ru-exclamation"
+    },
+    {
+      "id": "web-fullstack/sqlite-and-edge-gotchas",
+      "title": "Ловушки SQLite COLLATE NOCASE для кириллицы и кэша на edge-шлюзах",
+      "kind": "rule",
+      "domain": "architecture",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri"
+      ],
+      "severity": "critical",
+      "tags": [
+        "sqlite",
+        "nocase",
+        "cyrillic",
+        "edge",
+        "cloudflare",
+        "cache-ttl",
+        "normalization"
+      ],
+      "summary": "COLLATE NOCASE в SQLite регистронезависим только для латиницы A–Z — для кириллицы храни нормализованный Unicode lowercase в отдельной колонке; на edge-шлюзах явно контролируй заголовки Cache-Control и TTL.",
+      "body": "## Суть\n\nДве частые архитектурные ошибки проходят все базовые тесты на латинице и локальном хосте, но стреляют в реальной работе:\n\n1. В SQLite `COLLATE NOCASE` работает только для 26 букв латинского алфавита (`A–Z`). Слова на кириллице (`Работа` и `работа`) SQLite считает разными строками и пропускает дубли даже с `UNIQUE`-индексом.\n2. Запросы к API или обновлениям через edge-прокси (например, Cloudflare Workers / CDN) могут застревать в устаревшем кэше или блокироваться без точных заголовков ответа и явного TTL.\n\n## Решение\n\n- **Нормализация кириллицы в SQLite на уровне приложения:** никогда не опирайся на `COLLATE NOCASE` или встроенный `LOWER()` SQLite для не-ASCII текста. В Rust, TypeScript или Kotlin нормализуй строку средствами языка (`to_lowercase()` / `.toLocaleLowerCase()`) и сохраняй её в отдельную колонку (например, `name_normalized TEXT NOT NULL`), навешивая `UNIQUE`-индекс именно на неё, а исходный регистр оставляй в основной колонке `name` для вывода пользователю.\n- **Тесты обязаны проверять кириллицу:** в каждый тест уникальности, поиска и дедупликации добавляй пары на русском в разном регистре (`Работа` / `работа`, `Ёж` / `ёж`).\n- **Миграции и транзакции:** веди схему SQLite строго по версиям `PRAGMA user_version`, проверяй внешние ключи (`PRAGMA foreign_keys = ON`) и пиши связанные изменения атомарно в транзакции.\n- **Edge-маршруты и TTL:** динамическим ответам API, статусам и манифестам обновлений явно задавай `Cache-Control: no-store` или короткий контролируемый `max-age` / `s-maxage`. Никогда не кэшируй ответы с ошибками (4xx/5xx) и следи за кодировкой `Content-Type: ...; charset=utf-8`. Секреты передавай в окружение через стандартный CLI (`wrangler secret put` / переменные среды), а не в открытые конфиги.\n\n## Проверка\n\n- Прогони тест на добавление двух записей с кириллическим именем в разном регистре: база должна корректно находить совпадение и не плодить дубли.\n- Проверь заголовки `Cache-Control` и `Content-Type` на всех edge-эндпоинтах в `curl`/инспекторе.",
+      "filePath": "knowledge/platforms/web-fullstack/sqlite-and-edge-gotchas.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "web-fullstack/tailwind4-base-and-flexbox",
+      "title": "Tailwind 4 (@layer base), min-width: 0 во flex и text-box в пилюлях",
+      "kind": "rule",
+      "domain": "ui-ux",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri"
+      ],
+      "severity": "high",
+      "tags": [
+        "tailwind-4",
+        "layer-base",
+        "flexbox",
+        "ellipsis",
+        "text-box",
+        "css"
+      ],
+      "summary": "В Tailwind 4 базовые стили элементов пишутся строго в @layer base, цепочка flex-предков над ellipsis должна иметь min-width: 0, а текст в пилюлях центрируется через text-box: trim-both cap alphabetic.",
+      "body": "## Суть\n\nПри переходе на Tailwind CSS 4 и современный CSS в вебе три неочевидные особенности ломают стили без единой ошибки в консоли:\n\n1. Правила вне слоёв (`button { color: inherit }`) перебивают `@layer utilities`, и кнопки теряют цвет или шрифт.\n2. `text-overflow: ellipsis` на вложенном тексте не срабатывает, если хотя бы один flex/grid-родитель выше по дереву не получил `min-width: 0`.\n3. Шрифт с несимметричными метриками сажает подпись внутри кнопки-пилюли выше геометрического центра.\n\n## Решение\n\n- **Только `@layer base` в Tailwind 4:** оборачивай все сбросы и дефолты элементов (`body`, `button`, `input`, `h1–h6`, `:focus-visible`, запрет `user-select`) в `@layer base { ... }`. Снаружи оставляй только `@font-face`, `@theme`, `@keyframes` и `::-webkit-scrollbar`. Никогда не собирай классы Tailwind динамической строковой интерполяцией (`grid-cols-[${n}]`) — сканер классов их не найдёт; используй статическую карту соответствий или CSS-переменные.\n- **Полная цепочка `min-width: 0` для обрезки длинного текста:** `min-width: 0` на самом теге с `truncate` бесполезен, если его родитель-строка или панель — `flex`/`grid`-элемент с дефолтным `min-width: auto`. Ставь `min-width: 0` (или `min-w-0`) на каждый промежуточный контейнер до фиксированной или ограниченной ширины экрана.\n- **Оптическое центрирование в пилюлях:** задавай капсулам и сегментам:\n\n```css\n.pill {\n  display: inline-grid;\n  place-items: center;\n  text-box: trim-both cap alphabetic;\n}\n```\n\nЭто обрезает верхний и нижний пустой зазор шрифтового глифа, сажая середину заглавных букв ровно в центр пилюли (для переносимого между строкой и колонкой элемента с `basis-full` сбрасывай `flex: none` в вертикальной колонке, иначе элемент растягивается в высоту на 100%).\n\n## Проверка\n\n- Сделай скриншот пилюли в масштабе `4×`: середина заглавной буквы совпадает с вертикальным центром капсулы.\n- Подставь длинное неразрывное слово (URL или длинный идентификатор) внутрь карточки и узкой панели — строка аккуратно обрезается многоточием и не вызывает горизонтальной прокрутки.",
+      "filePath": "knowledge/platforms/web-fullstack/tailwind4-base-and-flexbox.md",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "web-fullstack/web-perf-scroll-restore",
+      "title": "Восстановление скролла, кэш Intl-форматтеров, WAAPI и tabular-nums",
+      "kind": "rule",
+      "domain": "performance",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri"
+      ],
+      "severity": "high",
+      "tags": [
+        "content-visibility",
+        "intl",
+        "tabular-nums",
+        "waapi",
+        "scroll-restore",
+        "performance"
+      ],
+      "summary": "Свойство content-visibility: auto ломает точное восстановление позиции прокрутки, форматтеры Intl нужно кэшировать на уровне модуля, а в живых счётчиках включать tabular-nums.",
+      "body": "## Суть\n\nВ веб-приложениях и интерфейсах реального времени производительность и стабильность кадра часто проседают из-за незаметных мелочей: массового создания `new Intl.NumberFormat()` на каждом кадре рендера, конфликтов `content-visibility: auto` с возвратом к месту прокрутки, дрожания цифр в таблицах и сбитой синхронизации в ключевых кадрах Web Animations API.\n\n## Решение\n\n- **Осторожность с `content-visibility: auto` при возврате на страницу:** хотя `content-visibility: auto` ускоряет первый рендер длинного документа, браузер пропускает точный расчёт высоты скрытых блоков (используя приблизительный `contain-intrinsic-size`). При восстановлении `scrollTop` после перехода «список → карточка → назад» позиция прыгает мимо нужной строки. Для длинных списков с точным сохранением скролла используй виртуализацию с реальными замерами высот вместо `content-visibility: auto`.\n- **Кэширование `Intl`-форматтеров:** выноси `Intl.NumberFormat`, `Intl.DateTimeFormat` и `Intl.PluralRules('ru-RU')` в константы уровня модуля, а не создавай их внутри React-компонента или цикла по строкам.\n- **Цифры на месте (`tabular-nums`):** любой меняющийся счётчик, прогресс в процентах, таймер или числовой столбец таблицы получает `font-variant-numeric: tabular-nums`, чтобы соседние колонки не дрожали при смене цифр с `1` на `8`.\n- **Тонкости WAAPI и `@starting-style`:** в `el.animate(keyframes, options)` общий параметр `easing` применяется ко всему промежутку `0..1`, а не к каждому шагу между кадрами (в отличие от CSS `@keyframes`). Если в анимации больше двух кадров и важен ритм середины, задавай `easing` прямо внутри каждого ключевого кадра. А если используешь `@starting-style`, передавай финальные значения через CSS-переменные и классы, а не через inline `style`, который перекрывает стартовое состояние.\n\n## Проверка\n\n- Прокрути список на середину, открой детальную страницу, вернись назад и проверь, что `scrollTop` остался точным до пикселя.\n- Запусти обновление таймера или счётчика в таблице: ширина столбца с цифрами не дрожит ни на пиксель.",
+      "filePath": "knowledge/platforms/web-fullstack/web-perf-scroll-restore.md",
+      "updated": "2026-12-06"
+    }
+  ],
+  "styles": [
+    {
+      "id": "kockers-soft-minimal",
+      "name": "Kockers Soft Minimal",
+      "tagline": "Спокойный тональный минимализм: три ступени графита, капсулы, двухвесовые заголовки и один яркий акцент.",
+      "status": "stable",
+      "author": "kockers-development",
+      "bestFor": [
+        "Десктопные приложения на Tauri 2 и Electron с долгим временем за экраном",
+        "Системные утилиты, менеджеры знаний, медиа-каталоги и рабочие инструменты",
+        "Браузерные расширения и веб-панели с плотной информацией"
+      ],
+      "avoidFor": [
+        "Маркетинговые лендинги с эмоциональной игрой форм и крупной промо-графикой",
+        "Промо-витрины, где стиль требует активного морфинга фигур и пружинных отскоков"
+      ],
+      "palette": {
+        "dark": {
+          "ground": "#141416",
+          "surface": "#1c1c1f",
+          "raised": "#242427",
+          "fg": "#ececef",
+          "dim": "#a8a8af",
+          "accent": "#ececef",
+          "accentInk": "#141416",
+          "danger": "#ff8a80",
+          "ok": "#5fc98a",
+          "line": "#2e2e33"
+        },
+        "light": {
+          "ground": "#f4f4f6",
+          "surface": "#ffffff",
+          "raised": "#ebebee",
+          "fg": "#17171a",
+          "dim": "#56565e",
+          "accent": "#17171a",
+          "accentInk": "#f4f4f6",
+          "danger": "#b3261e",
+          "ok": "#1e7a45",
+          "line": "#dedee2"
+        }
+      },
+      "radii": {
+        "kbd": "6px",
+        "mini": "12px",
+        "tile": "16px",
+        "pocket": "20px",
+        "card": "28px",
+        "control": "999px"
+      },
+      "motion": {
+        "philosophy": "Стремительная кривая с мягкой посадкой без отскока; выход всегда короче входа и исчезает туда, откуда пришёл.",
+        "curves": {
+          "ease": "cubic-bezier(0.2, 0, 0, 1)",
+          "ease-sheet": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "ease-sheet-out": "cubic-bezier(0.4, 0, 1, 1)",
+          "ease-ambient": "ease-in-out"
+        },
+        "durations": {
+          "press": "120ms",
+          "out-menu": "150ms",
+          "out": "180ms",
+          "hover": "200ms",
+          "in": "240ms",
+          "out-sheet": "280ms",
+          "wait": "300ms",
+          "page": "320ms",
+          "sheet": "440ms",
+          "stagger": "40ms",
+          "breathe": "1600ms"
+        }
+      },
+      "typography": {
+        "displayFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
+        "bodyFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
+        "monoFont": "\"Cascadia Mono\", Consolas, ui-monospace, monospace",
+        "notes": "Шрифт Kockers Sans 300/400/500/700 без синтетического курсива. Заголовки двухвесовые: начало 300, ключевое слово в <b> 700, межстрочный 1.06, трекинг -0.02em. Числа с tabular-nums."
+      },
+      "principles": [
+        "Тон в тон: три ступени нейтралей (ground → cosmic/surface → raised) без лишних рамок",
+        "Всё нажимаемое — капсула 999px или круг; контейнеры 28px/20px с концентрическим отступом",
+        "Один главный акцент на экран, остальное нейтрально; продукт задаёт лишь свою пару accent/accent-ink",
+        "Одна быстрая кривая cubic-bezier(0.2, 0, 0, 1) с обязательным тактильным сжатием scale(0.96/0.98)",
+        "Каркас с data-keys, кастомным скроллбаром и запретом выделения интерфейса с первого дня"
+      ],
+      "previewPreset": "kockers-soft-minimal",
+      "guide": "# Kockers Soft Minimal\n\nУниверсальный визуальный язык для десктопных, веб- и браузерных инструментов. Вся глубина строится холодными ступенями графита и света, формы сочетают мягкие скруглённые контейнеры с капсулами контролов, а акцент продукта используется точечно для главного действия и ключевых подсказок.\n\n## 1. Тональные поверхности и цвет\n\n- **Три ступени глубины:** окно `ground` → основная карточка, диалог, шторка или меню `cosmic` (алиас `surface`) → карман, поле ввода, чип и вторичная кнопка `raised`.\n- **Обратный шаг внутри кармана:** контролы, лежащие внутри `raised` (кармана, строки настройки или объекта диалога), автоматически берут `cosmic`, чтобы граница считывалась тоном без обводок.\n- **Разделители и тени:** `line` применяется только для `1px` разделителя внутри меню и контурного кольца `ring` вокруг парящих элементов (`menu`, `toast`, `dialog`, `sheet`). В обычном потоке карточек теней нет.\n- **Статус и ошибки:** `ok` и `danger` близки по светлоте — цветной индикатор всегда сопровождается словом статуса.\n- **Акцент продукта:** по умолчанию акцент — инверсия `fg` на `ground`. Если продукту нужен цветовой акцент, переопредели `--accent` и `--accent-ink` готовой парой (или пересчитай светлую тему по OKLCH, чтобы сохранить контраст ≥ 4,5:1 к `ground`), оставив нейтральную шкалу нетронутой.\n- **Производные:** мягкий фон чипа `--accent-soft` (`color-mix(in srgb, var(--accent) 16%, transparent)`), читаемый текст на мягком фоне `--accent-text` (`color-mix(in oklab, var(--accent) 78%, var(--fg))`), подсветка наведения главной кнопки `--p-hover` и опасной `--danger-hover`.\n\n## 2. Сетка, форма и концентричность\n\n- **Базовая сетка `4 px`:**\n  - `2 px` — зазор между строками списка, пунктами меню и сегментами.\n  - `4 px` — внутренний отступ дорожки сегмента, зазор между колпачками `Kbd`.\n  - `6 px` — концентрический отступ внутри капсулы `44 px` вокруг круглой кнопки `32 px`.\n  - `8 px` — отступ карточек от края окна и друг от друга, зазор между кнопками в ряду.\n  - `12 px` — поля малой кнопки `32 px`, зазор иконки и текста в строке.\n  - `16 px` — поля основной кнопки `40 px`, поля ввода и чипа, расстояние между блоками внутри карточки.\n  - `24 px` — внутренний отступ карточки, диалога и крупной кнопки `48 px`; стандартный отступ дорожки скроллбара `--scroll-inset`.\n  - `40 px` — внутренний отступ бокового листа или шторки.\n- **Шесть радиусов:** `6 px` (чекбокс, `Kbd`) · `12 px` (мини-карта, превью) · `16 px` (плитка, тултип) · `20 px` (карман, меню, многострочное поле) · `28 px` (карточка, диалог, шторка) · `999 px` (всё нажимаемое).\n- **Концентричность:** вложенный радиус равен `R_outer - padding`. Отступ до круглой кнопки внутри капсулы — `(высота_капсулы - высота_элемента) / 2`.\n- **Высоты:** `22` `Kbd` · `28` чип · `32` малая кнопка и пункт сегмента · `36` пункт меню и статус · `40` основная кнопка и строка списка · `44` поле ввода и тост · `48` крупная кнопка, тайтлбар и минимальная зона касания.\n\n## 3. Типографика\n\n- **Шрифты:** `Kockers Sans` (веса `300`, `400`, `500`, `700`; `font-synthesis: none`, без курсива — выделяй весом), моноширинный — `Cascadia Mono`, `Consolas`, `monospace`.\n- **Двухвесовые заголовки:** основа в весе `300`, ключевое слово в `<b>` с весом `700`, трекинг `-0.02em`, межстрочный `1.06`, `text-wrap: balance`, без точки в конце.\n- **Шкала:** `display-56`, `screen-42`, `section-28`, `dialog-22`, `card-18` (заголовки `300+700`), `tile-15` (`700`), `body-14` (`500` в интерфейсе, `400` в длинном тексте и плейсхолдере), `small-13` (`500`), `caption-12` (`500`), `kbd-11` (`700`), `mono-label` (`11px`, uppercase), `mono-code` (`12px`).\n- **Цифры:** включай `font-variant-numeric: tabular-nums` везде, где числа меняются или выровнены столбцом.\n\n## 4. Движение и состояния\n\n- **Кривые:** основная `--ease: cubic-bezier(0.2, 0, 0, 1)` для всех контролов, входов и выходов; `--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1)` для входа шторки и `--ease-sheet-out: cubic-bezier(0.4, 0, 1, 1)` для её выхода.\n- **Шкала длительностей:** `120ms` нажатие (`scale 0.96` на кнопках, `0.98` на строках), `150ms` выход меню, `180ms` выход диалога/тоста, `200ms` наведение и вход меню, `240ms` вход диалога/тоста, `280ms` выход шторки, `300ms` порог ожидания до показа скелета/спиннера, `320ms` смена страницы, `440ms` вход шторки.\n- **Обязательный каркас:** `data-keys` для клавиатурного фокуса, глобальный `::-webkit-scrollbar` без `scrollbar-width`, запрет `user-select` на хроме, защита подложки модалки `guardScrim`, кнопки со стабильной шириной в одной ячейке grid и полное обнуление анимаций при `prefers-reduced-motion: reduce`.",
+      "tokensCss": ":root, [data-theme=\"dark\"] {\n  --ground: #141416;\n  --cosmic: #1c1c1f;\n  --surface: var(--cosmic);\n  --raised: #242427;\n  --hover: #2a2a2e;\n  --line: #2e2e33;\n  --hover-strong: #3c3c3f;\n  --dim: #a8a8af;\n  --fg: #ececef;\n  --danger: #ff8a80;\n  --danger-ink: #141416;\n  --ok: #5fc98a;\n  --accent: var(--fg);\n  --accent-ink: var(--ground);\n  --acc-amber: #ffa24c;\n  --acc-amber-ink: #2b1300;\n  --acc-sand: #bfa387;\n  --acc-sand-ink: #141416;\n  --acc-cobalt: #3d8bff;\n  --acc-cobalt-ink: #141416;\n  --acc-gold: #f7b500;\n  --acc-gold-ink: #2e2400;\n  --press-shade: rgba(0, 0, 0, 0.18);\n  --scrim: #141416d1;\n  --sh-press: 0 1px 2px rgba(0, 0, 0, 0.18);\n  --sh-pop: 0 14px 34px rgba(0, 0, 0, 0.34);\n  --sh-float: 0 24px 64px rgba(0, 0, 0, 0.45);\n  --ring: 0 0 0 1px #2e2e33;\n  --ring-field: inset 0 0 0 1.5px #ececef;\n  --ring-error: inset 0 0 0 1.5px #ff8a80;\n  color-scheme: dark;\n}\n\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme=\"dark\"]) {\n    --ground: #f4f4f6;\n    --cosmic: #ffffff;\n    --surface: var(--cosmic);\n    --raised: #ebebee;\n    --hover: #e3e3e7;\n    --line: #dedee2;\n    --hover-strong: #d2d2d5;\n    --dim: #56565e;\n    --fg: #17171a;\n    --danger: #b3261e;\n    --danger-ink: #ffffff;\n    --ok: #1e7a45;\n    --accent: var(--fg);\n    --accent-ink: var(--ground);\n    --acc-amber: #b1550b;\n    --acc-amber-ink: #ffffff;\n    --acc-sand: #816345;\n    --acc-sand-ink: #ffffff;\n    --acc-cobalt: #0062d6;\n    --acc-cobalt-ink: #ffffff;\n    --acc-gold: #8a6400;\n    --acc-gold-ink: #ffffff;\n    --press-shade: rgba(0, 0, 0, 0.08);\n    --scrim: #f4f4f6d1;\n    --sh-press: 0 1px 2px rgba(0, 0, 0, 0.08);\n    --sh-pop: 0 14px 34px rgba(0, 0, 0, 0.14);\n    --sh-float: 0 24px 64px rgba(0, 0, 0, 0.16);\n    --ring: 0 0 0 1px #dedee2;\n    --ring-field: inset 0 0 0 1.5px #17171a;\n    --ring-error: inset 0 0 0 1.5px #b3261e;\n    color-scheme: light;\n  }\n}\n\n[data-theme=\"light\"] {\n  --ground: #f4f4f6;\n  --cosmic: #ffffff;\n  --surface: var(--cosmic);\n  --raised: #ebebee;\n  --hover: #e3e3e7;\n  --line: #dedee2;\n  --hover-strong: #d2d2d5;\n  --dim: #56565e;\n  --fg: #17171a;\n  --danger: #b3261e;\n  --danger-ink: #ffffff;\n  --ok: #1e7a45;\n  --accent: var(--fg);\n  --accent-ink: var(--ground);\n  --acc-amber: #b1550b;\n  --acc-amber-ink: #ffffff;\n  --acc-sand: #816345;\n  --acc-sand-ink: #ffffff;\n  --acc-cobalt: #0062d6;\n  --acc-cobalt-ink: #ffffff;\n  --acc-gold: #8a6400;\n  --acc-gold-ink: #ffffff;\n  --press-shade: rgba(0, 0, 0, 0.08);\n  --scrim: #f4f4f6d1;\n  --sh-press: 0 1px 2px rgba(0, 0, 0, 0.08);\n  --sh-pop: 0 14px 34px rgba(0, 0, 0, 0.14);\n  --sh-float: 0 24px 64px rgba(0, 0, 0, 0.16);\n  --ring: 0 0 0 1px #dedee2;\n  --ring-field: inset 0 0 0 1.5px #17171a;\n  --ring-error: inset 0 0 0 1.5px #b3261e;\n  color-scheme: light;\n}\n\n:root {\n  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);\n  --accent-text: color-mix(in oklab, var(--accent) 78%, var(--fg));\n  --p-hover: color-mix(in oklab, var(--accent) 86%, var(--ground));\n  --danger-hover: color-mix(in oklab, var(--danger) 86%, var(--fg));\n  --danger-soft: color-mix(in srgb, var(--danger) 15%, transparent);\n  --space-2: 2px;\n  --space-4: 4px;\n  --space-6: 6px;\n  --space-8: 8px;\n  --space-12: 12px;\n  --space-16: 16px;\n  --space-24: 24px;\n  --space-40: 40px;\n  --radius-6: 6px;\n  --radius-12: 12px;\n  --radius-16: 16px;\n  --radius-20: 20px;\n  --radius-28: 28px;\n  --radius-full: 999px;\n  --size-kbd: 22px;\n  --size-chip: 28px;\n  --size-sm: 32px;\n  --size-item: 36px;\n  --size-md: 40px;\n  --size-field: 44px;\n  --size-lg: 48px;\n  --size-touch: 48px;\n  --size-icon: 16px;\n  --size-icon-sm: 14px;\n  --size-icon-xs: 12px;\n  --size-dialog: 440px;\n  --size-scrollbar: 10px;\n  --scroll-inset: 24px;\n  --dur-press: 120ms;\n  --dur-out-menu: 150ms;\n  --dur-out: 180ms;\n  --dur-hover: 200ms;\n  --dur-in: 240ms;\n  --dur-out-sheet: 280ms;\n  --dur-wait: 300ms;\n  --dur-page: 320ms;\n  --dur-sheet: 440ms;\n  --dur-stagger: 40ms;\n  --dur-breathe: 1600ms;\n  --dur-toast: 6000ms;\n  --ease: cubic-bezier(0.2, 0, 0, 1);\n  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);\n  --ease-sheet-out: cubic-bezier(0.4, 0, 1, 1);\n  --ease-ambient: ease-in-out;\n  --scale-press: 0.96;\n  --scale-press-soft: 0.98;\n  --scale-pop: 0.94;\n  --opacity-disabled: 0.55;\n  --opacity-disabled-toggle: 0.4;\n  --z-sticky: 10;\n  --z-menu: 100;\n  --z-sheet: 200;\n  --z-dialog: 300;\n  --z-toast: 400;\n  --z-tooltip: 500;\n  --font-sans: Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif;\n  --font-mono: \"Cascadia Mono\", Consolas, ui-monospace, monospace;\n}\n\n.display-56 { font-family: var(--font-sans); font-size: 56px; line-height: 1.06; font-weight: 300; letter-spacing: -0.02em; }\n.screen-42 { font-family: var(--font-sans); font-size: 42px; line-height: 1.06; font-weight: 300; letter-spacing: -0.02em; }\n.section-28 { font-family: var(--font-sans); font-size: 28px; line-height: 1.1; font-weight: 300; letter-spacing: -0.02em; }\n.dialog-22 { font-family: var(--font-sans); font-size: 22px; line-height: 1.06; font-weight: 300; letter-spacing: -0.02em; }\n.card-18 { font-family: var(--font-sans); font-size: 18px; line-height: 1.2; font-weight: 300; letter-spacing: -0.015em; }\n.tile-15 { font-family: var(--font-sans); font-size: 15px; line-height: 1.55; font-weight: 700; }\n.body-14 { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; font-weight: 500; }\n.small-13 { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 500; }\n.caption-12 { font-family: var(--font-sans); font-size: 12px; line-height: 1.35; font-weight: 500; }\n.kbd-11 { font-family: var(--font-sans); font-size: 11px; line-height: 1; font-weight: 700; }\n.mono-label { font-family: var(--font-mono); font-size: 11px; line-height: 1.35; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }\n.mono-code { font-family: var(--font-mono); font-size: 12px; line-height: 1.45; font-weight: 400; }",
+      "tokensJson": {
+        "name": "Kockers Soft Minimal",
+        "version": 1,
+        "color": {
+          "themes": [
+            {
+              "id": "dark",
+              "name": "Тёмная"
+            },
+            {
+              "id": "light",
+              "name": "Светлая"
+            }
+          ],
+          "tokens": [
+            {
+              "name": "ground",
+              "value": {
+                "dark": "#141416",
+                "light": "#f4f4f6"
+              },
+              "usage": "Фон окна — нижняя ступень. На нём с отступом space-8 лежат карточки cosmic."
+            },
+            {
+              "name": "cosmic",
+              "value": {
+                "dark": "#1c1c1f",
+                "light": "#ffffff"
+              },
+              "usage": "Карточка, лист, меню, диалог, шторка, статус (алиас surface). Внутри кармана raised — фон поля и вторичной кнопки."
+            },
+            {
+              "name": "raised",
+              "value": {
+                "dark": "#242427",
+                "light": "#ebebee"
+              },
+              "usage": "Карман, поле, вторичная кнопка, чип, дорожка сегмента."
+            },
+            {
+              "name": "hover",
+              "value": {
+                "dark": "#2a2a2e",
+                "light": "#e3e3e7"
+              },
+              "usage": "Наведение на строку списка. На кнопках и в карманах — hover-strong."
+            },
+            {
+              "name": "line",
+              "value": {
+                "dark": "#2e2e33",
+                "light": "#dedee2"
+              },
+              "usage": "Разделитель в меню и кольцо 1px у парящего слоя (ring)."
+            },
+            {
+              "name": "hover-strong",
+              "value": {
+                "dark": "#3c3c3f",
+                "light": "#d2d2d5"
+              },
+              "usage": "Наведение на кнопку и пункт меню, выбранная строка, бегунок скроллбара, дорожка тумблера."
+            },
+            {
+              "name": "dim",
+              "value": {
+                "dark": "#a8a8af",
+                "light": "#56565e"
+              },
+              "usage": "Второй текст, подписи, плейсхолдер, вторичные иконки (≥ 4,5:1 в обеих темах)."
+            },
+            {
+              "name": "fg",
+              "value": {
+                "dark": "#ececef",
+                "light": "#17171a"
+              },
+              "usage": "Основной текст и иконки; заливка главной кнопки, тоста и тултипа — инверсия."
+            },
+            {
+              "name": "danger",
+              "value": {
+                "dark": "#ff8a80",
+                "light": "#b3261e"
+              },
+              "usage": "Удаление и ошибка поля или действия."
+            },
+            {
+              "name": "danger-ink",
+              "value": {
+                "dark": "#141416",
+                "light": "#ffffff"
+              },
+              "usage": "Текст и иконка на заливке danger."
+            },
+            {
+              "name": "ok",
+              "value": {
+                "dark": "#5fc98a",
+                "light": "#1e7a45"
+              },
+              "usage": "Точка статуса «готово», всегда рядом со словом."
+            },
+            {
+              "name": "accent",
+              "value": {
+                "dark": "#ececef",
+                "light": "#17171a"
+              },
+              "usage": "Акцент по умолчанию — инверсия fg. Продукт при желании переопределяет парой acc-*."
+            },
+            {
+              "name": "accent-ink",
+              "value": {
+                "dark": "#141416",
+                "light": "#f4f4f6"
+              },
+              "usage": "Текст на заливке accent."
+            },
+            {
+              "name": "acc-amber",
+              "value": {
+                "dark": "#ffa24c",
+                "light": "#b1550b"
+              },
+              "usage": "Тёплый янтарный акцент (пресет)."
+            },
+            {
+              "name": "acc-amber-ink",
+              "value": {
+                "dark": "#2b1300",
+                "light": "#ffffff"
+              },
+              "usage": "Текст на заливке acc-amber."
+            },
+            {
+              "name": "acc-sand",
+              "value": {
+                "dark": "#bfa387",
+                "light": "#816345"
+              },
+              "usage": "Спокойный песочный акцент для читалок и заметок (пресет)."
+            },
+            {
+              "name": "acc-sand-ink",
+              "value": {
+                "dark": "#141416",
+                "light": "#ffffff"
+              },
+              "usage": "Текст на заливке acc-sand."
+            },
+            {
+              "name": "acc-cobalt",
+              "value": {
+                "dark": "#3d8bff",
+                "light": "#0062d6"
+              },
+              "usage": "Насыщенный синий акцент (пресет)."
+            },
+            {
+              "name": "acc-cobalt-ink",
+              "value": {
+                "dark": "#141416",
+                "light": "#ffffff"
+              },
+              "usage": "Текст на заливке acc-cobalt."
+            },
+            {
+              "name": "acc-gold",
+              "value": {
+                "dark": "#f7b500",
+                "light": "#8a6400"
+              },
+              "usage": "Яркий охристо-жёлтый акцент (пресет)."
+            },
+            {
+              "name": "acc-gold-ink",
+              "value": {
+                "dark": "#2e2400",
+                "light": "#ffffff"
+              },
+              "usage": "Текст на заливке acc-gold."
+            },
+            {
+              "name": "press-shade",
+              "value": {
+                "dark": "rgba(0,0,0,0.18)",
+                "light": "rgba(0,0,0,0.08)"
+              },
+              "usage": "Тень приподнятого выбранного сегмента."
+            },
+            {
+              "name": "scrim",
+              "value": {
+                "dark": "#141416d1",
+                "light": "#f4f4f6d1"
+              },
+              "usage": "Подложка диалога: ground 82 %."
+            }
+          ]
+        },
+        "type": {
+          "families": {
+            "sans": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
+            "mono": "\"Cascadia Mono\", Consolas, ui-monospace, monospace"
+          },
+          "weights": [
+            300,
+            400,
+            500,
+            700
+          ],
+          "styles": [
+            {
+              "name": "display-56",
+              "fontSize": "56px",
+              "lineHeight": 1.06,
+              "fontWeight": 300,
+              "letterSpacing": "-0.02em"
+            },
+            {
+              "name": "screen-42",
+              "fontSize": "42px",
+              "lineHeight": 1.06,
+              "fontWeight": 300,
+              "letterSpacing": "-0.02em"
+            },
+            {
+              "name": "section-28",
+              "fontSize": "28px",
+              "lineHeight": 1.1,
+              "fontWeight": 300,
+              "letterSpacing": "-0.02em"
+            },
+            {
+              "name": "dialog-22",
+              "fontSize": "22px",
+              "lineHeight": 1.06,
+              "fontWeight": 300,
+              "letterSpacing": "-0.02em"
+            },
+            {
+              "name": "card-18",
+              "fontSize": "18px",
+              "lineHeight": 1.2,
+              "fontWeight": 300,
+              "letterSpacing": "-0.015em"
+            },
+            {
+              "name": "tile-15",
+              "fontSize": "15px",
+              "lineHeight": 1.55,
+              "fontWeight": 700
+            },
+            {
+              "name": "body-14",
+              "fontSize": "14px",
+              "lineHeight": 1.55,
+              "fontWeight": 500
+            },
+            {
+              "name": "small-13",
+              "fontSize": "13px",
+              "lineHeight": 1.4,
+              "fontWeight": 500
+            },
+            {
+              "name": "caption-12",
+              "fontSize": "12px",
+              "lineHeight": 1.35,
+              "fontWeight": 500
+            },
+            {
+              "name": "kbd-11",
+              "fontSize": "11px",
+              "lineHeight": 1,
+              "fontWeight": 700
+            },
+            {
+              "name": "mono-label",
+              "fontSize": "11px",
+              "lineHeight": 1.35,
+              "fontWeight": 500,
+              "letterSpacing": "0.06em"
+            },
+            {
+              "name": "mono-code",
+              "fontSize": "12px",
+              "lineHeight": 1.45,
+              "fontWeight": 400
+            }
+          ]
+        },
+        "spacing": {
+          "space-2": "2px",
+          "space-4": "4px",
+          "space-6": "6px",
+          "space-8": "8px",
+          "space-12": "12px",
+          "space-16": "16px",
+          "space-24": "24px",
+          "space-40": "40px"
+        },
+        "radius": {
+          "radius-6": "6px",
+          "radius-12": "12px",
+          "radius-16": "16px",
+          "radius-20": "20px",
+          "radius-28": "28px",
+          "radius-full": "999px"
+        },
+        "shadow": {
+          "sh-press": {
+            "dark": "0 1px 2px rgba(0,0,0,0.18)",
+            "light": "0 1px 2px rgba(0,0,0,0.08)"
+          },
+          "sh-pop": {
+            "dark": "0 14px 34px rgba(0,0,0,0.34)",
+            "light": "0 14px 34px rgba(0,0,0,0.14)"
+          },
+          "sh-float": {
+            "dark": "0 24px 64px rgba(0,0,0,0.45)",
+            "light": "0 24px 64px rgba(0,0,0,0.16)"
+          },
+          "ring": {
+            "dark": "0 0 0 1px #2e2e33",
+            "light": "0 0 0 1px #dedee2"
+          },
+          "ring-field": {
+            "dark": "inset 0 0 0 1.5px #ececef",
+            "light": "inset 0 0 0 1.5px #17171a"
+          },
+          "ring-error": {
+            "dark": "inset 0 0 0 1.5px #ff8a80",
+            "light": "inset 0 0 0 1.5px #b3261e"
+          }
+        },
+        "size": {
+          "size-kbd": "22px",
+          "size-chip": "28px",
+          "size-sm": "32px",
+          "size-item": "36px",
+          "size-md": "40px",
+          "size-field": "44px",
+          "size-lg": "48px",
+          "size-touch": "48px",
+          "size-icon": "16px",
+          "size-icon-sm": "14px",
+          "size-icon-xs": "12px",
+          "size-dialog": "440px",
+          "size-scrollbar": "10px"
+        },
+        "duration": {
+          "dur-press": "120ms",
+          "dur-out-menu": "150ms",
+          "dur-out": "180ms",
+          "dur-hover": "200ms",
+          "dur-in": "240ms",
+          "dur-out-sheet": "280ms",
+          "dur-wait": "300ms",
+          "dur-page": "320ms",
+          "dur-sheet": "440ms",
+          "dur-stagger": "40ms",
+          "dur-breathe": "1600ms",
+          "dur-toast": "6000ms"
+        },
+        "easing": {
+          "ease": "cubic-bezier(0.2, 0, 0, 1)",
+          "ease-sheet": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "ease-sheet-out": "cubic-bezier(0.4, 0, 1, 1)",
+          "ease-ambient": "ease-in-out"
+        },
+        "scale": {
+          "scale-press": "0.96",
+          "scale-press-soft": "0.98",
+          "scale-pop": "0.94"
+        },
+        "opacity": {
+          "opacity-disabled": "0.55",
+          "opacity-disabled-toggle": "0.4"
+        },
+        "zIndex": {
+          "z-sticky": "10",
+          "z-menu": "100",
+          "z-sheet": "200",
+          "z-dialog": "300",
+          "z-toast": "400",
+          "z-tooltip": "500"
+        }
+      },
+      "dirPath": "knowledge/styles/kockers-soft-minimal"
+    },
+    {
+      "id": "material-3-expressive",
+      "name": "Material 3 Expressive",
+      "tagline": "Выразительный язык Google M3E: физика пружин Spatial/Effects, 10 ступеней скруглений с морфингом форм, контрастная типографика и динамические тональные роли.",
+      "status": "stable",
+      "author": "Google Material Design (адаптация Kockers)",
+      "bestFor": [
+        "Android-приложения на Jetpack Compose с живым тактильным откликом",
+        "Продуктовые и творческие веб-сервисы с выразительными акцентами и редакционной иерархией",
+        "Сенсорные и адаптивные интерфейсы (от смартфона до широкого десктопа)"
+      ],
+      "avoidFor": [
+        "Строго монохромные утилитарные панели с высокой плотностью таблиц",
+        "Ситуации, где любое перепрыгивание или пружинный отскок мешает чтению быстро меняющихся цифр"
+      ],
+      "palette": {
+        "dark": {
+          "ground": "#131218",
+          "surface": "#1f1d26",
+          "raised": "#2a2733",
+          "fg": "#e8e3ef",
+          "dim": "#cbc4d6",
+          "accent": "#cfbcff",
+          "accentInk": "#361e73",
+          "danger": "#ffb4ab",
+          "ok": "#7adc9a",
+          "line": "#494554"
+        },
+        "light": {
+          "ground": "#faf8ff",
+          "surface": "#f0ecf7",
+          "raised": "#e7e1f0",
+          "fg": "#1c1b22",
+          "dim": "#494554",
+          "accent": "#654ea3",
+          "accentInk": "#ffffff",
+          "danger": "#b3261e",
+          "ok": "#1e7a45",
+          "line": "#cac4d4"
+        }
+      },
+      "radii": {
+        "none": "0px",
+        "extra-small": "4px",
+        "small": "8px",
+        "medium": "12px",
+        "large": "16px",
+        "large-increased": "20px",
+        "extra-large": "28px",
+        "extra-large-increased": "32px",
+        "extra-extra-large": "48px",
+        "full": "9999px"
+      },
+      "motion": {
+        "philosophy": "Физика пружин: Spatial Springs управляют положением, размером и морфингом форм с лёгким отскоком; Effects Springs управляют цветом и прозрачностью с критическим затуханием 1.0 без отскока.",
+        "curves": {
+          "fast-spatial": "cubic-bezier(0.42, 1.67, 0.21, 0.90)",
+          "default-spatial": "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
+          "slow-spatial": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+          "fast-effects": "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
+          "default-effects": "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
+          "slow-effects": "cubic-bezier(0.34, 0.88, 0.34, 1.00)"
+        },
+        "durations": {
+          "fast-effects": "150ms",
+          "default-effects": "200ms",
+          "slow-effects": "300ms",
+          "fast-spatial": "350ms",
+          "default-spatial": "500ms",
+          "slow-spatial": "650ms"
+        }
+      },
+      "typography": {
+        "displayFont": "\"Roboto Flex\", \"Google Sans Flex\", ui-sans-serif, system-ui, sans-serif",
+        "bodyFont": "\"Roboto Flex\", \"Google Sans\", ui-sans-serif, system-ui, sans-serif",
+        "monoFont": "\"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace",
+        "notes": "30 стилей (15 базовых + 15 emphasized) с вариативными осями wght, wdth, opsz и GRAD. Emphasized-роли усиливают иерархию заголовков и ключевых действий без кикеров и градиентов."
+      },
+      "principles": [
+        "Две семьи пружин: Spatial с мягким overshoot для движения и морфинга форм, Effects с damping 1.0 для цвета и прозрачности",
+        "10 ступеней скруглений (0–48dp + full) и живой морфинг углов при нажатии/выборе в Split Button и Button Groups",
+        "30 типографических ролей (15 базовых + 15 emphasized) через вариативные оси шрифта",
+        "Тональные контейнеры surface-container без лишних рамок, сетка 4/8dp, Window Size Classes и 48dp зоны касания",
+        "Выразительные паттерны: Button Groups, Split Button, Floating Toolbar и морфящийся Loading Indicator"
+      ],
+      "previewPreset": "material-3-expressive",
+      "guide": "# Material 3 Expressive (M3E)\n\nЭволюция дизайн-системы Google Material Design 3: живая физика пружин, выразительная шкала скруглений и форм с морфингом при взаимодействии, контрастная вариативная типографика и новые интерактивные компоненты с высокими зонами нажатия.\n\n## 1. Тональные поверхности и динамическая палитра\n\n- **Роли поверхностей (Tonal Elevation):** вместо обводок и тяжёлых теней зоны отделяются тональными шагами контейнеров:\n  - `surface` (`--m3-surface`) / `ground` — основной фон экрана;\n  - `surface-container-low` — подложка спокойных областей;\n  - `surface-container` — стандартные карточки и боковые панели;\n  - `surface-container-high` и `surface-container-highest` — вложенные карманы, активные поля, тултипы и элементы внутри карточек.\n- **Акцентные роли:**\n  - `primary` + `on-primary` — главное действие экрана (одно доминирующее);\n  - `primary-container` + `on-primary-container` — мягкие тональные кнопки, активные пункты навигации и выбранные сегменты;\n  - `secondary-container` + `on-secondary-container` — спокойные группировки и переключатели;\n  - `tertiary` / `tertiary-container` — комплементарный акцент для редкого смыслового выделения (например, яркий режим Floating Toolbar или акцентный бейдж);\n  - `error` (`--danger`) и `ok` — всегда в паре с текстом статуса и контрастом текста ≥ 4,5:1.\n\n## 2. Физика пружин (Motion Physics System)\n\nВ M3 Expressive движение разделяется на **два независимых класса пружин** в трёх темпах (`fast`, `default`, `slow`). Никаких общих `ease-in-out` заглушек:\n\n| Токен | Назначение | CSS-кривая и время | Пружина Compose |\n|---|---|---|---|\n| `fast-spatial` | Кнопки, сжатие, переключение формы, малые сдвиги | `cubic-bezier(0.42, 1.67, 0.21, 0.90)` · `350ms` | `damping 0.6`, `stiffness 800` |\n| `default-spatial` | Раскрытие карточек, листы, переезд элементов | `cubic-bezier(0.38, 1.21, 0.22, 1.00)` · `500ms` | `damping 0.8`, `stiffness 380` |\n| `slow-spatial` | Крупные переходы экранов и полные шторки | `cubic-bezier(0.39, 1.29, 0.35, 0.98)` · `650ms` | `damping 0.8`, `stiffness 200` |\n| `fast-effects` | Hover, прозрачность, цвет мелких контролов | `cubic-bezier(0.31, 0.94, 0.34, 1.00)` · `150ms` | `damping 1.0` (без отскока) |\n| `default-effects` | Переключение цвета и прозрачности карточек | `cubic-bezier(0.34, 0.80, 0.34, 1.00)` · `200ms` | `damping 1.0` (без отскока) |\n| `slow-effects` | Затемнение подложки scrim и фоновые переходы | `cubic-bezier(0.34, 0.88, 0.34, 1.00)` · `300ms` | `damping 1.0` (без отскока) |\n\n- **Главное правило:** свойства цвета, `opacity` и тени анимируются **только** через `*-effects` (критическое затухание `1.0`, ноль перелёта — цвет никогда не «мигает через край»).\n- При `prefers-reduced-motion: reduce` все пружины сводятся к мгновенному конечному кадру.\n\n## 3. 10-уровневая шкала скруглений и морфинг форм\n\n- **Десять ступеней:** `None (0dp)` · `Extra Small (4dp)` · `Small (8dp)` · `Medium (12dp)` · `Large (16dp)` · `Large Increased (20dp)` · `Extra Large (28dp)` · `Extra Large Increased (32dp)` · `Extra Extra Large (48dp)` · `Full (9999px)`.\n- **Правило концентричности:** вложенные скругления считаются по `R_inner = max(0, R_outer - padding)`.\n- **Асимметричные углы:** составные элементы (кнопка + пристыкованная кнопка меню в **Split Button** или элементы **Connected Button Group**) имеют полный внешний радиус `Full` по краям группы и малый внутренний стыковой радиус (`4–8 dp`), который при выборе или нажатии скругляется до `Full` или уходит в более угловатую форму.\n- **Библиотека выразительных форм (35+ фигур):** используется для аватаров, акцентных бейджей, FAB-меню и **Expressive Loading Indicator** (многогранники, скруглённые звёзды, трилистники, арки и мягкие органические «куки» с плавным морфингом вершин).\n\n## 4. Типографика: 30 стилей (Baseline + Emphasized)\n\n- В каждом из 5 семейств по 3 размера (`Large`, `Medium`, `Small`): `Display`, `Headline`, `Title`, `Body`, `Label` — итого 15 базовых стилей плюс **15 выразительных (`Emphasized`)** аналогов.\n- **Вариативные оси:** для `Emphasized`-стилей задействуются оси вариативного шрифта (`wght` плотнее, `wdth` при необходимости шире или плотнее, `opsz` под крупный кегль, `GRAD` для компенсации оптической яркости на тёмном фоне), чтобы ключевой заголовок, сумма или действие отделялись от рутинного текста сразу.\n- Мера длинного текста — `60–75 ch`; числа со сменой или в столбцах всегда с `tabular-nums`.\n\n## 5. Ключевые компоненты M3 Expressive\n\n1. **Button Groups (Standard и Connected):** приходят на смену жёстким сегментам. Доступны в 5 размерах (`XS 32dp`, `S 40dp`, `M 56dp`, `L 96dp`, `XL 136dp`) и двух формах (`Round`, `Square`). При нажатии выбранная кнопка морфит радиус и слегка расширяется по `fast-spatial`, мягко подталкивая соседние кнопки без скачка всей группы.\n2. **Split Button:** объединяет главное действие слева и кнопку раскрытия списка справа в едином блоке (`touch target ≥ 48 dp`). Внутренние углы у стыка имеют малый радиус (`4–8 dp`), а при открытии меню шеврон плавно разворачивается на `180°` и правая кнопка скругляется в круг.\n3. **Floating Toolbar:** парящая капсула контекстных инструментов (`height: 64dp`, `radius: full`, горизонтальная или вертикальная), которая размещается с отступом `16dp` от края (часто в паре с FAB), поддерживает спокойный `Standard` и яркий `Vibrant` варианты, а при прокрутке контента мягко сворачивается или уезжает.\n4. **Expressive Loading Indicator:** заменяет однообразную тонкую линию на выразительный индикатор с морфингом органических форм или волнистым прогресс-треком для операций длительностью больше `300 ms`.\n\n## 6. Сетка, адаптив и касания\n\n- **Шаг сетки:** `4 dp` микро-шаг и `8 dp` структурный шаг; внешние поля `16 dp` на Compact (`< 600 dp`) и `24 dp` на Medium+ (`≥ 600 dp`) с зазором `24 dp` между панелями в раскладках List-Detail и Supporting Pane.\n- **Зоны касания:** минимум `48 × 48 dp` для каждого интерактивного узла, зазор между соседями ≥ `8 dp`. В диалогах и формах главное действие стоит **справа**, второстепенное/Отмена — **слева**.",
+      "tokensCss": ":root, [data-theme=\"dark\"] {\n  --m3-surface: #131218;\n  --m3-surface-container-low: #1b1921;\n  --m3-surface-container: #1f1d26;\n  --m3-surface-container-high: #2a2733;\n  --m3-surface-container-highest: #353140;\n  --m3-on-surface: #e8e3ef;\n  --m3-on-surface-variant: #cbc4d6;\n  --m3-primary: #cfbcff;\n  --m3-on-primary: #361e73;\n  --m3-primary-container: #4f378b;\n  --m3-on-primary-container: #eaddff;\n  --m3-secondary-container: #4a4458;\n  --m3-on-secondary-container: #e8def8;\n  --m3-tertiary: #f5b8c8;\n  --m3-on-tertiary: #4e2130;\n  --m3-tertiary-container: #703347;\n  --m3-on-tertiary-container: #ffd9e2;\n  --m3-outline: #948e9f;\n  --m3-outline-variant: #494554;\n  --m3-error: #ffb4ab;\n  --m3-on-error: #690005;\n  --m3-ok: #7adc9a;\n  --m3-scrim: rgba(19, 18, 24, 0.82);\n  --ground: var(--m3-surface);\n  --surface: var(--m3-surface-container);\n  --raised: var(--m3-surface-container-high);\n  --fg: var(--m3-on-surface);\n  --dim: var(--m3-on-surface-variant);\n  --accent: var(--m3-primary);\n  --accent-ink: var(--m3-on-primary);\n  --danger: var(--m3-error);\n  --ok: var(--m3-ok);\n  --line: var(--m3-outline-variant);\n  color-scheme: dark;\n}\n\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme=\"dark\"]) {\n    --m3-surface: #faf8ff;\n    --m3-surface-container-low: #f4f0fa;\n    --m3-surface-container: #f0ecf7;\n    --m3-surface-container-high: #e7e1f0;\n    --m3-surface-container-highest: #dfd8ea;\n    --m3-on-surface: #1c1b22;\n    --m3-on-surface-variant: #494554;\n    --m3-primary: #654ea3;\n    --m3-on-primary: #ffffff;\n    --m3-primary-container: #eaddff;\n    --m3-on-primary-container: #21005d;\n    --m3-secondary-container: #e8def8;\n    --m3-on-secondary-container: #1d192b;\n    --m3-tertiary: #8c3b55;\n    --m3-on-tertiary: #ffffff;\n    --m3-tertiary-container: #ffd9e2;\n    --m3-on-tertiary-container: #3a0719;\n    --m3-outline: #797485;\n    --m3-outline-variant: #cac4d4;\n    --m3-error: #b3261e;\n    --m3-on-error: #ffffff;\n    --m3-ok: #1e7a45;\n    --m3-scrim: rgba(250, 248, 255, 0.82);\n    color-scheme: light;\n  }\n}\n\n[data-theme=\"light\"] {\n  --m3-surface: #faf8ff;\n  --m3-surface-container-low: #f4f0fa;\n  --m3-surface-container: #f0ecf7;\n  --m3-surface-container-high: #e7e1f0;\n  --m3-surface-container-highest: #dfd8ea;\n  --m3-on-surface: #1c1b22;\n  --m3-on-surface-variant: #494554;\n  --m3-primary: #654ea3;\n  --m3-on-primary: #ffffff;\n  --m3-primary-container: #eaddff;\n  --m3-on-primary-container: #21005d;\n  --m3-secondary-container: #e8def8;\n  --m3-on-secondary-container: #1d192b;\n  --m3-tertiary: #8c3b55;\n  --m3-on-tertiary: #ffffff;\n  --m3-tertiary-container: #ffd9e2;\n  --m3-on-tertiary-container: #3a0719;\n  --m3-outline: #797485;\n  --m3-outline-variant: #cac4d4;\n  --m3-error: #b3261e;\n  --m3-on-error: #ffffff;\n  --m3-ok: #1e7a45;\n  --m3-scrim: rgba(250, 248, 255, 0.82);\n  color-scheme: light;\n}\n\n:root {\n  --m3-shape-none: 0px;\n  --m3-shape-xs: 4px;\n  --m3-shape-sm: 8px;\n  --m3-shape-md: 12px;\n  --m3-shape-lg: 16px;\n  --m3-shape-lg-inc: 20px;\n  --m3-shape-xl: 28px;\n  --m3-shape-xl-inc: 32px;\n  --m3-shape-xxl: 48px;\n  --m3-shape-full: 9999px;\n  --m3-shape-split-inner: 6px;\n  --m3-spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.90);\n  --m3-spring-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1.00);\n  --m3-spring-spatial-slow: cubic-bezier(0.39, 1.29, 0.35, 0.98);\n  --m3-spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1.00);\n  --m3-spring-effects-default: cubic-bezier(0.34, 0.80, 0.34, 1.00);\n  --m3-spring-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1.00);\n  --m3-dur-spatial-fast: 350ms;\n  --m3-dur-spatial-default: 500ms;\n  --m3-dur-spatial-slow: 650ms;\n  --m3-dur-effects-fast: 150ms;\n  --m3-dur-effects-default: 200ms;\n  --m3-dur-effects-slow: 300ms;\n  --m3-space-1: 4px;\n  --m3-space-2: 8px;\n  --m3-space-3: 12px;\n  --m3-space-4: 16px;\n  --m3-space-5: 20px;\n  --m3-space-6: 24px;\n  --m3-space-8: 32px;\n  --m3-touch-min: 48px;\n  --m3-font-display: \"Roboto Flex\", \"Google Sans Flex\", ui-sans-serif, system-ui, sans-serif;\n  --m3-font-body: \"Roboto Flex\", \"Google Sans\", ui-sans-serif, system-ui, sans-serif;\n  --m3-font-mono: \"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace;\n  --m3-elev-1: 0 2px 6px rgba(0, 0, 0, 0.16);\n  --m3-elev-3: 0 8px 24px rgba(0, 0, 0, 0.24);\n}\n\n.m3-display-large { font-family: var(--m3-font-display); font-size: 57px; line-height: 64px; font-weight: 400; letter-spacing: -0.25px; }\n.m3-display-large-emp { font-family: var(--m3-font-display); font-size: 57px; line-height: 64px; font-weight: 600; letter-spacing: -0.25px; font-variation-settings: \"opsz\" 57, \"GRAD\" 0; }\n.m3-headline-medium { font-family: var(--m3-font-display); font-size: 28px; line-height: 36px; font-weight: 400; }\n.m3-headline-medium-emp { font-family: var(--m3-font-display); font-size: 28px; line-height: 36px; font-weight: 600; font-variation-settings: \"opsz\" 28; }\n.m3-title-large { font-family: var(--m3-font-display); font-size: 22px; line-height: 28px; font-weight: 400; }\n.m3-title-large-emp { font-family: var(--m3-font-display); font-size: 22px; line-height: 28px; font-weight: 600; }\n.m3-body-medium { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0.25px; }\n.m3-body-medium-emp { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.2px; }\n.m3-label-large { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; }\n.m3-label-large-emp { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.1px; }",
+      "tokensJson": {
+        "name": "Material 3 Expressive",
+        "version": 1,
+        "color": {
+          "themes": [
+            {
+              "id": "dark",
+              "name": "Тёмная"
+            },
+            {
+              "id": "light",
+              "name": "Светлая"
+            }
+          ],
+          "tokens": [
+            {
+              "name": "surface",
+              "value": {
+                "dark": "#131218",
+                "light": "#faf8ff"
+              },
+              "usage": "Основной фон экрана (ground)."
+            },
+            {
+              "name": "surface-container-low",
+              "value": {
+                "dark": "#1b1921",
+                "light": "#f4f0fa"
+              },
+              "usage": "Спокойная вторичная панель или боковая колонка."
+            },
+            {
+              "name": "surface-container",
+              "value": {
+                "dark": "#1f1d26",
+                "light": "#f0ecf7"
+              },
+              "usage": "Стандартная карточка, панель навигации, лист."
+            },
+            {
+              "name": "surface-container-high",
+              "value": {
+                "dark": "#2a2733",
+                "light": "#e7e1f0"
+              },
+              "usage": "Вложенный блок, поле ввода, неактивная кнопка группы, тулбар."
+            },
+            {
+              "name": "surface-container-highest",
+              "value": {
+                "dark": "#353140",
+                "light": "#dfd8ea"
+              },
+              "usage": "Верхняя ступень тона, состояние наведения и активные контролы."
+            },
+            {
+              "name": "on-surface",
+              "value": {
+                "dark": "#e8e3ef",
+                "light": "#1c1b22"
+              },
+              "usage": "Основной текст и иконки (fg, контраст > 11:1)."
+            },
+            {
+              "name": "on-surface-variant",
+              "value": {
+                "dark": "#cbc4d6",
+                "light": "#494554"
+              },
+              "usage": "Вторичный текст, подписи, иконки (dim, контраст > 7:1)."
+            },
+            {
+              "name": "primary",
+              "value": {
+                "dark": "#cfbcff",
+                "light": "#654ea3"
+              },
+              "usage": "Главное действие экрана (accent)."
+            },
+            {
+              "name": "on-primary",
+              "value": {
+                "dark": "#361e73",
+                "light": "#ffffff"
+              },
+              "usage": "Текст и иконка на заливке primary (accentInk)."
+            },
+            {
+              "name": "primary-container",
+              "value": {
+                "dark": "#4f378b",
+                "light": "#eaddff"
+              },
+              "usage": "Мягкий тональный акцент, активный FAB или выбранный пункт навигации."
+            },
+            {
+              "name": "on-primary-container",
+              "value": {
+                "dark": "#eaddff",
+                "light": "#21005d"
+              },
+              "usage": "Текст на primary-container."
+            },
+            {
+              "name": "secondary-container",
+              "value": {
+                "dark": "#4a4458",
+                "light": "#e8def8"
+              },
+              "usage": "Тональные кнопки, выбранный пункт Button Group."
+            },
+            {
+              "name": "on-secondary-container",
+              "value": {
+                "dark": "#e8def8",
+                "light": "#1d192b"
+              },
+              "usage": "Текст на secondary-container."
+            },
+            {
+              "name": "tertiary",
+              "value": {
+                "dark": "#f5b8c8",
+                "light": "#8c3b55"
+              },
+              "usage": "Комплемeнтарный выразительный акцент (Vibrant toolbar / выделение)."
+            },
+            {
+              "name": "on-tertiary",
+              "value": {
+                "dark": "#4e2130",
+                "light": "#ffffff"
+              },
+              "usage": "Текст на tertiary."
+            },
+            {
+              "name": "outline",
+              "value": {
+                "dark": "#948e9f",
+                "light": "#797485"
+              },
+              "usage": "Контур Outlined-элементов и полей в покое."
+            },
+            {
+              "name": "outline-variant",
+              "value": {
+                "dark": "#494554",
+                "light": "#cac4d4"
+              },
+              "usage": "Тонкие разделители (line) и парящие кольца."
+            },
+            {
+              "name": "error",
+              "value": {
+                "dark": "#ffb4ab",
+                "light": "#b3261e"
+              },
+              "usage": "Ошибка и опасное действие (danger)."
+            },
+            {
+              "name": "on-error",
+              "value": {
+                "dark": "#690005",
+                "light": "#ffffff"
+              },
+              "usage": "Текст на заливке error."
+            },
+            {
+              "name": "ok",
+              "value": {
+                "dark": "#7adc9a",
+                "light": "#1e7a45"
+              },
+              "usage": "Статус успеха, всегда в паре со словом."
+            }
+          ]
+        },
+        "shape": {
+          "scale": {
+            "none": "0px",
+            "extra-small": "4px",
+            "small": "8px",
+            "medium": "12px",
+            "large": "16px",
+            "large-increased": "20px",
+            "extra-large": "28px",
+            "extra-large-increased": "32px",
+            "extra-extra-large": "48px",
+            "full": "9999px"
+          },
+          "asymmetric": {
+            "split-inner-rest": "6px",
+            "split-inner-pressed": "12px",
+            "group-inner-rest": "8px",
+            "group-inner-active": "9999px"
+          },
+          "morphLibrary": [
+            "circle",
+            "square",
+            "slanted",
+            "arch",
+            "clover-4",
+            "clover-8",
+            "cookie-4",
+            "cookie-7",
+            "cookie-9",
+            "cookie-12",
+            "sunny",
+            "puffy"
+          ]
+        },
+        "motion": {
+          "spatial": {
+            "fast": {
+              "curve": "cubic-bezier(0.42, 1.67, 0.21, 0.90)",
+              "duration": "350ms",
+              "damping": 0.6,
+              "stiffness": 800
+            },
+            "default": {
+              "curve": "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
+              "duration": "500ms",
+              "damping": 0.8,
+              "stiffness": 380
+            },
+            "slow": {
+              "curve": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+              "duration": "650ms",
+              "damping": 0.8,
+              "stiffness": 200
+            }
+          },
+          "effects": {
+            "fast": {
+              "curve": "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
+              "duration": "150ms",
+              "damping": 1
+            },
+            "default": {
+              "curve": "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
+              "duration": "200ms",
+              "damping": 1
+            },
+            "slow": {
+              "curve": "cubic-bezier(0.34, 0.88, 0.34, 1.00)",
+              "duration": "300ms",
+              "damping": 1
+            }
+          }
+        },
+        "typography": {
+          "variableAxes": [
+            "wght",
+            "wdth",
+            "opsz",
+            "GRAD"
+          ],
+          "baseline": [
+            {
+              "name": "display-large",
+              "size": "57px",
+              "lineHeight": "64px",
+              "weight": 400,
+              "tracking": "-0.25px"
+            },
+            {
+              "name": "display-medium",
+              "size": "45px",
+              "lineHeight": "52px",
+              "weight": 400,
+              "tracking": "0px"
+            },
+            {
+              "name": "display-small",
+              "size": "36px",
+              "lineHeight": "44px",
+              "weight": 400,
+              "tracking": "0px"
+            },
+            {
+              "name": "headline-large",
+              "size": "32px",
+              "lineHeight": "40px",
+              "weight": 400,
+              "tracking": "0px"
+            },
+            {
+              "name": "headline-medium",
+              "size": "28px",
+              "lineHeight": "36px",
+              "weight": 400,
+              "tracking": "0px"
+            },
+            {
+              "name": "headline-small",
+              "size": "24px",
+              "lineHeight": "32px",
+              "weight": 400,
+              "tracking": "0px"
+            },
+            {
+              "name": "title-large",
+              "size": "22px",
+              "lineHeight": "28px",
+              "weight": 400,
+              "tracking": "0px"
+            },
+            {
+              "name": "title-medium",
+              "size": "16px",
+              "lineHeight": "24px",
+              "weight": 500,
+              "tracking": "0.15px"
+            },
+            {
+              "name": "title-small",
+              "size": "14px",
+              "lineHeight": "20px",
+              "weight": 500,
+              "tracking": "0.1px"
+            },
+            {
+              "name": "body-large",
+              "size": "16px",
+              "lineHeight": "24px",
+              "weight": 400,
+              "tracking": "0.5px"
+            },
+            {
+              "name": "body-medium",
+              "size": "14px",
+              "lineHeight": "20px",
+              "weight": 400,
+              "tracking": "0.25px"
+            },
+            {
+              "name": "body-small",
+              "size": "12px",
+              "lineHeight": "16px",
+              "weight": 400,
+              "tracking": "0.4px"
+            },
+            {
+              "name": "label-large",
+              "size": "14px",
+              "lineHeight": "20px",
+              "weight": 500,
+              "tracking": "0.1px"
+            },
+            {
+              "name": "label-medium",
+              "size": "12px",
+              "lineHeight": "16px",
+              "weight": 500,
+              "tracking": "0.5px"
+            },
+            {
+              "name": "label-small",
+              "size": "11px",
+              "lineHeight": "16px",
+              "weight": 500,
+              "tracking": "0.5px"
+            }
+          ],
+          "emphasized": [
+            {
+              "name": "display-large-emphasized",
+              "size": "57px",
+              "lineHeight": "64px",
+              "weight": 600,
+              "tracking": "-0.25px"
+            },
+            {
+              "name": "display-medium-emphasized",
+              "size": "45px",
+              "lineHeight": "52px",
+              "weight": 600,
+              "tracking": "0px"
+            },
+            {
+              "name": "display-small-emphasized",
+              "size": "36px",
+              "lineHeight": "44px",
+              "weight": 600,
+              "tracking": "0px"
+            },
+            {
+              "name": "headline-large-emphasized",
+              "size": "32px",
+              "lineHeight": "40px",
+              "weight": 600,
+              "tracking": "0px"
+            },
+            {
+              "name": "headline-medium-emphasized",
+              "size": "28px",
+              "lineHeight": "36px",
+              "weight": 600,
+              "tracking": "0px"
+            },
+            {
+              "name": "headline-small-emphasized",
+              "size": "24px",
+              "lineHeight": "32px",
+              "weight": 600,
+              "tracking": "0px"
+            },
+            {
+              "name": "title-large-emphasized",
+              "size": "22px",
+              "lineHeight": "28px",
+              "weight": 600,
+              "tracking": "0px"
+            },
+            {
+              "name": "title-medium-emphasized",
+              "size": "16px",
+              "lineHeight": "24px",
+              "weight": 700,
+              "tracking": "0.15px"
+            },
+            {
+              "name": "title-small-emphasized",
+              "size": "14px",
+              "lineHeight": "20px",
+              "weight": 700,
+              "tracking": "0.1px"
+            },
+            {
+              "name": "body-large-emphasized",
+              "size": "16px",
+              "lineHeight": "24px",
+              "weight": 500,
+              "tracking": "0.25px"
+            },
+            {
+              "name": "body-medium-emphasized",
+              "size": "14px",
+              "lineHeight": "20px",
+              "weight": 500,
+              "tracking": "0.2px"
+            },
+            {
+              "name": "body-small-emphasized",
+              "size": "12px",
+              "lineHeight": "16px",
+              "weight": 500,
+              "tracking": "0.3px"
+            },
+            {
+              "name": "label-large-emphasized",
+              "size": "14px",
+              "lineHeight": "20px",
+              "weight": 700,
+              "tracking": "0.1px"
+            },
+            {
+              "name": "label-medium-emphasized",
+              "size": "12px",
+              "lineHeight": "16px",
+              "weight": 700,
+              "tracking": "0.4px"
+            },
+            {
+              "name": "label-small-emphasized",
+              "size": "11px",
+              "lineHeight": "16px",
+              "weight": 700,
+              "tracking": "0.4px"
+            }
+          ]
+        },
+        "spacing": {
+          "unit": "4dp",
+          "structural": "8dp",
+          "touchTarget": "48dp",
+          "windowClasses": {
+            "compact": {
+              "max": "599dp",
+              "margin": "16dp",
+              "columns": 4
+            },
+            "medium": {
+              "min": "600dp",
+              "max": "839dp",
+              "margin": "24dp",
+              "columns": 8
+            },
+            "expanded": {
+              "min": "840dp",
+              "max": "1199dp",
+              "margin": "24dp",
+              "columns": 12
+            },
+            "large": {
+              "min": "1200dp",
+              "margin": "24dp",
+              "columns": 12
+            }
+          }
+        }
+      },
+      "dirPath": "knowledge/styles/material-3-expressive"
+    }
+  ],
+  "projects": [
+    {
+      "id": "kockers-craft",
+      "name": "Kockers Craft",
+      "scope": "org",
+      "designMode": "adopt-style",
+      "designStatus": "approved",
+      "styleId": "kockers-soft-minimal",
+      "platforms": [
+        "web",
+        "desktop"
+      ],
+      "match": {
+        "repo": "kockers-development/kockers-craft",
+        "dirName": "Kockers Craft"
+      },
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "kockers-updater",
+      "name": "Kockers Updater",
+      "scope": "org",
+      "designMode": "preserve",
+      "designStatus": "approved",
+      "platforms": [
+        "desktop"
+      ],
+      "match": {
+        "repo": "kockers-development/kockers-updater",
+        "dirName": "Kockers Updater"
+      },
+      "notes": "CLI-утилита без UI.",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "session-map",
+      "name": "Session Map",
+      "scope": "org",
+      "designMode": "preserve",
+      "designStatus": "approved",
+      "platforms": [
+        "web"
+      ],
+      "match": {
+        "repo": "kockers-development/session-map",
+        "dirName": "Session Map"
+      },
+      "notes": "Собственный визуальный язык карты станций; не менять дизайн без запроса, разрешены оптимизации и багфиксы.",
+      "updated": "2026-12-06"
+    }
+  ]
+}

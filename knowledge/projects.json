@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "kockers-craft",
+      "name": "Kockers Craft",
+      "scope": "org",
+      "designMode": "adopt-style",
+      "designStatus": "approved",
+      "styleId": "kockers-soft-minimal",
+      "platforms": ["web", "desktop"],
+      "match": {
+        "repo": "kockers-development/kockers-craft",
+        "dirName": "Kockers Craft"
+      },
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "kockers-updater",
+      "name": "Kockers Updater",
+      "scope": "org",
+      "designMode": "preserve",
+      "designStatus": "approved",
+      "platforms": ["desktop"],
+      "match": {
+        "repo": "kockers-development/kockers-updater",
+        "dirName": "Kockers Updater"
+      },
+      "notes": "CLI-утилита без UI.",
+      "updated": "2026-12-06"
+    },
+    {
+      "id": "session-map",
+      "name": "Session Map",
+      "scope": "org",
+      "designMode": "preserve",
+      "designStatus": "approved",
+      "platforms": ["web"],
+      "match": {
+        "repo": "kockers-development/session-map",
+        "dirName": "Session Map"
+      },
+      "notes": "Собственный визуальный язык карты станций; не менять дизайн без запроса, разрешены оптимизации и багфиксы.",
+      "updated": "2026-12-06"
+    }
+  ]
+}
