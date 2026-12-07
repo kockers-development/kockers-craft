@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,7 +10,10 @@ import { checkCommitMessage, checkContent } from "../src/core/checker.js";
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOOK_ENTRY = path.join(REPO_ROOT, "dist", "hook.mjs");
 
-function runHook(payload: unknown): {
+function runHook(
+  payload: unknown,
+  env?: NodeJS.ProcessEnv,
+): {
   status: number | null;
   stdout: string;
   stderr: string;
@@ -17,6 +22,7 @@ function runHook(payload: unknown): {
     input: JSON.stringify(payload),
     encoding: "utf8",
     cwd: REPO_ROOT,
+    env: env ? { ...process.env, ...env } : process.env,
   });
   return {
     status: res.status,
@@ -332,5 +338,54 @@ describe("dist/hook.mjs pre-invocation integration", () => {
     });
     assert.equal(uiRes.status, 0);
     assert.deepEqual(JSON.parse(uiRes.stdout), {});
+  });
+
+  it("deduplicates repeated git diff notices per conversation and skips subagent background checks", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kc-hook-dedupe-"));
+    const cacheFile = path.join(tmpDir, "hook-cache.json");
+    try {
+      execFileSync("git", ["init"], { cwd: tmpDir, stdio: "ignore" });
+      execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tmpDir, stdio: "ignore" });
+      execFileSync("git", ["config", "user.name", "Test"], { cwd: tmpDir, stdio: "ignore" });
+      const cssFile = path.join(tmpDir, "Panel.css");
+      fs.writeFileSync(cssFile, ".panel { padding: 16px; }\n", "utf8");
+      execFileSync("git", ["add", "."], { cwd: tmpDir, stdio: "ignore" });
+      execFileSync("git", ["commit", "-m", "init"], { cwd: tmpDir, stdio: "ignore" });
+
+      fs.writeFileSync(cssFile, ".panel { padding: 13px; }\n", "utf8");
+
+      const subRes = runHook(
+        { cwd: tmpDir, conversationId: "conv-sub", isSubagent: true },
+        { KOCKERS_CRAFT_HOOK_CACHE: cacheFile },
+      );
+      assert.equal(subRes.status, 0);
+      assert.deepEqual(JSON.parse(subRes.stdout), {});
+
+      const first = runHook(
+        { cwd: tmpDir, conversationId: "conv-1" },
+        { KOCKERS_CRAFT_HOOK_CACHE: cacheFile },
+      );
+      assert.equal(first.status, 0);
+      const firstOut = JSON.parse(first.stdout) as { injectSteps?: unknown[] };
+      assert.ok(Array.isArray(firstOut.injectSteps) && firstOut.injectSteps.length === 1);
+
+      const second = runHook(
+        { cwd: tmpDir, conversationId: "conv-1" },
+        { KOCKERS_CRAFT_HOOK_CACHE: cacheFile },
+      );
+      assert.equal(second.status, 0);
+      assert.deepEqual(JSON.parse(second.stdout), {});
+
+      fs.writeFileSync(cssFile, ".panel { padding: 13px; margin: 7px; }\n", "utf8");
+      const third = runHook(
+        { cwd: tmpDir, conversationId: "conv-1" },
+        { KOCKERS_CRAFT_HOOK_CACHE: cacheFile },
+      );
+      assert.equal(third.status, 0);
+      const thirdOut = JSON.parse(third.stdout) as { injectSteps?: unknown[] };
+      assert.ok(Array.isArray(thirdOut.injectSteps) && thirdOut.injectSteps.length === 1);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

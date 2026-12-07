@@ -18485,9 +18485,9 @@ function readPackageVersion(rootDir) {
     }
   } catch {
   }
-  return "1.1.0";
+  return "1.2.0";
 }
-function buildEmptyIndex(version2 = "1.1.0") {
+function buildEmptyIndex(version2 = "1.2.0") {
   return {
     version: version2,
     builtAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -20320,7 +20320,7 @@ ${entry.body}`;
 }
 function createKockersCraftServer(customRootDir) {
   const rootDir = resolveRootDir(customRootDir);
-  const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "1.1.0";
+  const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "1.2.0";
   const server = new Server(
     {
       name: "kockers-craft",

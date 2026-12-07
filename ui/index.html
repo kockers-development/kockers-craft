@@ -7,7 +7,21 @@
     <!-- INLINE_STYLES -->
   </head>
   <body>
-    <div class="app-shell" id="app-shell">
+    <div class="app-shell" id="app-shell" data-scroll-state="top">
+      <main class="main-scroll" id="main-scroll">
+        <div class="main-inner" id="main-content"></div>
+      </main>
+
+      <div class="vk-blur-curtain" aria-hidden="true">
+        <div class="vk-blur-curtain__layer vk-blur-curtain__layer--1"></div>
+        <div class="vk-blur-curtain__layer vk-blur-curtain__layer--2"></div>
+        <div class="vk-blur-curtain__layer vk-blur-curtain__layer--3"></div>
+        <div class="vk-blur-curtain__layer vk-blur-curtain__layer--4"></div>
+        <div class="vk-blur-curtain__layer vk-blur-curtain__layer--5"></div>
+        <div class="vk-blur-curtain__layer vk-blur-curtain__layer--6"></div>
+        <div class="vk-blur-curtain__tint"></div>
+      </div>
+
       <header class="topbar">
         <div class="topbar__row">
           <div class="brand">
@@ -31,70 +45,218 @@
               </svg>
             </span>
             <div class="brand__title-wrap">
-              <span class="brand__title">Kockers <b>Craft</b></span>
-              <span class="env-pill" id="env-badge">Загрузка…</span>
+              <span class="brand__title">Kockers Craft</span>
+              <button
+                type="button"
+                class="env-indicator"
+                id="env-badge"
+                data-env-mode="loading"
+                aria-label="Режим работы"
+                data-tooltip="Загрузка…"
+              >
+                <svg
+                  class="ui-icon env-indicator__icon"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="2.2" y="2.5" width="11.6" height="4.4" rx="1.4" />
+                  <rect x="2.2" y="9.1" width="11.6" height="4.4" rx="1.4" />
+                  <circle cx="4.8" cy="4.7" r="0.7" fill="currentColor" stroke="none" />
+                  <circle cx="4.8" cy="11.3" r="0.7" fill="currentColor" stroke="none" />
+                </svg>
+                <span class="env-indicator__dot" aria-hidden="true"></span>
+              </button>
             </div>
           </div>
+
+          <nav class="nav-tabs" role="tablist" aria-label="Разделы дашборда" id="main-tabs">
+            <span class="nav-tabs__pill" id="main-tabs-pill" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="nav-tab is-active"
+              role="tab"
+              aria-selected="true"
+              data-tab="catalog"
+              aria-label="Каталог"
+              data-tooltip="Каталог"
+            >
+              <span class="nav-tab__icon" aria-hidden="true">
+                <svg class="ni" viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="ni-fill">
+                    <path d="M4 6.5C4 5.4 4.9 4.5 6 4.5h4.2c1 0 1.8.8 1.8 1.8V19c-.7-.8-1.8-1.2-3-1.2H6c-1.1 0-2-.9-2-2V6.5z" />
+                    <path d="M20 6.5c0-1.1-.9-2-2-2h-4.2c-1 0-1.8.8-1.8 1.8V19c.7-.8 1.8-1.2 3-1.2H18c1.1 0 2-.9 2-2V6.5z" />
+                  </g>
+                  <g class="ni-line">
+                    <path d="M4 6.5C4 5.4 4.9 4.5 6 4.5h4.2c1 0 1.8.8 1.8 1.8V19c-.7-.8-1.8-1.2-3-1.2H6c-1.1 0-2-.9-2-2V6.5z" />
+                    <path d="M20 6.5c0-1.1-.9-2-2-2h-4.2c-1 0-1.8.8-1.8 1.8V19c.7-.8 1.8-1.2 3-1.2H18c1.1 0 2-.9 2-2V6.5z" />
+                  </g>
+                  <g class="ni-det">
+                    <path d="M7.2 8.8h2.3M7.2 12h2.3M14.5 8.8h2.3M14.5 12h2.3" />
+                  </g>
+                </svg>
+              </span>
+              <span class="nav-tab__label" data-label="Каталог">
+                <span class="nav-tab__label-txt">Каталог</span>
+              </span>
+              <span class="nav-tab__count" id="count-catalog">0</span>
+            </button>
+            <button
+              type="button"
+              class="nav-tab"
+              role="tab"
+              aria-selected="false"
+              data-tab="anti-patterns"
+              aria-label="Анти-паттерны"
+              data-tooltip="Анти-паттерны"
+            >
+              <span class="nav-tab__icon" aria-hidden="true">
+                <svg class="ni" viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="ni-fill">
+                    <path d="M12 3.4 19 6.3v5.4c0 4.5-2.9 7.8-7 9.1-4.1-1.3-7-4.6-7-9.1V6.3L12 3.4z" />
+                  </g>
+                  <g class="ni-line">
+                    <path d="M12 3.4 19 6.3v5.4c0 4.5-2.9 7.8-7 9.1-4.1-1.3-7-4.6-7-9.1V6.3L12 3.4z" />
+                  </g>
+                  <g class="ni-det">
+                    <path d="M9.4 9.4 14.6 14.6M14.6 9.4 9.4 14.6" />
+                  </g>
+                </svg>
+              </span>
+              <span class="nav-tab__label" data-label="Анти-паттерны">
+                <span class="nav-tab__label-txt">Анти-паттерны</span>
+              </span>
+              <span class="nav-tab__count" id="count-anti-patterns">0</span>
+            </button>
+            <button
+              type="button"
+              class="nav-tab"
+              role="tab"
+              aria-selected="false"
+              data-tab="styles"
+              aria-label="Стили"
+              data-tooltip="Стили"
+            >
+              <span class="nav-tab__icon" aria-hidden="true">
+                <svg class="ni" viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="ni-fill">
+                    <circle cx="9.6" cy="10.2" r="5.4" />
+                    <rect x="10.2" y="10.2" width="9.4" height="9.4" rx="2.8" />
+                  </g>
+                  <g class="ni-line">
+                    <circle cx="9.6" cy="10.2" r="5.4" />
+                    <rect x="10.2" y="10.2" width="9.4" height="9.4" rx="2.8" />
+                  </g>
+                  <g class="ni-det">
+                    <path d="M13 13.4h3.6M13 16.4h2.2" />
+                  </g>
+                </svg>
+              </span>
+              <span class="nav-tab__label" data-label="Стили">
+                <span class="nav-tab__label-txt">Стили</span>
+              </span>
+              <span class="nav-tab__count" id="count-styles">0</span>
+            </button>
+            <button
+              type="button"
+              class="nav-tab"
+              role="tab"
+              aria-selected="false"
+              data-tab="projects"
+              aria-label="Проекты"
+              data-tooltip="Проекты"
+            >
+              <span class="nav-tab__icon" aria-hidden="true">
+                <svg class="ni" viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="ni-fill">
+                    <path d="M3.8 7.2c0-1.1.9-2 2-2h4.1l1.7 2h6.6c1.1 0 2 .9 2 2v7.6c0 1.1-.9 2-2 2H5.8c-1.1 0-2-.9-2-2V7.2z" />
+                  </g>
+                  <g class="ni-line">
+                    <path d="M3.8 7.2c0-1.1.9-2 2-2h4.1l1.7 2h6.6c1.1 0 2 .9 2 2v7.6c0 1.1-.9 2-2 2H5.8c-1.1 0-2-.9-2-2V7.2z" />
+                  </g>
+                  <g class="ni-det">
+                    <path d="M8.2 12.2h7.6M8.2 15.2h4.6" />
+                  </g>
+                </svg>
+              </span>
+              <span class="nav-tab__label" data-label="Проекты">
+                <span class="nav-tab__label-txt">Проекты</span>
+              </span>
+              <span class="nav-tab__count" id="count-projects">0</span>
+            </button>
+          </nav>
 
           <div class="topbar__actions">
             <button
               type="button"
-              class="btn btn--primary btn--sm"
+              class="btn btn--primary btn--sm topbar-action"
               id="btn-new-entry"
+              aria-label="Новая запись"
               hidden
             >
-              + Запись
+              <span class="topbar-btn__icon" aria-hidden="true">
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M8 2.5v11" />
+                  <path d="M2.5 8h11" />
+                </svg>
+              </span>
+              <span class="topbar-btn__label-wrap">
+                <span class="topbar-btn__label">Запись</span>
+              </span>
             </button>
             <button
               type="button"
-              class="btn btn--soft btn--sm"
+              class="btn btn--soft btn--sm topbar-action"
               id="btn-git"
               aria-label="Коммит в Git"
               hidden
             >
-              <span class="status-dot" id="git-dot" aria-hidden="true"></span>
-              <span id="git-label">Git</span>
+              <span class="topbar-btn__icon" aria-hidden="true">
+                <span class="status-dot" id="git-dot" aria-hidden="true"></span>
+              </span>
+              <span class="topbar-btn__label-wrap">
+                <span class="topbar-btn__label" id="git-label">Git</span>
+              </span>
             </button>
             <button
               type="button"
-              class="btn btn--soft btn--sm"
+              class="btn btn--soft btn--sm topbar-action"
               id="btn-theme"
               aria-label="Переключить тему оформления"
             >
-              <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
-              <span id="theme-label">Тёмная</span>
+              <span class="topbar-btn__icon" aria-hidden="true">
+                <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
+              </span>
+              <span class="topbar-btn__label-wrap">
+                <span class="topbar-btn__label" id="theme-label">Тёмная</span>
+              </span>
             </button>
           </div>
         </div>
-
-        <nav class="nav-tabs" role="tablist" aria-label="Разделы дашборда" id="main-tabs">
-          <span class="nav-tabs__pill" id="main-tabs-pill" aria-hidden="true"></span>
-          <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" data-tab="catalog">
-            <span>Каталог</span>
-            <span class="nav-tab__count" id="count-catalog">0</span>
-          </button>
-          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="anti-patterns">
-            <span>Анти-паттерны</span>
-            <span class="nav-tab__count" id="count-anti-patterns">0</span>
-          </button>
-          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="styles">
-            <span>Стили</span>
-            <span class="nav-tab__count" id="count-styles">0</span>
-          </button>
-          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="checklists">
-            <span>Чеклисты и проверка</span>
-            <span class="nav-tab__count" id="count-checklists">0</span>
-          </button>
-          <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="projects">
-            <span>Проекты</span>
-            <span class="nav-tab__count" id="count-projects">0</span>
-          </button>
-        </nav>
       </header>
 
-      <main class="main-scroll" id="main-scroll">
-        <div class="main-inner" id="main-content"></div>
-      </main>
+      <button
+        type="button"
+        class="search-corner-hint"
+        id="btn-open-search"
+        aria-label="Открыть поиск"
+      >
+        <kbd class="search-corner-hint__kbd">/</kbd>
+        <span>— поиск</span>
+      </button>
     </div>
 
     <div class="scrim scrim--sheet" id="drawer-scrim" hidden>
@@ -118,6 +280,7 @@
     </div>
 
     <div class="toast-host" id="toast-host" aria-live="polite"></div>
+    <div class="kc-tooltip" id="nav-tooltip" role="tooltip" hidden></div>
 
     <!-- INLINE_SCRIPT -->
   </body>

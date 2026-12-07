@@ -9,9 +9,9 @@ tags: [typography, gradient-text, kicker, eyebrow, anti-slop]
 summary: "Радужный или переливающийся текст через background-clip: text и мелкая надпись капсом над заголовком засоряют иерархию — выделяй смысл весом, размером и ясной формулировкой самого заголовка."
 demoId: kicker-gradient
 ruleId: no-gradient-text
-updated: 2026-12-06
+updated: 2026-12-07
 avoid: "Вешать background-clip: text с color: transparent и добавлять над заголовком капсовый kicker/eyebrow-ярлык или порядковые номера 01 / 02 / 03."
-instead: "Держать акцент контрастом веса и масштаба (например, светлый 300 + жирный 700 на ключевом слове) и позволять заголовку говорить самостоятельно."
+instead: "Держать акцент ясной формулировкой, размером и единой жирностью заголовка без кикеров, градиентов и смешивания весов."
 ---
 
 ## Как не надо
@@ -32,22 +32,18 @@ instead: "Держать акцент контрастом веса и масш�
 ## Как надо
 
 ```html
-<h1 class="screen-title">Управляй задачами <b>быстрее</b></h1>
+<h1 class="screen-title">Управляй задачами быстрее</h1>
 ```
 
 ```css
 .screen-title {
   margin: 0;
   font-size: 42px;
-  font-weight: 300;
-  line-height: 1.06;
+  font-weight: 700;
+  line-height: 1.12;
   letter-spacing: -0.02em;
   text-wrap: balance;
   color: var(--fg);
-}
-
-.screen-title b {
-  font-weight: 700;
 }
 ```
 

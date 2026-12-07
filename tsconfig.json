@@ -10,7 +10,8 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "react-jsx"
   },
-  "include": ["src/**/*.ts", "ui/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "ui/**/*.ts", "ui/**/*.tsx", "tests/**/*.ts"]
 }

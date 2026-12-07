@@ -1,7 +1,7 @@
 {
   "id": "kockers-soft-minimal",
   "name": "Kockers Soft Minimal",
-  "tagline": "Спокойный тональный минимализм: три ступени графита, капсулы, двухвесовые заголовки и один яркий акцент.",
+  "tagline": "Спокойный тональный минимализм: три ступени графита, капсулы, ровная типографика и один яркий акцент.",
   "status": "stable",
   "author": "kockers-development",
   "bestFor": [
@@ -73,7 +73,7 @@
     "displayFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
     "bodyFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
     "monoFont": "\"Cascadia Mono\", Consolas, ui-monospace, monospace",
-    "notes": "Шрифт Kockers Sans 300/400/500/700 без синтетического курсива. Заголовки двухвесовые: начало 300, ключевое слово в <b> 700, межстрочный 1.06, трекинг -0.02em. Числа с tabular-nums."
+    "notes": "Шрифт Kockers Sans 300/400/500/700 без синтетического курсива. Заголовки единой жирности 700, межстрочный 1.12, трекинг -0.02em, без смешивания весов внутри одной строки. Числа с tabular-nums."
   },
   "principles": [
     "Тон в тон: три ступени нейтралей (ground → cosmic/surface → raised) без лишних рамок",

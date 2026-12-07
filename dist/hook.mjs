@@ -2,7 +2,9 @@ import { createRequire as __kcCreateRequire } from "node:module"; const require 
 
 // src/hook.ts
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs3 from "node:fs";
+import os2 from "node:os";
 import path4 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
@@ -1370,12 +1372,14 @@ function getGitAddedLines(cwd) {
   }
 }
 function formatSoftNotice(issues, sourceLabel) {
+  const shown = issues.slice(0, 5);
+  const rest = issues.length - shown.length;
   const lines = [
     `kockers-craft: \u043D\u0430\u0439\u0434\u0435\u043D\u043E ${issues.length} \u0437\u0430\u043C\u0435\u0447\u0430\u043D\u0438\u0439 (${sourceLabel}):`,
-    ...issues.slice(0, 8).map(
+    ...shown.map(
       (i) => `- [${i.ruleId} | ${i.entryId}] ${path4.basename(i.file)}:${i.line} \u2014 ${i.message} (${i.suggestion})`
     ),
-    "\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0447\u0435\u0440\u0435\u0437 craft_get \u0438\u043B\u0438 craft get <entryId>."
+    ...rest > 0 ? [`\u2026\u0438 \u0435\u0449\u0451 ${rest}. \u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438: craft check`] : []
   ];
   return lines.join("\n");
 }
@@ -1429,12 +1433,13 @@ function evaluateHookPayload(payload) {
       issues: issues2
     };
   }
-  if (!cwd) {
+  if (!cwd || payload.isSubagent) {
     return { blocked: false, issues: [] };
   }
+  const dedupeKey = `${payload.conversationId || ""}::${path4.resolve(cwd)}`;
   const addedByFile = getGitAddedLines(cwd);
   if (addedByFile.size === 0) {
-    return { blocked: false, issues: [] };
+    return { blocked: false, dedupeKey, issues: [] };
   }
   const rootDir = resolveRootDir();
   const projectByDir = resolveProject(rootDir, { cwd });
@@ -1444,15 +1449,63 @@ function evaluateHookPayload(payload) {
     issues.push(...filterIssuesForProject(checkContent(addedContent, filePath), fileProject));
   }
   if (issues.length === 0) {
-    return { blocked: false, issues: [] };
+    return { blocked: false, dedupeKey, issues: [] };
   }
   const touchedFiles = [...addedByFile.keys()].map((f) => path4.basename(f));
   const label = `${touchedFiles.slice(0, 4).join(", ")}${touchedFiles.length > 4 ? "\u2026" : ""}`;
   return {
     blocked: false,
     notice: formatSoftNotice(issues, `git diff: ${label}`),
+    dedupeKey,
     issues
   };
+}
+var HOOK_CACHE_TTL_MS = 24 * 60 * 60 * 1e3;
+function resolveHookCachePath() {
+  const override = process.env.KOCKERS_CRAFT_HOOK_CACHE?.trim();
+  if (override) return override;
+  return path4.join(os2.tmpdir(), "kockers-craft-hook-cache.json");
+}
+function readHookCache(cachePath) {
+  try {
+    if (!fs3.existsSync(cachePath)) return {};
+    const parsed = JSON.parse(fs3.readFileSync(cachePath, "utf8"));
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed;
+  } catch {
+    return {};
+  }
+}
+function writeHookCache(cachePath, data) {
+  try {
+    const now = Date.now();
+    const entries = Object.entries(data).filter(([, v]) => v && typeof v.ts === "number" && now - v.ts < HOOK_CACHE_TTL_MS).sort((a, b) => b[1].ts - a[1].ts).slice(0, 200);
+    fs3.mkdirSync(path4.dirname(cachePath), { recursive: true });
+    fs3.writeFileSync(cachePath, JSON.stringify(Object.fromEntries(entries)), "utf8");
+  } catch {
+  }
+}
+function shouldEmitNotice(evaluation) {
+  if (!evaluation.dedupeKey) {
+    return Boolean(evaluation.notice);
+  }
+  const cachePath = resolveHookCachePath();
+  const cache = readHookCache(cachePath);
+  if (!evaluation.notice) {
+    if (evaluation.dedupeKey in cache) {
+      delete cache[evaluation.dedupeKey];
+      writeHookCache(cachePath, cache);
+    }
+    return false;
+  }
+  const hash = crypto.createHash("sha256").update(evaluation.notice).digest("hex").slice(0, 16);
+  const prev = cache[evaluation.dedupeKey];
+  if (prev && prev.hash === hash && Date.now() - prev.ts < HOOK_CACHE_TTL_MS) {
+    return false;
+  }
+  cache[evaluation.dedupeKey] = { hash, ts: Date.now() };
+  writeHookCache(cachePath, cache);
+  return true;
 }
 function readStdinPayload() {
   try {
@@ -1474,7 +1527,7 @@ function main() {
     process.exitCode = 2;
     return;
   }
-  if (!evaluation.notice) {
+  if (!shouldEmitNotice(evaluation) || !evaluation.notice) {
     process.stdout.write("{}");
     return;
   }

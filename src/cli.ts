@@ -44,7 +44,7 @@ interface ParsedArgs {
 function parseArgs(argv: string[]): ParsedArgs {
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
-  const booleanFlags = new Set(["json", "help", "h", "version", "v", "install", "dry-run"]);
+  const booleanFlags = new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open"]);
 
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -527,7 +527,11 @@ async function run(): Promise<void> {
     const portStr = getStringFlag(flags, "port");
     const parsedPort = portStr ? Number.parseInt(portStr, 10) : 4177;
     const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 4177;
-    const started = await startUiServer({ rootDir, port });
+    const started = await startUiServer({
+      rootDir,
+      port,
+      agentation: Boolean(flags.agentation),
+    });
     if (asJson) {
       printJson({ url: started.url, port: started.port, rootDir: started.rootDir });
     } else {
