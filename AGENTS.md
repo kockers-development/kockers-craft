@@ -33,3 +33,12 @@ ru-text: ты
 - **чеклист** — слитно, без дефиса (не «чек-лист»).
 - **анти-паттерн** — через дефис (не «антипаттерн»).
 - **живой чекер** — проверка кода, текстов и коммитов во вкладке проверок и через `craft_check` (не «Playground-чекер»).
+
+## Комментарии Agentation (локальный GUI)
+
+- Сборка dev-оверлея (вне `dist/`, лежит в `.tmp/`): `node scripts/build.mjs agentation`.
+- Локальный UI с оверлеем: `node dist/cli.mjs ui --port 4177 --agentation` + сервер синхронизации `node node_modules/agentation-mcp/dist/cli.js server --port 4747`.
+- Когда пользователь пишет «посмотри комментарии / заметки agentation»:
+  1. Прочитай все необработанные комментарии: `node scripts/agentation-notes.mjs list`.
+  2. По каждому комментарию внеси исправление, пересобери `dist/app.html` (`node scripts/build.mjs ui`), перезапусти `http://127.0.0.1:4177` и проверь результат.
+  3. После отработки закрой и очисти отработанный комментарий: `node scripts/agentation-notes.mjs resolve <id> "Кратко, что исправлено" --delete` (или удали все закрытые через `node scripts/agentation-notes.mjs clear-resolved`).

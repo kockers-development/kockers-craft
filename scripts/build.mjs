@@ -158,6 +158,32 @@ async function buildUi() {
   console.log(`[build:ui] wrote ${outPath} (${kb} KB)`);
 }
 
+async function buildAgentation() {
+  const entry = path.join(ROOT, "ui", "agentation-dev.tsx");
+  if (!fs.existsSync(entry)) {
+    throw new Error("[build:agentation] ui/agentation-dev.tsx не найден");
+  }
+  const tmpDir = path.join(ROOT, ".tmp");
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const outPath = path.join(tmpDir, "agentation-overlay.js");
+  await esbuild.build({
+    entryPoints: [entry],
+    bundle: true,
+    outfile: outPath,
+    format: "iife",
+    target: "es2022",
+    platform: "browser",
+    minify: true,
+    legalComments: "none",
+    define: {
+      "process.env.NODE_ENV": '"development"',
+    },
+  });
+  const stat = fs.statSync(outPath);
+  const kb = (stat.size / 1024).toFixed(1);
+  console.log(`[build:agentation] wrote ${outPath} (${kb} KB)`);
+}
+
 const target = process.argv[2] ?? "all";
 
 if (target === "index") {
@@ -170,6 +196,8 @@ if (target === "index") {
   await buildHook();
 } else if (target === "ui") {
   await buildUi();
+} else if (target === "agentation") {
+  await buildAgentation();
 } else if (target === "all") {
   await buildIndex();
   await buildServer();

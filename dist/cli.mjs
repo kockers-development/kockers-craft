@@ -1650,9 +1650,9 @@ function readPackageVersion(rootDir) {
     }
   } catch {
   }
-  return "1.1.0";
+  return "1.2.0";
 }
-function buildEmptyIndex(version = "1.1.0") {
+function buildEmptyIndex(version = "1.2.0") {
   return {
     version,
     builtAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -3633,7 +3633,9 @@ function loadMergedUiIndex(rootDir) {
     index: withMergedProjects(rootDir, rawIndex)
   };
 }
-function createUiRequestHandler(rootDir, getBoundPort) {
+function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
+  const agentationEnabled = Boolean(options.agentation) || process.env.KOCKERS_CRAFT_AGENTATION === "1";
+  const agentationBundlePath = path5.join(rootDir, ".tmp", "agentation-overlay.js");
   return async (req, res) => {
     const boundPort = resolveBoundPort(req, getBoundPort);
     if (!isHostAllowed(req, boundPort)) {
@@ -3659,12 +3661,30 @@ function createUiRequestHandler(rootDir, getBoundPort) {
           );
           return;
         }
-        const html = fs5.readFileSync(htmlPath, "utf8");
+        let html = fs5.readFileSync(htmlPath, "utf8");
+        if (agentationEnabled && fs5.existsSync(agentationBundlePath)) {
+          html = html.replace(
+            "</body>",
+            '<script src="/__dev/agentation.js"></script></body>'
+          );
+        }
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store"
         });
         res.end(html);
+        return;
+      }
+      if (method === "GET" && pathname === "/__dev/agentation.js") {
+        if (!agentationEnabled || !fs5.existsSync(agentationBundlePath)) {
+          sendError(res, 404, "Agentation dev-\u043E\u0432\u0435\u0440\u043B\u0435\u0439 \u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D");
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-store"
+        });
+        res.end(fs5.readFileSync(agentationBundlePath));
         return;
       }
       if (method === "GET" && pathname.startsWith("/fonts/")) {
@@ -3925,7 +3945,9 @@ async function startUiServer(options = {}) {
   const requestedPort = options.port ?? DEFAULT_PORT;
   let boundPort = 0;
   const server = http.createServer(
-    createUiRequestHandler(rootDir, () => boundPort)
+    createUiRequestHandler(rootDir, () => boundPort, {
+      agentation: options.agentation
+    })
   );
   boundPort = await listenWithFallback(
     server,
@@ -3973,7 +3995,7 @@ if (isExecutedDirectly()) {
 function parseArgs(argv) {
   const positionals = [];
   const flags = {};
-  const booleanFlags = /* @__PURE__ */ new Set(["json", "help", "h", "version", "v", "install", "dry-run"]);
+  const booleanFlags = /* @__PURE__ */ new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open"]);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--") {
@@ -4445,7 +4467,11 @@ ${summary}
     const portStr = getStringFlag(flags, "port");
     const parsedPort = portStr ? Number.parseInt(portStr, 10) : 4177;
     const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 4177;
-    const started = await startUiServer({ rootDir, port });
+    const started = await startUiServer({
+      rootDir,
+      port,
+      agentation: Boolean(flags.agentation)
+    });
     if (asJson) {
       printJson({ url: started.url, port: started.port, rootDir: started.rootDir });
     } else {

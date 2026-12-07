@@ -1,6 +1,4 @@
 import type {
-  CheckIssue,
-  CheckResult,
   EntryDomain,
   EntryKind,
   EntryPlatform,
@@ -20,9 +18,10 @@ import {
   h,
   renderAntiPatternDemo,
   renderStyleScene,
+  renderTextComparePair,
 } from "./demos.js";
 
-export type TabId = "catalog" | "anti-patterns" | "styles" | "checklists" | "projects";
+export type TabId = "catalog" | "anti-patterns" | "styles" | "projects";
 export type EnvMode = "local" | "mcp" | "standalone";
 export type KindFilter = "all" | EntryKind;
 export type PlatformFilter =
@@ -92,14 +91,6 @@ export interface UiState {
   openEntryId: string | null;
   styleThemes: Record<string, "dark" | "light">;
   styleSubtabs: Record<string, StyleSubtab>;
-  activeChecklistId: string;
-  checklistChecks: Record<string, Record<number, boolean>>;
-  playgroundMode: "code" | "commit";
-  playgroundExt: string;
-  playgroundText: string;
-  playgroundRunning: boolean;
-  playgroundResult: CheckResult | null;
-  playgroundNote: string | null;
   gitStatus: GitStatus;
   projects: ProjectProfile[];
   localProjectsHint: string;
@@ -112,6 +103,9 @@ export interface AppActions {
   onKindFilter: (kind: KindFilter) => void;
   onPlatformFilter: (platform: PlatformFilter) => void;
   onResetFilters: () => void;
+  onOpenSearchPalette: () => void;
+  onOpenEntryFromPalette: (id: string) => void;
+  onApplyPaletteSearch: (query: string) => void;
   onProjectScopeFilter: (scope: ProjectScopeFilter) => void;
   onProjectModeFilter: (mode: ProjectModeFilter) => void;
   onResetProjectFilters: () => void;
@@ -125,13 +119,6 @@ export interface AppActions {
   onCloseModal: () => void;
   onStyleThemeToggle: (styleId: string, theme: "dark" | "light") => void;
   onStyleSubtabChange: (styleId: string, subtab: StyleSubtab) => void;
-  onSelectChecklist: (id: string) => void;
-  onToggleChecklistItem: (checklistId: string, idx: number) => void;
-  onResetChecklist: (checklistId: string) => void;
-  onPlaygroundModeChange: (mode: "code" | "commit") => void;
-  onPlaygroundExtChange: (ext: string) => void;
-  onPlaygroundTextChange: (text: string) => void;
-  onRunCheck: () => void;
   onCopyText: (text: string, label: string) => void;
   onSaveEntry: (values: EntryFormValues) => Promise<string | null>;
   onConfirmDeleteEntry: (id: string) => Promise<void>;
@@ -260,6 +247,37 @@ function normalizeQuery(text: string): string {
   return text.toLowerCase().replace(/ё/g, "е").trim();
 }
 
+function matchesEntrySearch(entry: KnowledgeEntry, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  const haystack = normalizeQuery(
+    `${entry.id} ${entry.title} ${entry.summary} ${entry.tags.join(" ")} ${entry.body}`,
+  );
+  for (const term of terms) {
+    if (!haystack.includes(term)) return false;
+  }
+  return true;
+}
+
+function rankPaletteMatches(entries: KnowledgeEntry[], rawQuery: string): KnowledgeEntry[] {
+  const normalized = normalizeQuery(rawQuery);
+  const terms = normalized.split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return entries;
+  const scored: Array<{ entry: KnowledgeEntry; score: number }> = [];
+  for (const entry of entries) {
+    if (!matchesEntrySearch(entry, terms)) continue;
+    const titleNorm = normalizeQuery(entry.title);
+    const idNorm = normalizeQuery(entry.id);
+    const metaNorm = normalizeQuery(`${entry.summary} ${entry.tags.join(" ")}`);
+    let score = 1;
+    if (titleNorm.includes(normalized)) score += 100;
+    if (terms.every((t) => titleNorm.includes(t) || idNorm.includes(t))) score += 50;
+    if (terms.some((t) => metaNorm.includes(t))) score += 20;
+    scored.push({ entry, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((item) => item.entry);
+}
+
 export function filterCatalogEntries(state: UiState): KnowledgeEntry[] {
   const terms = normalizeQuery(state.searchQuery).split(/\s+/).filter(Boolean);
   return state.index.entries.filter((entry) => {
@@ -279,15 +297,7 @@ export function filterCatalogEntries(state: UiState): KnowledgeEntry[] {
         return false;
       }
     }
-    if (terms.length > 0) {
-      const haystack = normalizeQuery(
-        `${entry.id} ${entry.title} ${entry.summary} ${entry.tags.join(" ")} ${entry.body}`,
-      );
-      for (const term of terms) {
-        if (!haystack.includes(term)) return false;
-      }
-    }
-    return true;
+    return matchesEntrySearch(entry, terms);
   });
 }
 
@@ -530,60 +540,38 @@ function attachCardPressBehavior(card: HTMLElement): void {
 
 function renderCatalogView(state: UiState, actions: AppActions): HTMLElement {
   const wrap = h("div", { className: "main-inner" });
-
-  const searchInput = h("input", {
-    className: "search-box__input",
-    attrs: {
-      id: "catalog-search",
-      type: "text",
-      placeholder: "Найти правило, тег или анти-паттерн…",
-      value: state.searchQuery,
-      "aria-label": "Поиск по базе знаний",
-    },
-  });
-
-  const clearBtn = h(
-    "button",
-    {
-      className: "search-box__clear",
-      attrs: {
-        id: "catalog-clear",
-        type: "button",
-        "aria-label": "Очистить поиск",
-        ...(state.searchQuery ? {} : { hidden: "" }),
-      },
-      onClick: () => {
-        searchInput.value = "";
-        actions.onSearchChange("");
-        searchInput.focus();
-      },
-    },
-    createIcon("close", 12),
-  );
-
-  searchInput.addEventListener("input", () => {
-    clearBtn.hidden = searchInput.value.length === 0;
-    actions.onSearchChange(searchInput.value);
-  });
-
-  searchInput.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && searchInput.value) {
-      e.preventDefault();
-      e.stopPropagation();
-      searchInput.value = "";
-      clearBtn.hidden = true;
-      actions.onSearchChange("");
-    }
-  });
-
   const filtered = filterCatalogEntries(state);
-  const countEl = h("span", {
-    className: "catalog-meta",
-    attrs: { id: "catalog-count" },
-    text: `Показано ${plural(filtered.length, "запись", "записи", "записей")}`,
-  });
+  const activeQuery = state.searchQuery.trim();
+  const activeSearchChip = activeQuery
+    ? h(
+        "span",
+        { className: "search-active-chip" },
+        h(
+          "button",
+          {
+            className: "search-active-chip__btn",
+            attrs: { type: "button", "aria-label": `Изменить поиск: ${activeQuery}` },
+            onClick: () => actions.onOpenSearchPalette(),
+          },
+          createIcon("search"),
+          h("span", { className: "search-active-chip__text", text: activeQuery }),
+        ),
+        h(
+          "button",
+          {
+            className: "search-active-chip__clear",
+            attrs: { type: "button", "aria-label": "Сбросить поиск" },
+            onClick: () => actions.onSearchChange(""),
+          },
+          createIcon("close"),
+        ),
+      )
+    : null;
 
-  const kindChips = h("div", { className: "chip-group" });
+  const kindRow = h("div", {
+    className: "catalog-kinds",
+    attrs: { role: "group", "aria-label": "Тип карточек" },
+  });
   const kindItems: Array<{ id: KindFilter; label: string }> = [
     { id: "all", label: "Все" },
     { id: "anti-pattern", label: "Анти-паттерны" },
@@ -595,17 +583,24 @@ function renderCatalogView(state: UiState, actions: AppActions): HTMLElement {
     kindItems.push({ id: "recipe", label: "Рецепты" });
   }
   for (const item of kindItems) {
-    kindChips.appendChild(
-      h("button", {
-        className: `chip${state.kindFilter === item.id ? " is-active" : ""}`,
-        text: item.label,
-        attrs: { type: "button" },
-        onClick: () => actions.onKindFilter(item.id),
-      }),
+    const isActive = state.kindFilter === item.id;
+    kindRow.appendChild(
+      h(
+        "button",
+        {
+          className: `catalog-filter-tab${isActive ? " is-active" : ""}`,
+          attrs: { type: "button", "aria-pressed": String(isActive) },
+          onClick: () => actions.onKindFilter(item.id),
+        },
+        h(
+          "span",
+          { className: "catalog-filter-tab__lbl", attrs: { "data-label": item.label } },
+          h("span", { className: "catalog-filter-tab__txt", text: item.label }),
+        ),
+      ),
     );
   }
 
-  const platChips = h("div", { className: "chip-group" });
   const platItems: Array<{ id: PlatformFilter; label: string }> = [
     { id: "all", label: "Все" },
     { id: "windows-tauri", label: "Windows / Tauri" },
@@ -615,44 +610,109 @@ function renderCatalogView(state: UiState, actions: AppActions): HTMLElement {
     { id: "copy", label: "Тексты" },
     { id: "qa", label: "QA" },
   ];
+  const hasFocus = state.platformFilter !== "all";
+  const activeFocusLabel = platItems.find((item) => item.id === state.platformFilter)?.label ?? "Все";
+  const focusBtnText = hasFocus ? `Фокус: ${activeFocusLabel}` : "Фокус: Все";
+
+  const focusTrigger = h(
+    "button",
+    {
+      className: `catalog-focus-trigger${hasFocus ? " is-active" : ""}`,
+      attrs: {
+        type: "button",
+        id: "catalog-focus-trigger",
+        "aria-haspopup": "listbox",
+        "aria-expanded": "false",
+      },
+    },
+    h(
+      "span",
+      { className: "catalog-filter-tab__lbl", attrs: { "data-label": focusBtnText } },
+      h("span", { className: "catalog-filter-tab__txt", text: focusBtnText }),
+    ),
+    createIcon("chevron", 14, "catalog-focus-trigger__chev"),
+  );
+
+  const focusMenu = h("div", {
+    className: "catalog-focus-menu",
+    attrs: { id: "catalog-focus-menu", role: "listbox", "aria-label": "Фокус", hidden: "" },
+  });
+
+  focusTrigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const nextOpen = focusMenu.hidden;
+    focusMenu.hidden = !nextOpen;
+    focusTrigger.setAttribute("aria-expanded", String(nextOpen));
+  });
+
   for (const item of platItems) {
-    platChips.appendChild(
-      h("button", {
-        className: `chip${state.platformFilter === item.id ? " is-active" : ""}`,
-        text: item.label,
-        attrs: { type: "button" },
-        onClick: () => actions.onPlatformFilter(item.id),
-      }),
+    const active = state.platformFilter === item.id;
+    focusMenu.appendChild(
+      h(
+        "button",
+        {
+          className: `catalog-focus-option${active ? " is-active" : ""}`,
+          attrs: { type: "button", role: "option", "aria-selected": String(active) },
+          onClick: () => {
+            focusMenu.hidden = true;
+            focusTrigger.setAttribute("aria-expanded", "false");
+            actions.onPlatformFilter(item.id);
+          },
+        },
+        h("span", { text: item.label }),
+        active
+          ? h("span", { className: "catalog-focus-option__dot", attrs: { "aria-hidden": "true" } })
+          : null,
+      ),
     );
   }
 
-  const toolbar = h(
-    "section",
-    { className: "toolbar-card" },
-    h(
-      "div",
-      { className: "search-row" },
-      h(
-        "div",
-        { className: "search-box" },
-        h("span", { className: "search-box__icon" }, createIcon("search", 16)),
-        searchInput,
-        clearBtn,
-        h("kbd", { className: "kbd kbd--desktop", text: "/" }),
-      ),
-      countEl,
-    ),
-    h(
-      "div",
-      { className: "filter-rows" },
-      h("div", { className: "filter-row" }, h("span", { className: "filter-row__label", text: "Тип" }), kindChips),
-      h("div", { className: "filter-row" }, h("span", { className: "filter-row__label", text: "Фокус" }), platChips),
-    ),
+  const focusWrap = h("div", { className: "catalog-focus-wrap" }, focusTrigger, focusMenu);
+  const filtersLeft = h("div", { className: "catalog-filters__left" }, kindRow, activeSearchChip);
+  const filtersRight = h(
+    "div",
+    { className: "catalog-filters__right" },
+    buildCatalogFiltersStatus(state, filtered.length, actions),
+    focusWrap,
+  );
+  const filters = h(
+    "div",
+    { className: "catalog-filters" },
+    h("div", { className: "catalog-filters__bar" }, filtersLeft, filtersRight),
   );
 
   const resultsHost = h("div", { attrs: { id: "catalog-results" } }, buildCatalogResults(filtered, actions));
-  wrap.append(toolbar, resultsHost);
+  wrap.append(filters, resultsHost);
   return wrap;
+}
+
+function buildCatalogFiltersStatus(
+  state: UiState,
+  filteredCount: number,
+  actions: AppActions,
+): HTMLElement | null {
+  const hasActiveFilter =
+    state.kindFilter !== "all" || state.platformFilter !== "all" || Boolean(state.searchQuery.trim());
+  if (!hasActiveFilter) return null;
+  return h(
+    "div",
+    { className: "catalog-filters__status" },
+    h("span", {
+      className: "catalog-filters__summary",
+      text: `${filteredCount} из ${state.index.entries.length}`,
+    }),
+    h(
+      "button",
+      {
+        className: "catalog-filters__reset",
+        attrs: { type: "button" },
+        onClick: actions.onResetFilters,
+      },
+      createIcon("close", 12),
+      h("span", { text: "Сбросить" }),
+    ),
+    h("span", { className: "catalog-filters__sep", attrs: { "aria-hidden": "true" } }),
+  );
 }
 
 function buildCatalogResults(filtered: KnowledgeEntry[], actions: AppActions): HTMLElement {
@@ -729,21 +789,23 @@ export function renderCatalogResults(
   actions: AppActions,
 ): void {
   const resultsHost = root.querySelector<HTMLElement>("#catalog-results");
-  const countEl = root.querySelector<HTMLElement>("#catalog-count");
-  if (!resultsHost || !countEl) {
+  if (!resultsHost) {
     renderMainView(root, state, actions);
     return;
   }
-  const searchInput = root.querySelector<HTMLInputElement>("#catalog-search");
-  if (searchInput && searchInput.value !== state.searchQuery) {
-    searchInput.value = state.searchQuery;
-  }
-  const clearBtn = root.querySelector<HTMLButtonElement>("#catalog-clear");
-  if (clearBtn) {
-    clearBtn.hidden = state.searchQuery.length === 0;
-  }
   const filtered = filterCatalogEntries(state);
-  countEl.textContent = `Показано ${plural(filtered.length, "запись", "записи", "записей")}`;
+  const filtersRight = root.querySelector<HTMLElement>(".catalog-filters__right");
+  if (filtersRight) {
+    const existingStatus = filtersRight.querySelector<HTMLElement>(".catalog-filters__status");
+    const nextStatus = buildCatalogFiltersStatus(state, filtered.length, actions);
+    if (existingStatus && nextStatus) {
+      existingStatus.replaceWith(nextStatus);
+    } else if (existingStatus) {
+      existingStatus.remove();
+    } else if (nextStatus) {
+      filtersRight.prepend(nextStatus);
+    }
+  }
   resultsHost.replaceChildren(buildCatalogResults(filtered, actions));
 }
 
@@ -762,7 +824,7 @@ function renderAntiPatternsView(state: UiState, actions: AppActions): HTMLElemen
         heading,
         h("p", {
           className: "section-lead",
-          text: "Живые пары «Как не надо / Как надо» против шаблонных ошибок интерфейса, анимаций и русского текста.",
+          text: "Живые пары «Ошибка / Решение» против шаблонных проблем интерфейса, анимаций и русского текста",
         }),
       ),
     ),
@@ -781,62 +843,68 @@ function renderAntiPatternsView(state: UiState, actions: AppActions): HTMLElemen
     return wrap;
   }
 
-  const grid = h("div", { className: "anti-grid" });
-  for (const entry of items) {
+  const withDemo = items.filter((e) => Boolean(e.demoId));
+  const withoutDemo = items.filter((e) => !e.demoId);
+
+  const buildAntiCard = (entry: KnowledgeEntry): HTMLElement => {
     const card = h("article", { className: "anti-card" });
 
-    const headLeft = h(
-      "div",
-      null,
+    card.appendChild(
       h(
         "div",
-        { className: "tags-row" },
+        { className: "anti-card__head" },
         makeSeverityBadge(entry.severity),
-        entry.ruleId ? h("span", { className: "tag-pill tag-pill--mono", text: entry.ruleId }) : null,
+        h("h2", { className: "anti-card__title", text: entry.title }),
       ),
-      h("h2", { className: "anti-card__title", text: entry.title }),
     );
 
-    const openBtn = h("button", {
-      className: "btn btn--soft btn--sm",
-      text: "Открыть карточку",
-      attrs: { type: "button" },
-      onClick: () => actions.onOpenEntry(entry.id),
-    });
-
-    card.appendChild(h("div", { className: "anti-card__head" }, headLeft, openBtn));
-    card.appendChild(h("p", { className: "anti-card__summary", text: entry.summary }));
-
-    if (entry.demoId) {
-      const demo = renderAntiPatternDemo(entry.demoId, actions.notify);
-      if (demo) card.appendChild(demo);
+    const demo = entry.demoId
+      ? renderAntiPatternDemo(entry.demoId, actions.notify, { avoid: entry.avoid, instead: entry.instead })
+      : null;
+    if (demo) {
+      card.appendChild(demo);
+    } else if (entry.avoid || entry.instead) {
+      card.appendChild(renderTextComparePair(entry.avoid, entry.instead));
     }
 
-    if (entry.avoid || entry.instead) {
-      card.appendChild(
+    card.appendChild(
+      h(
+        "div",
+        { className: "anti-card__foot" },
+        entry.ruleId ? h("span", { className: "tag-pill tag-pill--mono", text: entry.ruleId }) : h("span"),
         h(
-          "div",
-          { className: "demo-anti-notes" },
-          h(
-            "div",
-            { className: "demo-note-box" },
-            h("strong", { text: "Как не надо" }),
-            entry.avoid || "Указано в теле карточки",
-          ),
-          h(
-            "div",
-            { className: "demo-note-box" },
-            h("strong", { text: "Как надо" }),
-            entry.instead || "Указано в теле карточки",
-          ),
+          "button",
+          {
+            className: "anti-card__link",
+            attrs: { type: "button" },
+            onClick: () => actions.onOpenEntry(entry.id),
+          },
+          "Открыть карточку",
+          h("span", { text: "→", attrs: { "aria-hidden": "true" } }),
         ),
-      );
-    }
+      ),
+    );
 
-    grid.appendChild(card);
+    return card;
+  };
+
+  if (withDemo.length > 0) {
+    const grid = h("div", { className: "anti-grid" });
+    for (const entry of withDemo) {
+      grid.appendChild(buildAntiCard(entry));
+    }
+    wrap.appendChild(grid);
   }
 
-  wrap.appendChild(grid);
+  if (withoutDemo.length > 0) {
+    wrap.appendChild(h("h2", { className: "anti-subhead", text: "Правила без демо" }));
+    const compactGrid = h("div", { className: "anti-grid anti-grid--compact" });
+    for (const entry of withoutDemo) {
+      compactGrid.appendChild(buildAntiCard(entry));
+    }
+    wrap.appendChild(compactGrid);
+  }
+
   return wrap;
 }
 
@@ -990,7 +1058,12 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
             "div",
             { className: "radius-item" },
             h("span", { className: "radius-item__box", style: { borderRadius: rVal } }),
-            h("span", { text: `${rKey}: ${rVal}` }),
+            h(
+              "div",
+              { className: "radius-item__meta" },
+              h("span", { className: "radius-item__name", text: rKey }),
+              h("span", { className: "radius-item__val", text: rVal }),
+            ),
           ),
         );
       }
@@ -1115,340 +1188,6 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
 
   wrap.appendChild(list);
   return wrap;
-}
-
-interface ParsedChecklistBlock {
-  section: string;
-  items: Array<{ index: number; text: string }>;
-}
-
-function parseChecklistBlocks(body: string): ParsedChecklistBlock[] {
-  const blocks: ParsedChecklistBlock[] = [];
-  let current: ParsedChecklistBlock = { section: "Пункты", items: [] };
-  let itemIdx = 0;
-
-  for (const line of body.replace(/\r\n/g, "\n").split("\n")) {
-    const hMatch = line.match(/^#{1,4}\s+(.+)$/);
-    if (hMatch) {
-      if (current.items.length > 0) blocks.push(current);
-      current = { section: hMatch[1].trim(), items: [] };
-      continue;
-    }
-    const cMatch = line.match(/^\s*[-*]\s+\[[ xX]\]\s+(.+)$/);
-    if (cMatch) {
-      current.items.push({ index: itemIdx, text: cMatch[1].trim() });
-      itemIdx += 1;
-    }
-  }
-  if (current.items.length > 0) blocks.push(current);
-  return blocks;
-}
-
-function renderChecklistsView(state: UiState, actions: AppActions): HTMLElement {
-  const wrap = h("div", { className: "main-inner" });
-  const heading = h("h1", { className: "section-title" });
-  heading.append(document.createTextNode("Чеклисты и "), h("b", { text: "проверка" }));
-
-  wrap.appendChild(
-    h(
-      "div",
-      { className: "section-head" },
-      h(
-        "div",
-        null,
-        heading,
-        h("p", {
-          className: "section-lead",
-          text: "Отмечай шаги перед запуском и проверяй фрагменты CSS, UI-кода, русских строк или сообщений коммита.",
-        }),
-      ),
-    ),
-  );
-
-  const checklists = state.index.entries.filter((e) => e.kind === "checklist");
-  const activeChecklist = checklists.find((c) => c.id === state.activeChecklistId) ?? checklists[0];
-
-  const checklistPanel = h("section", { className: "panel-card" });
-  if (activeChecklist) {
-    const seg = h("div", { className: "chip-group" });
-    for (const cl of checklists) {
-      const raw = cl.title.replace(/^Чеклист\s+/i, "").trim();
-      const label = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : cl.title;
-      seg.appendChild(
-        h("button", {
-          className: `chip${cl.id === activeChecklist.id ? " is-active" : ""}`,
-          text: label,
-          attrs: { type: "button" },
-          onClick: () => actions.onSelectChecklist(cl.id),
-        }),
-      );
-    }
-
-    const blocks = parseChecklistBlocks(activeChecklist.body);
-    const total = blocks.reduce((sum, b) => sum + b.items.length, 0);
-    const checkedMap = state.checklistChecks[activeChecklist.id] ?? {};
-    let done = 0;
-    for (const b of blocks) {
-      for (const it of b.items) {
-        if (checkedMap[it.index]) done += 1;
-      }
-    }
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-
-    checklistPanel.appendChild(seg);
-    checklistPanel.appendChild(
-      h(
-        "div",
-        { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" } },
-        h("span", {
-          className: "catalog-meta",
-          text: `Отмечено ${done} из ${total} (${pct}%)`,
-        }),
-        h("button", {
-          className: "btn btn--soft btn--sm",
-          text: "Сбросить",
-          attrs: { type: "button" },
-          onClick: () => actions.onResetChecklist(activeChecklist.id),
-        }),
-      ),
-    );
-    checklistPanel.appendChild(
-      h("div", { className: "progress-track" }, h("div", { className: "progress-fill", style: { width: `${pct}%` } })),
-    );
-
-    const listEl = h("div", { className: "checklist-items" });
-    for (const block of blocks) {
-      listEl.appendChild(h("div", { className: "checklist-section-title", text: block.section }));
-      for (const item of block.items) {
-        const isChecked = Boolean(checkedMap[item.index]);
-        const textEl = h("span", { className: "check-item__text" });
-        appendInlineMarkdown(textEl, item.text);
-        const btn = h(
-          "button",
-          {
-            className: `check-item${isChecked ? " is-checked" : ""}`,
-            attrs: { type: "button", role: "checkbox", "aria-checked": String(isChecked) },
-            onClick: () => actions.onToggleChecklistItem(activeChecklist.id, item.index),
-          },
-          h("span", { className: "check-box", attrs: { "aria-hidden": "true" } }, isChecked ? createIcon("check", 12) : null),
-          textEl,
-        );
-        listEl.appendChild(btn);
-      }
-    }
-    checklistPanel.appendChild(listEl);
-  } else {
-    checklistPanel.appendChild(h("div", { className: "empty-state__title", text: "Чеклисты не найдены" }));
-  }
-
-  const playgroundPanel = h("section", { className: "panel-card" });
-  const pgTitle = h("h2", { className: "modal__title" });
-  pgTitle.append(document.createTextNode("Живой "), h("b", { text: "чекер" }));
-
-  const modeSeg = h(
-    "div",
-    { className: "seg" },
-    h("button", {
-      className: `seg__btn${state.playgroundMode === "code" ? " is-active" : ""}`,
-      text: "Код / UI / Текст",
-      attrs: { type: "button" },
-      onClick: () => actions.onPlaygroundModeChange("code"),
-    }),
-    h("button", {
-      className: `seg__btn${state.playgroundMode === "commit" ? " is-active" : ""}`,
-      text: "Сообщение коммита",
-      attrs: { type: "button" },
-      onClick: () => actions.onPlaygroundModeChange("commit"),
-    }),
-  );
-
-  const presetBadCss = [
-    ".card {",
-    "  border-radius: 16px;",
-    "  border-left: 4px solid #ff5e6c;",
-    "  padding: 10px;",
-    "  scrollbar-width: thin;",
-    "  animation: fade 200ms both;",
-    "}",
-  ].join("\n");
-
-  const presetBadRu = [
-    ["Операция", "выполнена", "успешно" + "!"].join(" "),
-    ["Пожа" + "луйста,", "нажми" + "те", "зде" + "сь,", "чтобы"].join(" ") +
-      " " +
-      ["осу" + "ществить", "загрузку."].join(" "),
-    ["Произо" + "шла", "ошибка" + "!"].join(" "),
-  ].join("\n");
-
-  const presetBadCommit = [
-    "feat(ui): добавлена страница настроек",
-    "",
-    ["Co-Authored-By:", "Cla" + "ude", "<noreply@ant" + "hropic.com>"].join(" "),
-  ].join("\n");
-
-  const presetsRow = h(
-    "div",
-    { className: "chip-group" },
-    h("button", {
-      className: "chip",
-      text: "Пример CSS с багами",
-      attrs: { type: "button" },
-      onClick: () => {
-        actions.onPlaygroundTextChange(presetBadCss);
-        actions.onPlaygroundExtChange(".css");
-        actions.onPlaygroundModeChange("code");
-      },
-    }),
-    h("button", {
-      className: "chip",
-      text: "Пример русского AI-слопа",
-      attrs: { type: "button" },
-      onClick: () => {
-        actions.onPlaygroundTextChange(presetBadRu);
-        actions.onPlaygroundExtChange(".txt");
-        actions.onPlaygroundModeChange("code");
-      },
-    }),
-    h("button", {
-      className: "chip",
-      text: "Пример коммита",
-      attrs: { type: "button" },
-      onClick: () => {
-        actions.onPlaygroundTextChange(presetBadCommit);
-        actions.onPlaygroundModeChange("commit");
-      },
-    }),
-  );
-
-  const extChips = h("div", { className: "chip-group" });
-  if (state.playgroundMode === "code") {
-    for (const ext of [".css", ".tsx", ".html", ".txt"]) {
-      extChips.appendChild(
-        h("button", {
-          className: `chip${state.playgroundExt === ext ? " is-active" : ""}`,
-          text: ext,
-          attrs: { type: "button" },
-          onClick: () => actions.onPlaygroundExtChange(ext),
-        }),
-      );
-    }
-  }
-
-  const textarea = h("textarea", {
-    className: "playground-textarea",
-    attrs: {
-      placeholder:
-        state.playgroundMode === "commit"
-          ? "Вставь сообщение коммита…"
-          : "Вставь CSS, HTML, JSX или русский UI-текст…",
-      "aria-label": "Фрагмент для проверки",
-    },
-  });
-  textarea.value = state.playgroundText;
-  textarea.addEventListener("input", () => actions.onPlaygroundTextChange(textarea.value));
-
-  const runBtn = h(
-    "button",
-    {
-      className: `btn btn--primary btn--fixed${state.playgroundRunning ? " is-busy" : ""}`,
-      attrs: { type: "button" },
-      onClick: actions.onRunCheck,
-    },
-    h("span", { className: "btn__state btn__state--idle", text: "Проверить" }),
-    h(
-      "span",
-      { className: "btn__state btn__state--busy" },
-      h("span", { className: "spinner", attrs: { "aria-hidden": "true" } }),
-      "Проверяем",
-    ),
-  );
-  if (state.playgroundRunning) runBtn.disabled = true;
-
-  playgroundPanel.appendChild(
-    h(
-      "div",
-      { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" } },
-      pgTitle,
-      modeSeg,
-    ),
-  );
-  playgroundPanel.appendChild(presetsRow);
-  if (extChips.childNodes.length) {
-    playgroundPanel.appendChild(extChips);
-  }
-  playgroundPanel.appendChild(textarea);
-  playgroundPanel.appendChild(
-    h("div", { style: { display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" } }, runBtn),
-  );
-
-  if (state.playgroundNote) {
-    playgroundPanel.appendChild(
-      h("div", { className: "catalog-meta", text: state.playgroundNote }),
-    );
-  }
-
-  if (state.playgroundResult) {
-    const res = state.playgroundResult;
-    if (res.issues.length === 0) {
-      playgroundPanel.appendChild(
-        h(
-          "div",
-          { className: "issue-card" },
-          h(
-            "div",
-            { className: "issue-card__head" },
-            h("span", { className: "severity-badge severity-badge--tip", text: "Замечаний нет" }),
-          ),
-          h("div", { className: "issue-card__hint", text: "Фрагмент чистый по всем правилам проверки" }),
-        ),
-      );
-    } else {
-      playgroundPanel.appendChild(
-        h("div", {
-          className: "catalog-meta",
-          text: `Найдено ${plural(res.issues.length, "замечание", "замечания", "замечаний")} (${plural(res.summary.errors, "ошибка", "ошибки", "ошибок")}, ${plural(res.summary.warnings, "предупреждение", "предупреждения", "предупреждений")})`,
-        }),
-      );
-      const issuesList = h("div", { className: "issues-list" });
-      for (const issue of res.issues) {
-        issuesList.appendChild(renderIssueCard(issue, actions));
-      }
-      playgroundPanel.appendChild(issuesList);
-    }
-  }
-
-  wrap.appendChild(h("div", { className: "check-layout" }, checklistPanel, playgroundPanel));
-  return wrap;
-}
-
-function renderIssueCard(issue: CheckIssue, actions: AppActions): HTMLElement {
-  const sevClass =
-    issue.severity === "error"
-      ? "severity-badge--critical"
-      : issue.severity === "warning"
-        ? "severity-badge--high"
-        : "severity-badge--medium";
-  const sevText =
-    issue.severity === "error" ? "Ошибка" : issue.severity === "warning" ? "Предупреждение" : "Заметка";
-
-  return h(
-    "div",
-    { className: "issue-card" },
-    h(
-      "div",
-      { className: "issue-card__head" },
-      h("span", { className: `severity-badge ${sevClass}`, text: `${sevText} · строка ${issue.line}` }),
-      h("button", {
-        className: "chip chip--surface",
-        text: issue.entryId,
-        attrs: { type: "button" },
-        onClick: () => actions.onOpenEntry(issue.entryId),
-      }),
-    ),
-    h("div", { className: "issue-card__msg", text: issue.message }),
-    issue.snippet ? h("pre", { className: "issue-card__snippet" }, h("code", { text: issue.snippet })) : null,
-    h("div", { className: "issue-card__hint", text: issue.suggestion }),
-  );
 }
 
 function renderProjectsView(state: UiState, actions: AppActions): HTMLElement {
@@ -1577,12 +1316,16 @@ function renderProjectsView(state: UiState, actions: AppActions): HTMLElement {
       text: `Показано ${plural(filtered.length, "проект", "проекта", "проектов")}`,
     }),
     canCreateProject
-      ? h("button", {
-          className: "btn btn--primary btn--sm",
-          text: "+ Проект",
-          attrs: { type: "button", id: "btn-new-project" },
-          onClick: () => actions.onOpenProjectEditor(),
-        })
+      ? h(
+          "button",
+          {
+            className: "btn btn--primary btn--sm",
+            attrs: { type: "button", id: "btn-new-project" },
+            onClick: () => actions.onOpenProjectEditor(),
+          },
+          createIcon("plus"),
+          "Проект",
+        )
       : null,
   );
 
@@ -1610,12 +1353,16 @@ function renderProjectsView(state: UiState, actions: AppActions): HTMLElement {
           text: "Добавь первый проект, чтобы агент знал его правила дизайна и не трогал готовый макет",
         }),
         canCreateProject
-          ? h("button", {
-              className: "btn btn--primary btn--sm",
-              text: "+ Проект",
-              attrs: { type: "button" },
-              onClick: () => actions.onOpenProjectEditor(),
-            })
+          ? h(
+              "button",
+              {
+                className: "btn btn--primary btn--sm",
+                attrs: { type: "button" },
+                onClick: () => actions.onOpenProjectEditor(),
+              },
+              createIcon("plus"),
+              "Проект",
+            )
           : null,
       ),
     );
@@ -1812,16 +1559,14 @@ export function renderMainView(
   actions: AppActions,
 ): void {
   root.replaceChildren();
-  if (state.tab === "catalog") {
-    root.appendChild(renderCatalogView(state, actions));
-  } else if (state.tab === "anti-patterns") {
+  if (state.tab === "anti-patterns") {
     root.appendChild(renderAntiPatternsView(state, actions));
   } else if (state.tab === "styles") {
     root.appendChild(renderStylesView(state, actions));
   } else if (state.tab === "projects") {
     root.appendChild(renderProjectsView(state, actions));
   } else {
-    root.appendChild(renderChecklistsView(state, actions));
+    root.appendChild(renderCatalogView(state, actions));
   }
 }
 
@@ -1919,20 +1664,13 @@ export function renderEntryDrawer(
   const body = h("div", { className: "drawer__body" }, metaRow);
   body.appendChild(h("p", { className: "drawer__summary", text: entry.summary }));
 
-  if (entry.demoId) {
-    const demo = renderAntiPatternDemo(entry.demoId, actions.notify);
-    if (demo) body.appendChild(demo);
-  }
-
-  if (entry.avoid || entry.instead) {
-    body.appendChild(
-      h(
-        "div",
-        { className: "demo-anti-notes" },
-        h("div", { className: "demo-note-box" }, h("strong", { text: "Как не надо" }), entry.avoid || "—"),
-        h("div", { className: "demo-note-box" }, h("strong", { text: "Как надо" }), entry.instead || "—"),
-      ),
-    );
+  const demo = entry.demoId
+    ? renderAntiPatternDemo(entry.demoId, actions.notify, { avoid: entry.avoid, instead: entry.instead })
+    : null;
+  if (demo) {
+    body.appendChild(demo);
+  } else if (entry.avoid || entry.instead) {
+    body.appendChild(renderTextComparePair(entry.avoid, entry.instead));
   }
 
   body.appendChild(renderMarkdown(entry.body, (code) => actions.onCopyText(code, "Фрагмент кода скопирован")));
@@ -1944,6 +1682,202 @@ export function renderEntryDrawer(
   );
 
   drawer.append(head, body);
+}
+
+function setFieldErr(errEl: HTMLElement, message: string, input?: HTMLElement): void {
+  errEl.textContent = message;
+  errEl.hidden = false;
+  input?.classList.add("is-error");
+}
+
+function clearFieldErr(errEl: HTMLElement, input?: HTMLElement): void {
+  errEl.textContent = "";
+  errEl.hidden = true;
+  input?.classList.remove("is-error");
+}
+
+export function renderSearchPaletteModal(
+  modal: HTMLElement,
+  state: UiState,
+  actions: AppActions,
+): void {
+  modal.replaceChildren();
+  modal.classList.add("modal--palette");
+
+  let query = state.searchQuery;
+  let activeIndex = 0;
+  let currentVisible: KnowledgeEntry[] = [];
+
+  const titleHidden = h("h2", {
+    className: "sr-only",
+    attrs: { id: "modal-title" },
+    text: "Поиск по базе знаний",
+  });
+
+  const searchInput = h("input", {
+    className: "search-box__input",
+    attrs: {
+      id: "palette-search-input",
+      type: "text",
+      placeholder: "Найти карточку, правило или тег…",
+      value: query,
+      "aria-label": "Поиск по базе знаний",
+      autocomplete: "off",
+    },
+  });
+
+  const clearBtn = h(
+    "button",
+    {
+      className: "search-box__clear",
+      attrs: {
+        type: "button",
+        "aria-label": "Очистить поиск",
+        ...(query ? {} : { hidden: "" }),
+      },
+    },
+    createIcon("close"),
+  );
+
+  const listEl = h("div", {
+    className: "palette-list",
+    attrs: { role: "listbox", "aria-label": "Найденные карточки" },
+  });
+
+  const applyBtn = h("button", {
+    className: "btn btn--soft btn--sm",
+    text: "Показать все в каталоге",
+    attrs: { type: "button" },
+    onClick: () => actions.onApplyPaletteSearch(query.trim()),
+  });
+
+  const syncActiveRow = () => {
+    const items = Array.from(listEl.querySelectorAll<HTMLElement>(".palette-item"));
+    items.forEach((el, idx) => {
+      const on = idx === activeIndex;
+      el.classList.toggle("is-active", on);
+      el.setAttribute("aria-selected", String(on));
+      if (on) el.scrollIntoView({ block: "nearest" });
+    });
+  };
+
+  const renderList = () => {
+    const matches = rankPaletteMatches(state.index.entries, query);
+    currentVisible = matches.slice(0, 8);
+    listEl.replaceChildren();
+
+    if (currentVisible.length === 0) {
+      activeIndex = -1;
+      const trimmedQuery = query.trim();
+      listEl.appendChild(
+        h(
+          "div",
+          { className: "palette-empty" },
+          h("div", {
+            className: "palette-empty__title",
+            text: trimmedQuery ? `По запросу «${trimmedQuery}» ничего не нашлось` : "Ничего не нашлось",
+          }),
+          h("div", { className: "palette-empty__desc", text: "Попробуй другое слово, тег или ID карточки" }),
+        ),
+      );
+    } else {
+      activeIndex = Math.max(0, Math.min(activeIndex, currentVisible.length - 1));
+      currentVisible.forEach((entry, idx) => {
+        const itemBtn = h(
+          "button",
+          {
+            className: `palette-item${idx === activeIndex ? " is-active" : ""}`,
+            attrs: { type: "button", role: "option", "aria-selected": String(idx === activeIndex) },
+            onClick: () => actions.onOpenEntryFromPalette(entry.id),
+          },
+          h(
+            "div",
+            { className: "palette-item__head" },
+            h("span", { className: `status-dot ${SEVERITY_DOT_CLASS[entry.severity]}`, attrs: { "aria-hidden": "true" } }),
+            h("span", { className: "palette-item__title", text: entry.title }),
+            h("span", { className: "kind-pill", text: KIND_LABELS[entry.kind] }),
+          ),
+          h("div", { className: "palette-item__summary", text: entry.summary }),
+        );
+        listEl.appendChild(itemBtn);
+      });
+    }
+
+    applyBtn.hidden = query.trim().length === 0 || matches.length === 0;
+  };
+
+  clearBtn.addEventListener("click", () => {
+    query = "";
+    searchInput.value = "";
+    clearBtn.hidden = true;
+    activeIndex = 0;
+    renderList();
+    searchInput.focus();
+  });
+
+  searchInput.addEventListener("input", () => {
+    query = searchInput.value;
+    clearBtn.hidden = query.length === 0;
+    activeIndex = 0;
+    renderList();
+  });
+
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      if (currentVisible.length > 0) {
+        e.preventDefault();
+        activeIndex = (activeIndex + 1) % currentVisible.length;
+        syncActiveRow();
+      }
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      if (currentVisible.length > 0) {
+        e.preventDefault();
+        activeIndex = (activeIndex - 1 + currentVisible.length) % currentVisible.length;
+        syncActiveRow();
+      }
+      return;
+    }
+    if (e.key === "Enter") {
+      if (currentVisible.length > 0 && activeIndex >= 0 && currentVisible[activeIndex]) {
+        e.preventDefault();
+        actions.onOpenEntryFromPalette(currentVisible[activeIndex].id);
+      }
+    }
+  });
+
+  renderList();
+
+  const head = h(
+    "div",
+    { className: "palette-head" },
+    titleHidden,
+    h(
+      "div",
+      { className: "search-box" },
+      h("span", { className: "search-box__icon" }, createIcon("search")),
+      searchInput,
+      clearBtn,
+      h("kbd", { className: "kbd", text: "Esc" }),
+    ),
+  );
+
+  const foot = h(
+    "div",
+    { className: "palette-foot" },
+    h(
+      "div",
+      { className: "palette-foot__hints" },
+      h("kbd", { className: "kbd", text: "↑↓" }),
+      h("span", { text: "выбрать" }),
+      h("kbd", { className: "kbd", text: "Enter" }),
+      h("span", { text: "открыть" }),
+    ),
+    applyBtn,
+  );
+
+  modal.append(head, listEl, foot);
 }
 
 function makeModalHeader(titleLead: string, titleBold: string, onClose: () => void): HTMLElement {
@@ -1989,7 +1923,7 @@ export function renderEntryEditorModal(
       ...(isEdit ? { readonly: "" } : {}),
     },
   });
-  const idErr = h("div", { className: "field__error" });
+  const idErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const titleInput = h("input", {
     className: "field__input",
@@ -1999,7 +1933,7 @@ export function renderEntryEditorModal(
       value: existing?.title ?? "",
     },
   });
-  const titleErr = h("div", { className: "field__error" });
+  const titleErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const tagsInput = h("input", {
     className: "field__input",
@@ -2009,7 +1943,7 @@ export function renderEntryEditorModal(
       value: existing?.tags.join(", ") ?? "",
     },
   });
-  const tagsErr = h("div", { className: "field__error" });
+  const tagsErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const summaryInput = h("textarea", {
     className: "field__textarea",
@@ -2017,7 +1951,7 @@ export function renderEntryEditorModal(
     style: { minHeight: "76px" },
   });
   summaryInput.value = existing?.summary ?? "";
-  const summaryErr = h("div", { className: "field__error" });
+  const summaryErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const avoidInput = h("textarea", {
     className: "field__textarea",
@@ -2038,9 +1972,9 @@ export function renderEntryEditorModal(
     style: { minHeight: "152px", fontFamily: "var(--font-mono)", fontSize: "12px" },
   });
   bodyInput.value = existing?.body ?? "";
-  const bodyErr = h("div", { className: "field__error" });
+  const bodyErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
-  const platErr = h("div", { className: "field__error" });
+  const platErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const makeSingleChips = <T extends string>(
     items: Array<{ id: T; label: string }>,
@@ -2079,24 +2013,23 @@ export function renderEntryEditorModal(
         if (selectedPlatforms.has(p)) selectedPlatforms.delete(p);
         else selectedPlatforms.add(p);
         btn.classList.toggle("is-active", selectedPlatforms.has(p));
-        platErr.textContent = "";
+        clearFieldErr(platErr);
       },
     });
     platGroup.appendChild(btn);
   }
 
-  const clearFieldErr = (input: HTMLElement, errEl: HTMLElement) => {
+  const bindClearFieldErr = (input: HTMLElement, errEl: HTMLElement) => {
     input.addEventListener("input", () => {
-      input.classList.remove("is-error");
-      errEl.textContent = "";
+      clearFieldErr(errEl, input);
       bannerErr.hidden = true;
     });
   };
-  clearFieldErr(idInput, idErr);
-  clearFieldErr(titleInput, titleErr);
-  clearFieldErr(tagsInput, tagsErr);
-  clearFieldErr(summaryInput, summaryErr);
-  clearFieldErr(bodyInput, bodyErr);
+  bindClearFieldErr(idInput, idErr);
+  bindClearFieldErr(titleInput, titleErr);
+  bindClearFieldErr(tagsInput, tagsErr);
+  bindClearFieldErr(summaryInput, summaryErr);
+  bindClearFieldErr(bodyInput, bodyErr);
 
   const formBody = h(
     "div",
@@ -2152,8 +2085,8 @@ export function renderEntryEditorModal(
       ),
       h("div", { className: "field field--full" }, h("span", { className: "field__label", text: "Платформы" }), platGroup, platErr),
       h("div", { className: "field field--full" }, h("label", { className: "field__label", text: "Краткое описание" }), summaryInput, summaryErr),
-      h("div", { className: "field" }, h("label", { className: "field__label", text: "Как не надо (необязательно)" }), avoidInput),
-      h("div", { className: "field" }, h("label", { className: "field__label", text: "Как надо (необязательно)" }), insteadInput),
+      h("div", { className: "field" }, h("label", { className: "field__label", text: "Ошибка (необязательно)" }), avoidInput),
+      h("div", { className: "field" }, h("label", { className: "field__label", text: "Решение (необязательно)" }), insteadInput),
       h("div", { className: "field field--full" }, h("label", { className: "field__label", text: "Текст карточки (Markdown)" }), bodyInput, bodyErr),
     ),
   );
@@ -2178,31 +2111,26 @@ export function renderEntryEditorModal(
 
     let firstBad: HTMLElement | null = null;
     if (!/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(idVal)) {
-      idInput.classList.add("is-error");
-      idErr.textContent = "Укажи ID вида group/name — строчные латинские буквы, цифры и дефис";
+      setFieldErr(idErr, "Укажи ID вида group/name — строчные латинские буквы, цифры и дефис", idInput);
       firstBad = firstBad ?? idInput;
     }
     if (!titleVal) {
-      titleInput.classList.add("is-error");
-      titleErr.textContent = "Укажи заголовок карточки";
+      setFieldErr(titleErr, "Укажи заголовок карточки", titleInput);
       firstBad = firstBad ?? titleInput;
     }
     if (tagsList.length === 0) {
-      tagsInput.classList.add("is-error");
-      tagsErr.textContent = "Добавь хотя бы один тег";
+      setFieldErr(tagsErr, "Добавь хотя бы один тег", tagsInput);
       firstBad = firstBad ?? tagsInput;
     }
     if (selectedPlatforms.size === 0) {
-      platErr.textContent = "Выбери хотя бы одну платформу";
+      setFieldErr(platErr, "Выбери хотя бы одну платформу");
     }
     if (!summaryVal) {
-      summaryInput.classList.add("is-error");
-      summaryErr.textContent = "Напиши короткое описание карточки";
+      setFieldErr(summaryErr, "Напиши короткое описание карточки", summaryInput);
       firstBad = firstBad ?? summaryInput;
     }
     if (!bodyVal) {
-      bodyInput.classList.add("is-error");
-      bodyErr.textContent = "Заполни основной текст в Markdown";
+      setFieldErr(bodyErr, "Заполни основной текст в Markdown", bodyInput);
       firstBad = firstBad ?? bodyInput;
     }
 
@@ -2295,14 +2223,14 @@ export function renderStyleCreatorModal(modal: HTMLElement, actions: AppActions)
   const bannerErr = h("div", { className: "form-banner-error", attrs: { hidden: "" } });
 
   const idInput = h("input", { className: "field__input", attrs: { type: "text", placeholder: "nordic-ink" } });
-  const idErr = h("div", { className: "field__error" });
+  const idErr = h("div", { className: "field__error", attrs: { hidden: "" } });
   const nameInput = h("input", { className: "field__input", attrs: { type: "text", placeholder: "Nordic Ink" } });
-  const nameErr = h("div", { className: "field__error" });
+  const nameErr = h("div", { className: "field__error", attrs: { hidden: "" } });
   const taglineInput = h("input", {
     className: "field__input",
     attrs: { type: "text", placeholder: "Короткий девиз стиля в одной фразе" },
   });
-  const taglineErr = h("div", { className: "field__error" });
+  const taglineErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const darkGround = h("input", { className: "field__input", attrs: { type: "text", value: "#121316" } });
   const darkSurface = h("input", { className: "field__input", attrs: { type: "text", value: "#1b1d22" } });
@@ -2334,8 +2262,7 @@ export function renderStyleCreatorModal(modal: HTMLElement, actions: AppActions)
     [taglineInput, taglineErr],
   ] as const) {
     inp.addEventListener("input", () => {
-      inp.classList.remove("is-error");
-      err.textContent = "";
+      clearFieldErr(err, inp);
       bannerErr.hidden = true;
     });
   }
@@ -2379,18 +2306,15 @@ export function renderStyleCreatorModal(modal: HTMLElement, actions: AppActions)
     const tagVal = taglineInput.value.trim();
     let firstBad: HTMLElement | null = null;
     if (!/^[a-z0-9-]+$/.test(idVal)) {
-      idInput.classList.add("is-error");
-      idErr.textContent = "Только строчные латинские буквы, цифры и дефис";
+      setFieldErr(idErr, "Только строчные латинские буквы, цифры и дефис", idInput);
       firstBad = firstBad ?? idInput;
     }
     if (!nameVal) {
-      nameInput.classList.add("is-error");
-      nameErr.textContent = "Укажи название стиля";
+      setFieldErr(nameErr, "Укажи название стиля", nameInput);
       firstBad = firstBad ?? nameInput;
     }
     if (!tagVal) {
-      taglineInput.classList.add("is-error");
-      taglineErr.textContent = "Напиши короткое описание стиля";
+      setFieldErr(taglineErr, "Напиши короткое описание стиля", taglineInput);
       firstBad = firstBad ?? taglineInput;
     }
     if (firstBad) {
@@ -2484,10 +2408,9 @@ export function renderGitModal(
       value: "chore(knowledge): обновлена база знаний",
     },
   });
-  const msgErr = h("div", { className: "field__error" });
+  const msgErr = h("div", { className: "field__error", attrs: { hidden: "" } });
   msgInput.addEventListener("input", () => {
-    msgInput.classList.remove("is-error");
-    msgErr.textContent = "";
+    clearFieldErr(msgErr, msgInput);
     bannerErr.hidden = true;
   });
 
@@ -2521,8 +2444,7 @@ export function renderGitModal(
     bannerErr.hidden = true;
     const msg = msgInput.value.trim();
     if (!msg) {
-      msgInput.classList.add("is-error");
-      msgErr.textContent = "Напиши сообщение коммита";
+      setFieldErr(msgErr, "Напиши сообщение коммита", msgInput);
       msgInput.focus();
       return;
     }
@@ -2650,7 +2572,7 @@ export function renderProjectEditorModal(
       ...(isEdit ? { readonly: "" } : {}),
     },
   });
-  const idErr = h("div", { className: "field__error" });
+  const idErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   const nameInput = h("input", {
     className: "field__input",
@@ -2660,7 +2582,7 @@ export function renderProjectEditorModal(
       value: existing?.name ?? "",
     },
   });
-  const nameErr = h("div", { className: "field__error" });
+  const nameErr = h("div", { className: "field__error", attrs: { hidden: "" } });
 
   if (!isEdit) {
     idInput.addEventListener("input", () => {
@@ -2669,8 +2591,7 @@ export function renderProjectEditorModal(
     nameInput.addEventListener("input", () => {
       if (!idManuallyEdited) {
         idInput.value = slugifyProjectId(nameInput.value);
-        idInput.classList.remove("is-error");
-        idErr.textContent = "";
+        clearFieldErr(idErr, idInput);
       }
     });
   }
@@ -2718,7 +2639,7 @@ export function renderProjectEditorModal(
     styleOptions.push({ id: selectedStyleId, label: selectedStyleId });
   }
 
-  const styleErr = h("div", { className: "field__error" });
+  const styleErr = h("div", { className: "field__error", attrs: { hidden: "" } });
   const styleTriggerVal = h("span", { className: "picker-trigger__val" });
   const styleTrigger = h(
     "button",
@@ -2781,7 +2702,7 @@ export function renderProjectEditorModal(
         },
         onClick: () => {
           selectedStyleId = opt.id;
-          styleErr.textContent = "";
+          clearFieldErr(styleErr);
           bannerErr.hidden = true;
           syncStyleTrigger();
           for (const child of Array.from(styleMenu.children) as HTMLElement[]) {
@@ -2813,7 +2734,7 @@ export function renderProjectEditorModal(
 
   const stylePickerWrap = h("div", { className: "picker-wrap" }, styleTrigger, styleMenu);
 
-  const platErr = h("div", { className: "field__error" });
+  const platErr = h("div", { className: "field__error", attrs: { hidden: "" } });
   const platGroup = h("div", { className: "chip-group" });
   const platOptions: EntryPlatform[] = ["all", "windows-tauri", "android-compose", "web", "browser-ext", "desktop"];
   for (const p of platOptions) {
@@ -2825,7 +2746,7 @@ export function renderProjectEditorModal(
         if (selectedPlatforms.has(p)) selectedPlatforms.delete(p);
         else selectedPlatforms.add(p);
         btn.classList.toggle("is-active", selectedPlatforms.has(p));
-        platErr.textContent = "";
+        clearFieldErr(platErr);
       },
     });
     platGroup.appendChild(btn);
@@ -2861,7 +2782,8 @@ export function renderProjectEditorModal(
     h("label", { className: "field__label", text: "Локальный путь (pathPrefix)" }),
     pathPrefixInput,
   );
-  const matchErr = h("div", { className: "field__error" });
+  const matchErr = h("div", { className: "field__error", attrs: { hidden: "" } });
+  const matchErrField = h("div", { className: "field field--full", attrs: { hidden: "" } }, matchErr);
 
   const ignoreRulesInput = h("input", {
     className: "field__input",
@@ -2904,7 +2826,9 @@ export function renderProjectEditorModal(
       pathPrefixInput.value = "";
       pathPrefixInput.classList.remove("is-error");
     }
-    matchErr.textContent = "";
+    clearFieldErr(matchErr, pathPrefixInput);
+    repoInput.classList.remove("is-error");
+    matchErrField.hidden = true;
     bannerErr.hidden = true;
   };
 
@@ -2925,18 +2849,26 @@ export function renderProjectEditorModal(
     scopeOrgBtn,
   );
 
-  const clearErr = (inp: HTMLElement, errEl: HTMLElement) => {
+  const bindClearErr = (inp: HTMLElement, errEl: HTMLElement, onCleared?: () => void) => {
     inp.addEventListener("input", () => {
-      inp.classList.remove("is-error");
-      errEl.textContent = "";
+      clearFieldErr(errEl, inp);
+      onCleared?.();
       bannerErr.hidden = true;
     });
   };
-  clearErr(idInput, idErr);
-  clearErr(nameInput, nameErr);
-  clearErr(repoInput, matchErr);
-  clearErr(dirNameInput, matchErr);
-  clearErr(pathPrefixInput, matchErr);
+  bindClearErr(idInput, idErr);
+  bindClearErr(nameInput, nameErr);
+  bindClearErr(repoInput, matchErr, () => {
+    matchErrField.hidden = true;
+  });
+  bindClearErr(dirNameInput, matchErr, () => {
+    repoInput.classList.remove("is-error");
+    matchErrField.hidden = true;
+  });
+  bindClearErr(pathPrefixInput, matchErr, () => {
+    repoInput.classList.remove("is-error");
+    matchErrField.hidden = true;
+  });
 
   const formBody = h(
     "div",
@@ -2972,7 +2904,7 @@ export function renderProjectEditorModal(
           },
           () => {
             modeHint.textContent = PROJECT_MODE_HINTS[selectedMode];
-            styleErr.textContent = "";
+            clearFieldErr(styleErr);
           },
         ),
         modeHint,
@@ -2999,7 +2931,7 @@ export function renderProjectEditorModal(
       h("div", { className: "field" }, h("label", { className: "field__label", text: "Репозиторий (org/repo)" }), repoInput),
       h("div", { className: "field" }, h("label", { className: "field__label", text: "Имя папки" }), dirNameInput),
       pathPrefixField,
-      h("div", { className: "field field--full" }, matchErr),
+      matchErrField,
       h(
         "div",
         { className: "field field--full" },
@@ -3038,25 +2970,23 @@ export function renderProjectEditorModal(
 
     let firstBad: HTMLElement | null = null;
     if (!/^[a-z0-9-]+$/.test(idVal)) {
-      idInput.classList.add("is-error");
-      idErr.textContent = "Только строчные латинские буквы, цифры и дефис";
+      setFieldErr(idErr, "Только строчные латинские буквы, цифры и дефис", idInput);
       firstBad = firstBad ?? idInput;
     }
     if (!nameVal) {
-      nameInput.classList.add("is-error");
-      nameErr.textContent = "Укажи название проекта";
+      setFieldErr(nameErr, "Укажи название проекта", nameInput);
       firstBad = firstBad ?? nameInput;
     }
     if (selectedMode === "adopt-style" && !selectedStyleId) {
-      styleErr.textContent = "Выбери стиль из базы для режима «По стилю»";
+      setFieldErr(styleErr, "Выбери стиль из базы для режима «По стилю»");
       firstBad = firstBad ?? styleTrigger;
     }
     if (selectedPlatforms.size === 0) {
-      platErr.textContent = "Выбери хотя бы одну платформу";
+      setFieldErr(platErr, "Выбери хотя бы одну платформу");
     }
     if (!repoVal && !dirNameVal && !pathPrefixVal) {
-      matchErr.textContent = "Укажи репозиторий, имя папки или путь для сопоставления";
-      repoInput.classList.add("is-error");
+      setFieldErr(matchErr, "Укажи репозиторий, имя папки или путь для сопоставления", repoInput);
+      matchErrField.hidden = false;
       firstBad = firstBad ?? repoInput;
     }
 

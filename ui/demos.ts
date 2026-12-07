@@ -28,19 +28,19 @@ export type IconName =
 
 const ICON_PATHS: Record<IconName, string[]> = {
   search: ["M7.5 13a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11Z", "m11.5 11.5 3 3"],
-  close: ["m4 4 8 8", "m12 4-8 8"],
+  close: ["m3.5 3.5 9 9", "m12.5 3.5-9 9"],
   sun: [
-    "M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
-    "M8 1.5V3",
-    "M8 13v1.5",
-    "M1.5 8H3",
-    "M13 8h1.5",
+    "M8 4.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z",
+    "M8 1.5v1.3",
+    "M8 13.2v1.3",
+    "M1.5 8h1.3",
+    "M13.2 8h1.3",
     "m3.4 3.4 1.1 1.1",
     "m11.5 11.5 1.1 1.1",
     "m3.4 12.6 1.1-1.1",
     "m11.5 4.5 1.1-1.1",
   ],
-  moon: ["M12.5 10.6A5.5 5.5 0 0 1 5.4 3.5a5.5 5.5 0 1 0 7.1 7.1Z"],
+  moon: ["M13.6 10.2A6.2 6.2 0 0 1 5.8 2.4a6 6 0 1 0 7.8 7.8Z"],
   check: ["m3 8.5 3.2 3.2L13 4.8"],
   copy: ["M5.5 5.5h7v8h-7Z", "M3.5 10.5v-7h7"],
   edit: ["m10.8 2.8 2.4 2.4-7 7-2.7.5.5-2.7 6.8-7.2Z"],
@@ -53,20 +53,23 @@ const ICON_PATHS: Record<IconName, string[]> = {
     "M5 6.5v3",
     "M11 7.5c0 2-2 2.5-6 3",
   ],
-  plus: ["M8 3v10", "M3 8h10"],
+  plus: ["M8 2.5v11", "M2.5 8h11"],
   spark: ["M8 2 9.4 6.6 14 8l-4.6 1.4L8 14l-1.4-4.6L2 8l4.6-1.4Z"],
   play: ["M5 3.5 12.5 8 5 12.5Z"],
   sliders: ["M3 5h10", "M3 11h10", "M6 3.5v3", "M10 9.5v3"],
 };
 
-export function createIcon(name: IconName, size = 16): SVGSVGElement {
+export function createIcon(name: IconName, size?: number, extraClass = ""): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 16 16");
-  svg.setAttribute("width", String(size));
-  svg.setAttribute("height", String(size));
+  svg.setAttribute("class", extraClass ? `ui-icon ${extraClass}` : "ui-icon");
+  if (size !== undefined) {
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+  }
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.6");
+  svg.setAttribute("stroke-width", "1.8");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
@@ -113,7 +116,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function makePairShell(badNodes: Node[], goodNodes: Node[]): HTMLElement {
+function makePairShell(
+  badNodes: Node[],
+  goodNodes: Node[],
+  notes?: { avoid?: string; instead?: string },
+): HTMLElement {
   const badPane = h(
     "div",
     { className: "demo-pane" },
@@ -121,9 +128,10 @@ function makePairShell(badNodes: Node[], goodNodes: Node[]): HTMLElement {
       "div",
       { className: "demo-pane__label demo-pane__label--bad" },
       h("span", { className: "status-dot status-dot--danger", attrs: { "aria-hidden": "true" } }),
-      "Как не надо",
+      "Ошибка",
     ),
     h("div", { className: "demo-pane__stage" }, ...badNodes),
+    notes?.avoid ? h("p", { className: "demo-pane__rule", text: notes.avoid }) : null,
   );
 
   const goodPane = h(
@@ -133,15 +141,48 @@ function makePairShell(badNodes: Node[], goodNodes: Node[]): HTMLElement {
       "div",
       { className: "demo-pane__label demo-pane__label--good" },
       h("span", { className: "status-dot status-dot--ok", attrs: { "aria-hidden": "true" } }),
-      "Как надо",
+      "Решение",
     ),
     h("div", { className: "demo-pane__stage" }, ...goodNodes),
+    notes?.instead ? h("p", { className: "demo-pane__rule", text: notes.instead }) : null,
   );
 
   return h("div", { className: "demo-pair" }, badPane, goodPane);
 }
 
-export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLElement | null {
+export function renderTextComparePair(avoid?: string, instead?: string): HTMLElement {
+  const badPane = h(
+    "div",
+    { className: "demo-pane demo-pane--text-only" },
+    h(
+      "div",
+      { className: "demo-pane__label demo-pane__label--bad" },
+      h("span", { className: "status-dot status-dot--danger", attrs: { "aria-hidden": "true" } }),
+      "Ошибка",
+    ),
+    h("p", { className: "demo-pane__rule", text: avoid || "—" }),
+  );
+
+  const goodPane = h(
+    "div",
+    { className: "demo-pane demo-pane--text-only" },
+    h(
+      "div",
+      { className: "demo-pane__label demo-pane__label--good" },
+      h("span", { className: "status-dot status-dot--ok", attrs: { "aria-hidden": "true" } }),
+      "Решение",
+    ),
+    h("p", { className: "demo-pane__rule", text: instead || "—" }),
+  );
+
+  return h("div", { className: "demo-pair demo-pair--text-only" }, badPane, goodPane);
+}
+
+export function renderAntiPatternDemo(
+  demoId: string,
+  notify: NotifyFn,
+  notes?: { avoid?: string; instead?: string },
+): HTMLElement | null {
   switch (demoId) {
     case "side-border": {
       const badCard = h(
@@ -154,7 +195,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         },
         h(
           "div",
-          null,
+          { className: "demo-sample-card__content" },
           h("div", { className: "demo-sample-card__title", text: "Индекс обновлён" }),
           h("div", { className: "demo-sample-card__sub", text: "Цветная полоса выгибается в «скобки» на углах." }),
         ),
@@ -165,18 +206,18 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         { className: "demo-sample-card" },
         h("span", {
           className: "status-dot status-dot--accent",
-          style: { marginTop: "6px" },
+          style: { marginTop: "4px" },
           attrs: { "aria-hidden": "true" },
         }),
         h(
           "div",
-          null,
+          { className: "demo-sample-card__content" },
           h("div", { className: "demo-sample-card__title", text: "Индекс обновлён" }),
           h("div", { className: "demo-sample-card__sub", text: "Тональная заливка и внутренняя точка внутри отступа." }),
         ),
       );
 
-      return makePairShell([badCard], [goodCard]);
+      return makePairShell([badCard], [goodCard], notes);
     }
 
     case "dark-gold": {
@@ -215,7 +256,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         }),
       );
 
-      return makePairShell([badCard], [goodCard]);
+      return makePairShell([badCard], [goodCard], notes);
     }
 
     case "kicker-gradient": {
@@ -241,20 +282,20 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       const badWrap = h("div", { style: { display: "flex", flexDirection: "column", gap: "4px" } }, kicker, gradHeading);
 
       const goodHeading = h("div", {
+        text: "Свет и иерархия",
         style: {
           fontSize: "22px",
           lineHeight: "1.1",
-          fontWeight: "300",
+          fontWeight: "700",
           letterSpacing: "-0.02em",
         },
       });
-      goodHeading.append(document.createTextNode("Свет и "), h("b", { text: "иерархия", style: { fontWeight: "700" } }));
       const goodSub = h("div", {
         className: "demo-sample-card__sub",
-        text: "Два веса шрифта без кикера и перелива.",
+        text: "Цельный контрастный цвет без кикера и перелива",
       });
 
-      return makePairShell([badWrap], [h("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } }, goodHeading, goodSub)]);
+      return makePairShell([badWrap], [h("div", { style: { display: "flex", flexDirection: "column", gap: "8px" } }, goodHeading, goodSub)], notes);
     }
 
     case "lazy-cards": {
@@ -296,7 +337,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         ),
       );
 
-      return makePairShell([badGrid], [goodList]);
+      return makePairShell([badGrid], [goodList], notes);
     }
 
     case "hero-metric": {
@@ -341,7 +382,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         ),
       );
 
-      return makePairShell([badMetric], [goodWork]);
+      return makePairShell([badMetric], [goodWork], notes);
     }
 
     case "button-jump": {
@@ -401,7 +442,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       );
       const goodHint = h("div", { className: "demo-sample-card__sub", text: "Обе фазы в одной ячейке grid — ширина монолитна." });
 
-      return makePairShell([badRow, badHint], [goodRow, goodHint]);
+      return makePairShell([badRow, badHint], [goodRow, goodHint], notes);
     }
 
     case "empty-shimmer": {
@@ -415,12 +456,12 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
 
       const goodBox = h(
         "div",
-        { className: "demo-sample-card", style: { flexDirection: "column", gap: "4px" } },
+        { className: "demo-sample-card", style: { flexDirection: "column", gap: "8px" } },
         h("div", { className: "demo-sample-card__title", text: "Карточек по фильтру нет" }),
         h("div", { className: "demo-sample-card__sub", text: "Сбрось фильтр или создай первую запись вручную." }),
       );
 
-      return makePairShell([badBox], [goodBox]);
+      return makePairShell([badBox], [goodBox], notes);
     }
 
     case "glass-icons": {
@@ -439,6 +480,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
                 background: "linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04))",
                 border: "1px solid rgba(255,255,255,0.25)",
                 color: "var(--dim)",
+                fontSize: "12px",
               },
             },
             createIcon(name, 14),
@@ -460,6 +502,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
                 placeItems: "center",
                 background: "var(--surface)",
                 color: "var(--fg)",
+                fontSize: "14px",
               },
             },
             createIcon(name, 16),
@@ -470,6 +513,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       return makePairShell(
         [badIcons, h("div", { className: "demo-sample-card__sub", text: "Блики превращают мелкий значок в кашу." })],
         [goodIcons, h("div", { className: "demo-sample-card__sub", text: "Чёткий контур и ровная тональная подложка." })],
+        notes,
       );
     }
 
@@ -504,7 +548,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         },
       });
 
-      return makePairShell([badBtn, badHint], [h("div", { className: "demo-btn-row" }, goodBtn, keyProbe), goodState]);
+      return makePairShell([badBtn, badHint], [h("div", { className: "demo-btn-row" }, goodBtn, keyProbe), goodState], notes);
     }
 
     case "native-controls": {
@@ -569,6 +613,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       return makePairShell(
         [badFakeSelect, badSub],
         [h("div", { className: "demo-picker-wrap" }, btn, menu)],
+        notes,
       );
     }
 
@@ -592,6 +637,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       return makePairShell(
         [badCard, h("div", { className: "demo-sample-card__sub", text: "hover/scale тормозят на длинных списках." })],
         [goodCard, h("div", { className: "demo-sample-card__sub", text: "Мгновенный отклик и свободная память GPU." })],
+        notes,
       );
     }
 
@@ -634,7 +680,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         },
       });
 
-      return makePairShell([badInput, badBtn, badFooterErr], [goodInput, goodErr, goodBtn]);
+      return makePairShell([badInput, badBtn, badFooterErr], [goodInput, goodErr, goodBtn], notes);
     }
 
     case "layout-shift": {
@@ -642,24 +688,32 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       const goodBox = h("div", { className: "demo-scroll-box demo-scroll-box--stable" });
       let expanded = false;
 
+      const makeRow = (index: number): HTMLElement =>
+        h(
+          "div",
+          { className: "demo-scroll-row" },
+          h("span", { className: "demo-scroll-row__label", text: `Запись ${index}` }),
+          h("span", { className: "demo-scroll-row__badge", text: `#0${index}` }),
+        );
+
       const fillBoxes = () => {
-        const count = expanded ? 7 : 2;
+        const count = expanded ? 7 : 3;
         badBox.replaceChildren();
         goodBox.replaceChildren();
         for (let i = 1; i <= count; i += 1) {
-          badBox.appendChild(h("div", { text: `Строка ${i} — край сдвинется при скролле` }));
-          goodBox.appendChild(h("div", { text: `Строка ${i} — край стоит на месте` }));
+          badBox.appendChild(makeRow(i));
+          goodBox.appendChild(makeRow(i));
         }
       };
       fillBoxes();
 
       const toggleBtn = h("button", {
         className: "btn btn--soft btn--sm",
-        text: "Добавить строки",
+        text: "Добавить строк (3 → 7)",
         attrs: { type: "button" },
         onClick: () => {
           expanded = !expanded;
-          toggleBtn.textContent = expanded ? "Скрыть строки" : "Добавить строки";
+          toggleBtn.textContent = expanded ? "Убрать лишние (7 → 3)" : "Добавить строк (3 → 7)";
           fillBoxes();
         },
       });
@@ -667,7 +721,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       return h(
         "div",
         { style: { display: "flex", flexDirection: "column", gap: "12px" } },
-        makePairShell([badBox], [goodBox]),
+        makePairShell([badBox], [goodBox], notes),
         h("div", { className: "demo-btn-row" }, toggleBtn),
       );
     }
@@ -677,7 +731,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
       const badPhrase2 = ["Вы уверены,", "что хотите", "удалить этот", "файл?"].join(" ");
       const badCard = h(
         "div",
-        { className: "demo-sample-card", style: { flexDirection: "column", gap: "4px" } },
+        { className: "demo-sample-card", style: { flexDirection: "column", gap: "8px" } },
         h("div", { className: "demo-sample-card__title", text: badPhrase2 }),
         h("div", { className: "demo-sample-card__sub", text: badPhrase1 }),
         h(
@@ -690,7 +744,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
 
       const goodCard = h(
         "div",
-        { className: "demo-sample-card", style: { flexDirection: "column", gap: "4px" } },
+        { className: "demo-sample-card", style: { flexDirection: "column", gap: "8px" } },
         h("div", { className: "demo-sample-card__title", text: "Удалить «Отступы 4 px»?" }),
         h("div", { className: "demo-sample-card__sub", text: "Файл исчезнет с диска, восстановить нельзя." }),
         h(
@@ -701,7 +755,7 @@ export function renderAntiPatternDemo(demoId: string, notify: NotifyFn): HTMLEle
         ),
       );
 
-      return makePairShell([badCard], [goodCard]);
+      return makePairShell([badCard], [goodCard], notes);
     }
 
     default:
@@ -767,8 +821,7 @@ export function renderStyleScene(
       seg.appendChild(b);
     }
 
-    const heading = h("div", { className: "scene-ksm-title" });
-    heading.append(document.createTextNode("Свет и "), h("b", { text: "вес" }));
+    const heading = h("div", { className: "scene-ksm-title", text: "Свет и вес" });
 
     const leftCard = h(
       "div",
@@ -1066,7 +1119,7 @@ export function renderStyleScene(
 }
 
 export const FALLBACK_INDEX: KnowledgeIndex = {
-  version: "1.1.0",
+  version: "1.2.0",
   builtAt: "2026-12-06T00:00:00.000Z",
   counts: {
     total: 18,

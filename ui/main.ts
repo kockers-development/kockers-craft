@@ -1,6 +1,4 @@
 import type {
-  CheckIssue,
-  CheckResult,
   KnowledgeEntry,
   KnowledgeIndex,
   ProjectProfile,
@@ -15,7 +13,6 @@ import {
   type StyleFormValues,
   type TabId,
   type UiState,
-  renderCatalogResults,
   renderDeleteConfirmModal,
   renderEntryDrawer,
   renderEntryEditorModal,
@@ -23,6 +20,7 @@ import {
   renderMainView,
   renderProjectDeleteConfirmModal,
   renderProjectEditorModal,
+  renderSearchPaletteModal,
   renderStyleCreatorModal,
 } from "./render.js";
 
@@ -42,7 +40,6 @@ interface PendingRpc {
 }
 
 const STORAGE_THEME_KEY = "kc:theme";
-const STORAGE_CHECKLIST_PREFIX = "kc:checklist:";
 const NAV_KEYS = new Set([
   "Tab",
   "ArrowUp",
@@ -55,7 +52,10 @@ const NAV_KEYS = new Set([
   "PageDown",
 ]);
 
-const elEnvBadge = document.getElementById("env-badge") as HTMLElement;
+const elAppShell = document.getElementById("app-shell") as HTMLElement;
+const elTopbar = document.querySelector(".topbar") as HTMLElement;
+const elEnvBadge = document.getElementById("env-badge") as HTMLButtonElement;
+const elBtnOpenSearch = document.getElementById("btn-open-search") as HTMLButtonElement | null;
 const elBtnNewEntry = document.getElementById("btn-new-entry") as HTMLButtonElement;
 const elBtnGit = document.getElementById("btn-git") as HTMLButtonElement;
 const elGitDot = document.getElementById("git-dot") as HTMLElement;
@@ -68,7 +68,6 @@ const elMainTabsPill = document.getElementById("main-tabs-pill") as HTMLElement;
 const elCountCatalog = document.getElementById("count-catalog") as HTMLElement;
 const elCountAnti = document.getElementById("count-anti-patterns") as HTMLElement;
 const elCountStyles = document.getElementById("count-styles") as HTMLElement;
-const elCountChecklists = document.getElementById("count-checklists") as HTMLElement;
 const elCountProjects = document.getElementById("count-projects") as HTMLElement;
 const elMainScroll = document.getElementById("main-scroll") as HTMLElement;
 const elMainContent = document.getElementById("main-content") as HTMLElement;
@@ -77,6 +76,7 @@ const elEntryDrawer = document.getElementById("entry-drawer") as HTMLElement;
 const elModalScrim = document.getElementById("modal-scrim") as HTMLElement;
 const elModalPanel = document.getElementById("modal-panel") as HTMLElement;
 const elToastHost = document.getElementById("toast-host") as HTMLElement;
+const elNavTooltip = document.getElementById("nav-tooltip") as HTMLElement;
 
 function safeStorageGet(key: string): string | null {
   try {
@@ -99,21 +99,6 @@ function loadInitialTheme(): "dark" | "light" {
   return "dark";
 }
 
-function loadSavedChecklists(entries: KnowledgeEntry[]): Record<string, Record<number, boolean>> {
-  const map: Record<string, Record<number, boolean>> = {};
-  for (const e of entries) {
-    if (e.kind !== "checklist") continue;
-    const raw = safeStorageGet(`${STORAGE_CHECKLIST_PREFIX}${e.id}`);
-    if (!raw) continue;
-    try {
-      const parsed = JSON.parse(raw) as Record<number, boolean>;
-      if (parsed && typeof parsed === "object") map[e.id] = parsed;
-    } catch {
-    }
-  }
-  return map;
-}
-
 const state: UiState = {
   mode: "standalone",
   writable: false,
@@ -126,14 +111,6 @@ const state: UiState = {
   openEntryId: null,
   styleThemes: {},
   styleSubtabs: {},
-  activeChecklistId: FALLBACK_INDEX.entries.find((e) => e.kind === "checklist")?.id ?? "",
-  checklistChecks: loadSavedChecklists(FALLBACK_INDEX.entries),
-  playgroundMode: "code",
-  playgroundExt: ".css",
-  playgroundText: "",
-  playgroundRunning: false,
-  playgroundResult: null,
-  playgroundNote: null,
   gitStatus: { isGitRepo: false, branch: "", files: [], clean: true },
   projects: FALLBACK_INDEX.projects ?? [],
   localProjectsHint: "~/.kockers-craft/projects.local.json",
@@ -151,6 +128,15 @@ let themeSwitchSeq = 0;
 let lastPillTab: TabId | null = null;
 let tabsPillPositioned = false;
 let animateTabEntrance = false;
+let lastScrollTop = -1;
+let navTooltipWarm = false;
+let hoveredTooltipEl: HTMLElement | null = null;
+let navTooltipShowTimer: number | null = null;
+let navTooltipHideTimer: number | null = null;
+let navTooltipCoolTimer: number | null = null;
+let navTooltipDoneTimer: number | null = null;
+let activeTooltipEl: HTMLElement | null = null;
+let lastTouchAt = 0;
 const overlayState = new WeakMap<HTMLElement, { token: number; timer: number | null }>();
 
 function prefersReducedMotion(): boolean {
@@ -224,8 +210,9 @@ function applyTheme(theme: "dark" | "light", persist = false, disableTransitions
   state.theme = theme;
   root.setAttribute("data-theme", theme);
   root.style.colorScheme = theme;
-  elThemeIcon.replaceChildren(createIcon(theme === "dark" ? "moon" : "sun", 14));
+  elThemeIcon.replaceChildren(createIcon(theme === "dark" ? "moon" : "sun", undefined, "ui-icon--optical"));
   elThemeLabel.textContent = theme === "dark" ? "Тёмная" : "Светлая";
+  measureTopbarActionLabels();
   if (persist) {
     safeStorageSet(STORAGE_THEME_KEY, theme);
   }
@@ -298,30 +285,158 @@ async function copyText(text: string, label: string): Promise<void> {
   notify("Не удалось скопировать в буфер обмена", "error");
 }
 
-function syncTabsPill(instant = false): void {
+function measureTopbarActionLabels(): void {
+  for (const btn of Array.from(document.querySelectorAll<HTMLElement>(".topbar-action"))) {
+    const label = btn.querySelector<HTMLElement>(".topbar-btn__label");
+    if (!label) continue;
+    const width = label.scrollWidth;
+    if (width > 0) {
+      btn.style.setProperty("--lbl-w", `${Math.ceil(width)}px`);
+    }
+  }
+}
+
+function syncHeaderScroll(force = false): void {
+  const y = elMainScroll.scrollTop;
+  if (!force && y === lastScrollTop) return;
+  lastScrollTop = y;
+  const scrollP = Math.min(1, Math.max(0, y / 68));
+  const blurP = Math.min(1, Math.max(0, y / 48));
+  elAppShell.style.setProperty("--scroll-p", scrollP.toFixed(4));
+  elAppShell.style.setProperty("--blur-p", blurP.toFixed(4));
+  elAppShell.dataset.scrollState = y > 0.5 ? "scrolled" : "top";
+}
+
+function isNavIconOnly(): boolean {
+  const label = elMainTabs.querySelector<HTMLElement>(".nav-tab__label");
+  if (!label) return false;
+  return getComputedStyle(label).display === "none";
+}
+
+function clearNavTooltipTimers(): void {
+  if (navTooltipShowTimer !== null) {
+    window.clearTimeout(navTooltipShowTimer);
+    navTooltipShowTimer = null;
+  }
+  if (navTooltipHideTimer !== null) {
+    window.clearTimeout(navTooltipHideTimer);
+    navTooltipHideTimer = null;
+  }
+  if (navTooltipCoolTimer !== null) {
+    window.clearTimeout(navTooltipCoolTimer);
+    navTooltipCoolTimer = null;
+  }
+  if (navTooltipDoneTimer !== null) {
+    window.clearTimeout(navTooltipDoneTimer);
+    navTooltipDoneTimer = null;
+  }
+}
+
+function isTooltipEligible(el: HTMLElement): boolean {
+  if (el === elEnvBadge) return true;
+  if (el.classList.contains("nav-tab")) return isNavIconOnly();
+  return false;
+}
+
+function positionTooltip(triggerEl: HTMLElement): void {
+  const labelText =
+    triggerEl.dataset.tooltip ||
+    triggerEl.querySelector<HTMLElement>(".nav-tab__label-txt")?.textContent?.trim() ||
+    "";
+  const metaText =
+    triggerEl.dataset.tooltipMeta ??
+    triggerEl.querySelector<HTMLElement>(".nav-tab__count")?.textContent?.trim() ??
+    "";
+  const nodes: Array<Node | string> = [document.createTextNode(labelText)];
+  if (metaText) {
+    nodes.push(h("span", { className: "kc-tooltip__count", text: metaText }));
+  }
+  elNavTooltip.replaceChildren(...nodes);
+  elNavTooltip.hidden = false;
+  const tabRect = triggerEl.getBoundingClientRect();
+  const tipW = elNavTooltip.offsetWidth;
+  const rawX = tabRect.left + tabRect.width / 2 - tipW / 2;
+  const maxX = Math.max(12, window.innerWidth - tipW - 12);
+  const tipX = Math.round(Math.min(maxX, Math.max(12, rawX)));
+  const tipY = Math.round(tabRect.bottom + 8);
+  elNavTooltip.style.setProperty("--tip-x", `${tipX}px`);
+  elNavTooltip.style.setProperty("--tip-y", `${tipY}px`);
+}
+
+function showNavTooltip(triggerEl: HTMLElement): void {
+  if (!isTooltipEligible(triggerEl)) return;
+  if (navTooltipDoneTimer !== null) {
+    window.clearTimeout(navTooltipDoneTimer);
+    navTooltipDoneTimer = null;
+  }
+  const wasHidden = elNavTooltip.hidden || !elNavTooltip.classList.contains("is-visible");
+  if (activeTooltipEl && activeTooltipEl !== triggerEl) {
+    activeTooltipEl.removeAttribute("aria-describedby");
+  }
+  activeTooltipEl = triggerEl;
+  triggerEl.setAttribute("aria-describedby", "nav-tooltip");
+  positionTooltip(triggerEl);
+  if (wasHidden && !prefersReducedMotion()) {
+    elNavTooltip.classList.remove("is-visible");
+    void elNavTooltip.offsetWidth;
+  }
+  elNavTooltip.classList.add("is-visible");
+}
+
+function hideNavTooltip(immediate = false): void {
+  if (navTooltipShowTimer !== null) {
+    window.clearTimeout(navTooltipShowTimer);
+    navTooltipShowTimer = null;
+  }
+  if (navTooltipHideTimer !== null) {
+    window.clearTimeout(navTooltipHideTimer);
+    navTooltipHideTimer = null;
+  }
+  if (activeTooltipEl) {
+    activeTooltipEl.removeAttribute("aria-describedby");
+    activeTooltipEl = null;
+  }
+  elNavTooltip.classList.remove("is-visible");
+  if (navTooltipDoneTimer !== null) {
+    window.clearTimeout(navTooltipDoneTimer);
+    navTooltipDoneTimer = null;
+  }
+  if (immediate || prefersReducedMotion()) {
+    elNavTooltip.hidden = true;
+    return;
+  }
+  navTooltipDoneTimer = window.setTimeout(() => {
+    navTooltipDoneTimer = null;
+    if (!elNavTooltip.classList.contains("is-visible")) {
+      elNavTooltip.hidden = true;
+    }
+  }, 160);
+}
+
+function resetNavTooltipState(): void {
+  clearNavTooltipTimers();
+  navTooltipWarm = false;
+  hoveredTooltipEl = null;
+  hideNavTooltip(true);
+}
+
+function syncTabsPill(instant = false, withFlash = false): void {
   const active = elMainTabs.querySelector<HTMLElement>(".nav-tab.is-active");
   if (!active) return;
-  const navRect = elMainTabs.getBoundingClientRect();
-  const tabRect = active.getBoundingClientRect();
-  const w = tabRect.width;
-  const h = tabRect.height;
-  if (w === 0 || h === 0) return;
-  const x = tabRect.left - navRect.left + elMainTabs.scrollLeft;
-  const y = tabRect.top - navRect.top + elMainTabs.scrollTop;
+  const left = active.offsetLeft;
+  const width = active.offsetWidth;
+  if (width === 0) return;
   const shouldBeInstant = !tabsPillPositioned || instant || prefersReducedMotion();
   if (shouldBeInstant) {
     elMainTabsPill.classList.add("is-instant");
   }
-  elMainTabsPill.style.width = `${w}px`;
-  elMainTabsPill.style.height = `${h}px`;
-  elMainTabsPill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  elMainTabsPill.style.width = `${width}px`;
+  elMainTabsPill.style.transform = `translateX(${left}px)`;
   elMainTabsPill.classList.add("is-ready");
-  if (!instant && elMainTabs.scrollWidth > elMainTabs.clientWidth) {
-    active.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
-      inline: "nearest",
-      block: "nearest",
-    });
+  if (withFlash && !prefersReducedMotion()) {
+    elMainTabsPill.replaceChildren(h("span", { className: "nav-tabs__pill-glow" }));
+  } else if (prefersReducedMotion()) {
+    elMainTabsPill.replaceChildren();
   }
   if (shouldBeInstant) {
     void elMainTabsPill.offsetWidth;
@@ -332,13 +447,17 @@ function syncTabsPill(instant = false): void {
 
 function syncHeader(): void {
   const ver = state.index.version ? `v${state.index.version}` : "";
-  if (state.mode === "local") {
-    elEnvBadge.textContent = `Локальный сервер ${ver}`.trim();
-  } else if (state.mode === "mcp") {
-    elEnvBadge.textContent = `MCP App ${ver}`.trim();
-  } else {
-    elEnvBadge.textContent = "Автономный просмотр";
-  }
+  const envTitle =
+    state.mode === "local"
+      ? "Локальный сервер"
+      : state.mode === "mcp"
+        ? "MCP App"
+        : "Автономный просмотр";
+  const envMeta = state.mode === "standalone" ? "" : ver;
+  elEnvBadge.dataset.envMode = state.mode;
+  elEnvBadge.dataset.tooltip = envTitle;
+  elEnvBadge.dataset.tooltipMeta = envMeta;
+  elEnvBadge.setAttribute("aria-label", envMeta ? `${envTitle} ${envMeta}` : envTitle);
 
   elBtnNewEntry.hidden = !((state.mode === "local" || state.mode === "mcp") && state.writable);
   const showGit = state.mode === "local" && state.gitStatus.isGitRepo;
@@ -350,11 +469,9 @@ function syncHeader(): void {
   }
 
   const antiCount = state.index.entries.filter((e) => e.kind === "anti-pattern" || Boolean(e.demoId)).length;
-  const clCount = state.index.entries.filter((e) => e.kind === "checklist").length;
   elCountCatalog.textContent = String(state.index.entries.length);
   elCountAnti.textContent = String(antiCount);
   elCountStyles.textContent = String(state.index.styles.length);
-  elCountChecklists.textContent = String(clCount);
   elCountProjects.textContent = String(state.projects.length);
 
   for (const btn of Array.from(elMainTabs.querySelectorAll<HTMLButtonElement>(".nav-tab"))) {
@@ -363,14 +480,21 @@ function syncHeader(): void {
     btn.setAttribute("aria-selected", String(active));
   }
 
+  const tabChanged = lastPillTab !== null && lastPillTab !== state.tab;
   const instantPill = lastPillTab === null || lastPillTab === state.tab;
   lastPillTab = state.tab;
-  syncTabsPill(instantPill);
+  measureTopbarActionLabels();
+  syncTabsPill(instantPill, tabChanged);
+
+  if (activeTooltipEl && !elNavTooltip.hidden && isTooltipEligible(activeTooltipEl)) {
+    positionTooltip(activeTooltipEl);
+  }
 }
 
 function renderAll(): void {
   syncHeader();
   renderMainView(elMainContent, state, actions);
+  syncHeaderScroll(true);
   if (animateTabEntrance && !prefersReducedMotion()) {
     elMainContent.firstElementChild?.classList.add("is-tab-entering");
   }
@@ -382,42 +506,24 @@ function renderAll(): void {
       closeDrawer();
     }
   }
-  ensureActiveChecklistLoaded();
 }
 
 function selectTab(nextTab: TabId): void {
   if (nextTab === state.tab) return;
   state.tab = nextTab;
   elMainScroll.scrollTop = 0;
+  syncHeaderScroll();
   animateTabEntrance = true;
   renderAll();
   animateTabEntrance = false;
   const activeTabBtn = elMainTabs.querySelector<HTMLElement>(`.nav-tab[data-tab="${nextTab}"]`);
-  activeTabBtn?.scrollIntoView({ block: "nearest", inline: "nearest" });
-}
-
-function ensureActiveChecklistLoaded(): void {
-  if (state.mode !== "mcp" || !mcpConnected || state.tab !== "checklists") return;
-  const checklists = state.index.entries.filter((e) => e.kind === "checklist");
-  const active = checklists.find((c) => c.id === state.activeChecklistId) ?? checklists[0];
-  if (!active || active.body.trim() || fetchedEntryIds.has(active.id)) return;
-
-  const id = active.id;
-  fetchedEntryIds.add(id);
-  void callMcpTool("craft_get", { id }).then((structured) => {
-    const entries = structured?.entries as KnowledgeEntry[] | undefined;
-    if (entries && entries[0]) {
-      const idx = state.index.entries.findIndex((e) => e.id === id);
-      if (idx !== -1) {
-        state.index.entries[idx] = entries[0];
-        if (state.tab === "checklists") {
-          renderAll();
-        }
-      }
-    } else {
-      fetchedEntryIds.delete(id);
-    }
-  });
+  for (const btn of Array.from(elMainTabs.querySelectorAll<HTMLElement>(".nav-tab"))) {
+    btn.classList.remove("just-activated");
+  }
+  if (activeTabBtn && !prefersReducedMotion()) {
+    void activeTabBtn.offsetWidth;
+    activeTabBtn.classList.add("just-activated");
+  }
 }
 
 function openDrawer(id: string): void {
@@ -458,15 +564,25 @@ function closeDrawer(): void {
   closeOverlay(elDrawerScrim, 230);
 }
 
-function openModal(renderFn: () => void): void {
+function openModal(renderFn: () => void, focusSelector = "input, textarea, button"): void {
+  elModalPanel.classList.remove("modal--palette");
   renderFn();
   openOverlay(elModalScrim);
-  const firstInput = elModalPanel.querySelector<HTMLElement>("input, textarea, button");
+  const firstInput = elModalPanel.querySelector<HTMLElement>(focusSelector);
   firstInput?.focus();
+}
+
+function openSearchPalette(): void {
+  openModal(() => renderSearchPaletteModal(elModalPanel, state, actions), "#palette-search-input");
+  const input = document.getElementById("palette-search-input") as HTMLInputElement | null;
+  if (input && input.value) {
+    input.select();
+  }
 }
 
 function closeModal(): void {
   closeOverlay(elModalScrim, 180, () => {
+    elModalPanel.classList.remove("modal--palette");
     elModalPanel.replaceChildren();
   });
 }
@@ -488,11 +604,6 @@ function updateIndex(nextIndex: KnowledgeIndex, nextProjects?: ProjectProfile[])
   state.index = nextIndex;
   if (Array.isArray(nextProjects)) {
     state.projects = nextProjects;
-  }
-  const savedCl = loadSavedChecklists(nextIndex.entries);
-  state.checklistChecks = { ...savedCl, ...state.checklistChecks };
-  if (!nextIndex.entries.some((e) => e.id === state.activeChecklistId && e.kind === "checklist")) {
-    state.activeChecklistId = nextIndex.entries.find((e) => e.kind === "checklist")?.id ?? "";
   }
   renderAll();
 }
@@ -565,115 +676,11 @@ async function callMcpTool(
   }
 }
 
-function runOfflineFallbackCheck(mode: "code" | "commit", content: string, filePath: string): CheckResult {
-  const issues: CheckIssue[] = [];
-  const lines = content.split(/\r?\n/);
-
-  if (mode === "commit") {
-    lines.forEach((line, idx) => {
-      if (/co-authored-by:\s*[^\n]*(claude|anthropic|copilot|\bai\b)/i.test(line) || /\b(?:claude|anthropic)\b/i.test(line)) {
-        issues.push({
-          ruleId: "no-ai-attribution",
-          entryId: "engineering-qa/git-and-release-hygiene",
-          severity: "error",
-          category: "git",
-          file: "COMMIT_MSG",
-          line: idx + 1,
-          snippet: line.trim(),
-          message: "Убери упоминания AI-ассистентов из сообщения коммита",
-          suggestion: "Оставь в сообщении только суть изменения",
-        });
-      }
-    });
-    return {
-      filesChecked: 1,
-      issues,
-      summary: {
-        errors: issues.filter((i) => i.severity === "error").length,
-        warnings: issues.filter((i) => i.severity === "warning").length,
-        infos: 0,
-      },
-    };
-  }
-
-  const isCss = filePath.endsWith(".css");
-  lines.forEach((line, idx) => {
-    const ln = idx + 1;
-    if (isCss || filePath.endsWith(".html") || filePath.endsWith(".tsx")) {
-      if (/\bborder-(?:left|right)\s*:\s*[1-9]/i.test(line)) {
-        issues.push({
-          ruleId: "no-side-border-radius",
-          entryId: "anti-patterns/side-border-on-rounded-card",
-          severity: "error",
-          category: "anti-slop",
-          file: filePath,
-          line: ln,
-          snippet: line.trim(),
-          message: "Односторонний border-left/right рядом со скруглением образует скобки",
-          suggestion: "Замени тональной заливкой и внутренней точкой",
-        });
-      }
-      if (/\bscrollbar-(?:width|color)\s*:/i.test(line)) {
-        issues.push({
-          ruleId: "no-scrollbar-width",
-          entryId: "anti-patterns/native-scrollbar-and-pickers",
-          severity: "warning",
-          category: "anti-slop",
-          file: filePath,
-          line: ln,
-          snippet: line.trim(),
-          message: "scrollbar-width отключает кастомный ::-webkit-scrollbar",
-          suggestion: "Оставь только ::-webkit-scrollbar и scrollbar-gutter: stable",
-        });
-      }
-      if (/\banimation(?:-fill-mode)?\s*:[^;\n]*\b(both|forwards)\b/i.test(line)) {
-        issues.push({
-          ruleId: "scroll-animation-both",
-          entryId: "anti-patterns/scroll-animation-both-explosion",
-          severity: "warning",
-          category: "performance",
-          file: filePath,
-          line: ln,
-          snippet: line.trim(),
-          message: "animation-fill-mode: both/forwards держит слои GPU в памяти",
-          suggestion: "Используй backwards для одноразового входа",
-        });
-      }
-    }
-    if (/[А-Яа-яЁё]!\s*$/.test(line.trim())) {
-      issues.push({
-        ruleId: "ru-exclamation",
-        entryId: "anti-patterns/ai-slop-russian-copy",
-        severity: "warning",
-        category: "ru-text",
-        file: filePath,
-        line: ln,
-        snippet: line.trim(),
-        message: "Лишний восклицательный знак в интерфейсной строке",
-        suggestion: "Пиши спокойным информативным тоном без восклицания",
-      });
-    }
-  });
-
-  return {
-    filesChecked: 1,
-    issues,
-    summary: {
-      errors: issues.filter((i) => i.severity === "error").length,
-      warnings: issues.filter((i) => i.severity === "warning").length,
-      infos: issues.filter((i) => i.severity === "info").length,
-    },
-  };
-}
-
 const actions: AppActions = {
   onSearchChange: (query) => {
     state.searchQuery = query;
-    if (state.tab === "catalog") {
-      renderCatalogResults(elMainContent, state, actions);
-    } else {
-      renderMainView(elMainContent, state, actions);
-    }
+    renderMainView(elMainContent, state, actions);
+    syncHeaderScroll();
   },
   onKindFilter: (kind) => {
     state.kindFilter = kind;
@@ -688,6 +695,24 @@ const actions: AppActions = {
     state.kindFilter = "all";
     state.platformFilter = "all";
     renderAll();
+  },
+  onOpenSearchPalette: () => {
+    openSearchPalette();
+  },
+  onOpenEntryFromPalette: (id) => {
+    closeModal();
+    openDrawer(id);
+  },
+  onApplyPaletteSearch: (query) => {
+    state.searchQuery = query;
+    state.kindFilter = "all";
+    state.platformFilter = "all";
+    closeModal();
+    if (state.tab !== "catalog") {
+      selectTab("catalog");
+    } else {
+      renderMainView(elMainContent, state, actions);
+    }
   },
   onProjectScopeFilter: (scope) => {
     state.projectScopeFilter = scope;
@@ -745,84 +770,6 @@ const actions: AppActions = {
           }
         });
       }
-    }
-  },
-  onSelectChecklist: (id) => {
-    state.activeChecklistId = id;
-    renderAll();
-  },
-  onToggleChecklistItem: (checklistId, idx) => {
-    const prev = state.checklistChecks[checklistId] ?? {};
-    const next = { ...prev, [idx]: !prev[idx] };
-    state.checklistChecks[checklistId] = next;
-    safeStorageSet(`${STORAGE_CHECKLIST_PREFIX}${checklistId}`, JSON.stringify(next));
-    renderAll();
-  },
-  onResetChecklist: (checklistId) => {
-    state.checklistChecks[checklistId] = {};
-    safeStorageSet(`${STORAGE_CHECKLIST_PREFIX}${checklistId}`, "{}");
-    renderAll();
-    notify("Отметки чеклиста сброшены", "info");
-  },
-  onPlaygroundModeChange: (mode) => {
-    state.playgroundMode = mode;
-    state.playgroundResult = null;
-    state.playgroundNote = null;
-    renderAll();
-  },
-  onPlaygroundExtChange: (ext) => {
-    state.playgroundExt = ext;
-    renderAll();
-  },
-  onPlaygroundTextChange: (text) => {
-    state.playgroundText = text;
-  },
-  onRunCheck: async () => {
-    const text = state.playgroundText;
-    if (!text.trim()) {
-      notify("Вставь код, текст или сообщение коммита для проверки", "error");
-      return;
-    }
-    state.playgroundRunning = true;
-    state.playgroundNote = null;
-    renderAll();
-
-    try {
-      const payload =
-        state.playgroundMode === "commit"
-          ? { commitMessage: text }
-          : { content: text, filePath: `snippet${state.playgroundExt}` };
-
-      if (state.mode === "local") {
-        state.playgroundResult = await apiJson<CheckResult>("/api/check", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-      } else if (state.mode === "mcp" && mcpConnected) {
-        const res = await callMcpTool("craft_check", payload);
-        if (res && "issues" in res) {
-          state.playgroundResult = res as unknown as CheckResult;
-        } else {
-          state.playgroundResult = runOfflineFallbackCheck(
-            state.playgroundMode,
-            text,
-            `snippet${state.playgroundExt}`,
-          );
-          state.playgroundNote = "Выполнена базовая клиентская проверка.";
-        }
-      } else {
-        state.playgroundResult = runOfflineFallbackCheck(
-          state.playgroundMode,
-          text,
-          `snippet${state.playgroundExt}`,
-        );
-        state.playgroundNote = "Автономный режим: показана базовая проверка правил (для полной запусти craft ui).";
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Не удалось выполнить проверку", "error");
-    } finally {
-      state.playgroundRunning = false;
-      renderAll();
     }
   },
   onCopyText: (text, label) => {
@@ -1171,13 +1118,7 @@ function handleToolPayload(structured: Record<string, unknown> | undefined): voi
     }
     if (typeof structured.initialTab === "string") {
       const t = structured.initialTab as TabId;
-      if (
-        t === "catalog" ||
-        t === "anti-patterns" ||
-        t === "styles" ||
-        t === "checklists" ||
-        t === "projects"
-      ) {
+      if (t === "catalog" || t === "anti-patterns" || t === "styles" || t === "projects") {
         state.tab = t;
       }
     }
@@ -1224,13 +1165,7 @@ function setupMcpMessageListener(): void {
       if (args) {
         if (typeof args.tab === "string") {
           const t = args.tab as TabId;
-          if (
-            t === "catalog" ||
-            t === "anti-patterns" ||
-            t === "styles" ||
-            t === "checklists" ||
-            t === "projects"
-          ) {
+          if (t === "catalog" || t === "anti-patterns" || t === "styles" || t === "projects") {
             state.tab = t;
           }
         }
@@ -1263,7 +1198,7 @@ async function connectMcpApp(): Promise<boolean> {
     const initRes = (await sendMcpRequest(
       "ui/initialize",
       {
-        appInfo: { name: "Kockers Craft", version: "1.1.0" },
+        appInfo: { name: "Kockers Craft", version: "1.2.0" },
         appCapabilities: {},
         protocolVersion: "2026-01-26",
       },
@@ -1285,7 +1220,6 @@ async function connectMcpApp(): Promise<boolean> {
     }
     sendMcpNotification("ui/notifications/initialized", {});
     syncHeader();
-    ensureActiveChecklistLoaded();
 
     const hostFont = initRes?.hostContext?.styles?.variables?.["--font-sans"];
     if (typeof hostFont === "string" && hostFont.trim()) {
@@ -1371,6 +1305,25 @@ async function connectMcpApp(): Promise<boolean> {
   }
 }
 
+function isEditableEventTarget(e: Event): boolean {
+  const path = typeof e.composedPath === "function" ? e.composedPath() : [];
+  for (const node of path) {
+    if (!(node instanceof HTMLElement)) continue;
+    const tag = node.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node.isContentEditable) {
+      return true;
+    }
+  }
+  const active = document.activeElement as HTMLElement | null;
+  if (active) {
+    const tag = active.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active.isContentEditable) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function wireGlobalEvents(): void {
   window.addEventListener(
     "keydown",
@@ -1380,6 +1333,9 @@ function wireGlobalEvents(): void {
       }
 
       if (e.key === "Escape") {
+        if (!elNavTooltip.hidden || navTooltipShowTimer !== null) {
+          resetNavTooltipState();
+        }
         if (isOverlayActive(elModalScrim)) {
           e.preventDefault();
           const openTrigger = elModalPanel.querySelector<HTMLButtonElement>(
@@ -1400,18 +1356,23 @@ function wireGlobalEvents(): void {
           closeDrawer();
           return;
         }
+        const focusTrigger = document.querySelector<HTMLButtonElement>(
+          '#catalog-focus-trigger[aria-expanded="true"]',
+        );
+        if (focusTrigger) {
+          e.preventDefault();
+          const focusMenu = document.getElementById("catalog-focus-menu");
+          if (focusMenu) focusMenu.hidden = true;
+          focusTrigger.setAttribute("aria-expanded", "false");
+          focusTrigger.focus();
+          return;
+        }
       }
 
       if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const active = document.activeElement as HTMLElement | null;
-        const isTyping =
-          active &&
-          (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
-        if (!isTyping && !isOverlayActive(elModalScrim) && !isOverlayActive(elDrawerScrim)) {
+        if (!isEditableEventTarget(e) && !isOverlayActive(elModalScrim) && !isOverlayActive(elDrawerScrim)) {
           e.preventDefault();
-          selectTab("catalog");
-          const searchEl = document.getElementById("catalog-search") as HTMLInputElement | null;
-          searchEl?.focus();
+          openSearchPalette();
         }
       }
     },
@@ -1420,14 +1381,30 @@ function wireGlobalEvents(): void {
 
   window.addEventListener(
     "pointerdown",
-    () => {
+    (e) => {
       delete document.documentElement.dataset.keys;
+      if (!elNavTooltip.hidden) {
+        hideNavTooltip(true);
+      }
+      const focusMenu = document.getElementById("catalog-focus-menu");
+      if (focusMenu && !focusMenu.hidden) {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target || !target.closest(".catalog-focus-wrap")) {
+          focusMenu.hidden = true;
+          const focusTrigger = document.getElementById("catalog-focus-trigger");
+          focusTrigger?.setAttribute("aria-expanded", "false");
+        }
+      }
     },
     true,
   );
 
   guardScrim(elDrawerScrim, closeDrawer);
   guardScrim(elModalScrim, closeModal);
+
+  elBtnOpenSearch?.addEventListener("click", () => {
+    openSearchPalette();
+  });
 
   elBtnTheme.addEventListener("click", () => {
     applyTheme(state.theme === "dark" ? "light" : "dark", true, true);
@@ -1451,12 +1428,159 @@ function wireGlobalEvents(): void {
     selectTab(nextTab);
   });
 
+  const getTooltipTrigger = (target: EventTarget | null): HTMLElement | null => {
+    const el = target instanceof Element ? target : null;
+    if (!el) return null;
+    const trigger = el.closest<HTMLElement>(".nav-tab, #env-badge");
+    if (!trigger || !elTopbar.contains(trigger)) return null;
+    return trigger;
+  };
+
+  const handleTooltipEnter = (triggerEl: HTMLElement) => {
+    if (Date.now() - lastTouchAt < 700) return;
+    if (!isTooltipEligible(triggerEl)) return;
+    if (
+      hoveredTooltipEl === triggerEl &&
+      (navTooltipShowTimer !== null || (!elNavTooltip.hidden && activeTooltipEl === triggerEl))
+    ) {
+      return;
+    }
+    hoveredTooltipEl = triggerEl;
+    if (navTooltipShowTimer !== null) {
+      window.clearTimeout(navTooltipShowTimer);
+      navTooltipShowTimer = null;
+    }
+    if (navTooltipHideTimer !== null) {
+      window.clearTimeout(navTooltipHideTimer);
+      navTooltipHideTimer = null;
+    }
+    if (navTooltipCoolTimer !== null) {
+      window.clearTimeout(navTooltipCoolTimer);
+      navTooltipCoolTimer = null;
+    }
+    const isNavTab = triggerEl.classList.contains("nav-tab");
+    if (isNavTab && navTooltipWarm) {
+      showNavTooltip(triggerEl);
+      return;
+    }
+    const delayMs = isNavTab ? 320 : 200;
+    navTooltipShowTimer = window.setTimeout(() => {
+      navTooltipShowTimer = null;
+      if (hoveredTooltipEl !== triggerEl || !isTooltipEligible(triggerEl)) return;
+      if (isNavTab) {
+        navTooltipWarm = true;
+      }
+      showNavTooltip(triggerEl);
+    }, delayMs);
+  };
+
+  const handleTooltipLeave = () => {
+    if (Date.now() - lastTouchAt < 700) return;
+    hoveredTooltipEl = null;
+    if (navTooltipShowTimer !== null) {
+      window.clearTimeout(navTooltipShowTimer);
+      navTooltipShowTimer = null;
+    }
+    if (navTooltipHideTimer === null && (!elNavTooltip.hidden || activeTooltipEl !== null)) {
+      navTooltipHideTimer = window.setTimeout(() => {
+        navTooltipHideTimer = null;
+        if (hoveredTooltipEl === null) {
+          hideNavTooltip(false);
+        }
+      }, 100);
+    }
+    if (navTooltipCoolTimer !== null) {
+      window.clearTimeout(navTooltipCoolTimer);
+    }
+    navTooltipCoolTimer = window.setTimeout(() => {
+      navTooltipCoolTimer = null;
+      if (hoveredTooltipEl === null) {
+        navTooltipWarm = false;
+      }
+    }, 360);
+  };
+
+  window.addEventListener(
+    "touchstart",
+    () => {
+      lastTouchAt = Date.now();
+    },
+    { passive: true },
+  );
+
+  elTopbar.addEventListener("mouseover", (e) => {
+    const triggerEl = getTooltipTrigger(e.target);
+    if (!triggerEl) return;
+    handleTooltipEnter(triggerEl);
+  });
+
+  elTopbar.addEventListener("mouseout", (e) => {
+    const leavingEl = getTooltipTrigger(e.target);
+    if (!leavingEl) return;
+    const enteringEl = getTooltipTrigger(e.relatedTarget);
+    if (enteringEl === leavingEl) return;
+    if (enteringEl && isTooltipEligible(enteringEl)) return;
+    handleTooltipLeave();
+  });
+
+  elTopbar.addEventListener("mouseleave", () => {
+    handleTooltipLeave();
+  });
+
+  elTopbar.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") {
+      lastTouchAt = Date.now();
+    }
+    hideNavTooltip(true);
+  });
+
+  elTopbar.addEventListener("focusin", (e) => {
+    const triggerEl = getTooltipTrigger(e.target);
+    if (!triggerEl) return;
+    if (!document.documentElement.hasAttribute("data-keys") || !isTooltipEligible(triggerEl)) return;
+    if (navTooltipShowTimer !== null) {
+      window.clearTimeout(navTooltipShowTimer);
+      navTooltipShowTimer = null;
+    }
+    if (navTooltipHideTimer !== null) {
+      window.clearTimeout(navTooltipHideTimer);
+      navTooltipHideTimer = null;
+    }
+    showNavTooltip(triggerEl);
+  });
+
+  elTopbar.addEventListener("focusout", (e) => {
+    const nextTrigger = getTooltipTrigger(e.relatedTarget);
+    if (!nextTrigger) {
+      hideNavTooltip(true);
+    }
+  });
+
+  elMainScroll.addEventListener(
+    "scroll",
+    () => {
+      syncHeaderScroll();
+      if (!elNavTooltip.hidden || navTooltipShowTimer !== null) {
+        hideNavTooltip(true);
+      }
+    },
+    { passive: true },
+  );
+
   let pillResizeRaf = 0;
   const schedulePillSync = () => {
     if (pillResizeRaf) cancelAnimationFrame(pillResizeRaf);
     pillResizeRaf = requestAnimationFrame(() => {
       pillResizeRaf = 0;
+      measureTopbarActionLabels();
       syncTabsPill(true);
+      if (activeTooltipEl && !isTooltipEligible(activeTooltipEl)) {
+        resetNavTooltipState();
+      } else if (!isNavIconOnly() && hoveredTooltipEl?.classList.contains("nav-tab")) {
+        resetNavTooltipState();
+      } else if (activeTooltipEl && !elNavTooltip.hidden) {
+        positionTooltip(activeTooltipEl);
+      }
     });
   };
 
@@ -1472,6 +1596,7 @@ function wireGlobalEvents(): void {
 
   if (document.fonts && document.fonts.ready) {
     void document.fonts.ready.then(() => {
+      measureTopbarActionLabels();
       syncTabsPill(true);
     });
   }

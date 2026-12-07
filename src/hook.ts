@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkCommitMessage, checkContent, isTextCheckableFile, isUiFile } from "./core/checker.js";
@@ -42,6 +44,8 @@ const FILE_TOOL_RE = /^(?:write_file|edit_file|replace_file_content|multi_replac
 const SHELL_TOOL_RE = /^(?:run_command|bash|run_terminal_cmd|execute_command|shell)$/i;
 
 export interface HookPayload {
+  conversationId?: string;
+  isSubagent?: boolean;
   cwd?: string;
   workspacePath?: string;
   workspacePaths?: string[];
@@ -60,6 +64,7 @@ export interface HookEvaluation {
   blocked: boolean;
   reason?: string;
   notice?: string;
+  dedupeKey?: string;
   issues: CheckIssue[];
 }
 
@@ -203,13 +208,15 @@ function getGitAddedLines(cwd: string): Map<string, string> {
 }
 
 function formatSoftNotice(issues: CheckIssue[], sourceLabel: string): string {
+  const shown = issues.slice(0, 5);
+  const rest = issues.length - shown.length;
   const lines = [
     `kockers-craft: найдено ${issues.length} замечаний (${sourceLabel}):`,
-    ...issues.slice(0, 8).map(
+    ...shown.map(
       (i) =>
         `- [${i.ruleId} | ${i.entryId}] ${path.basename(i.file)}:${i.line} — ${i.message} (${i.suggestion})`,
     ),
-    "Подробности карточки можно прочитать через craft_get или craft get <entryId>.",
+    ...(rest > 0 ? [`…и ещё ${rest}. Подробности: craft check`] : []),
   ];
   return lines.join("\n");
 }
@@ -280,13 +287,15 @@ export function evaluateHookPayload(payload: HookPayload): HookEvaluation {
     };
   }
 
-  if (!cwd) {
+  if (!cwd || payload.isSubagent) {
     return { blocked: false, issues: [] };
   }
 
+  const dedupeKey = `${payload.conversationId || ""}::${path.resolve(cwd)}`;
+
   const addedByFile = getGitAddedLines(cwd);
   if (addedByFile.size === 0) {
-    return { blocked: false, issues: [] };
+    return { blocked: false, dedupeKey, issues: [] };
   }
 
   const rootDir = resolveRootDir();
@@ -298,7 +307,7 @@ export function evaluateHookPayload(payload: HookPayload): HookEvaluation {
   }
 
   if (issues.length === 0) {
-    return { blocked: false, issues: [] };
+    return { blocked: false, dedupeKey, issues: [] };
   }
 
   const touchedFiles = [...addedByFile.keys()].map((f) => path.basename(f));
@@ -306,8 +315,69 @@ export function evaluateHookPayload(payload: HookPayload): HookEvaluation {
   return {
     blocked: false,
     notice: formatSoftNotice(issues, `git diff: ${label}`),
+    dedupeKey,
     issues,
   };
+}
+
+interface HookCacheEntry {
+  hash: string;
+  ts: number;
+}
+
+const HOOK_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function resolveHookCachePath(): string {
+  const override = process.env.KOCKERS_CRAFT_HOOK_CACHE?.trim();
+  if (override) return override;
+  return path.join(os.tmpdir(), "kockers-craft-hook-cache.json");
+}
+
+function readHookCache(cachePath: string): Record<string, HookCacheEntry> {
+  try {
+    if (!fs.existsSync(cachePath)) return {};
+    const parsed = JSON.parse(fs.readFileSync(cachePath, "utf8")) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return parsed as Record<string, HookCacheEntry>;
+  } catch {
+    return {};
+  }
+}
+
+function writeHookCache(cachePath: string, data: Record<string, HookCacheEntry>): void {
+  try {
+    const now = Date.now();
+    const entries = Object.entries(data)
+      .filter(([, v]) => v && typeof v.ts === "number" && now - v.ts < HOOK_CACHE_TTL_MS)
+      .sort((a, b) => b[1].ts - a[1].ts)
+      .slice(0, 200);
+    fs.mkdirSync(path.dirname(cachePath), { recursive: true });
+    fs.writeFileSync(cachePath, JSON.stringify(Object.fromEntries(entries)), "utf8");
+  } catch {
+  }
+}
+
+function shouldEmitNotice(evaluation: HookEvaluation): boolean {
+  if (!evaluation.dedupeKey) {
+    return Boolean(evaluation.notice);
+  }
+  const cachePath = resolveHookCachePath();
+  const cache = readHookCache(cachePath);
+  if (!evaluation.notice) {
+    if (evaluation.dedupeKey in cache) {
+      delete cache[evaluation.dedupeKey];
+      writeHookCache(cachePath, cache);
+    }
+    return false;
+  }
+  const hash = crypto.createHash("sha256").update(evaluation.notice).digest("hex").slice(0, 16);
+  const prev = cache[evaluation.dedupeKey];
+  if (prev && prev.hash === hash && Date.now() - prev.ts < HOOK_CACHE_TTL_MS) {
+    return false;
+  }
+  cache[evaluation.dedupeKey] = { hash, ts: Date.now() };
+  writeHookCache(cachePath, cache);
+  return true;
 }
 
 function readStdinPayload(): HookPayload {
@@ -332,7 +402,7 @@ function main(): void {
     return;
   }
 
-  if (!evaluation.notice) {
+  if (!shouldEmitNotice(evaluation) || !evaluation.notice) {
     process.stdout.write("{}");
     return;
   }

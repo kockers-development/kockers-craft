@@ -49,6 +49,7 @@ export interface UiServerOptions {
   rootDir?: string;
   port?: number;
   strictPort?: boolean;
+  agentation?: boolean;
 }
 
 export interface StartedUiServer {
@@ -277,7 +278,11 @@ function loadMergedUiIndex(rootDir: string): { writable: boolean; index: Knowled
 export function createUiRequestHandler(
   rootDir: string,
   getBoundPort?: () => number | undefined,
+  options: { agentation?: boolean } = {},
 ): http.RequestListener {
+  const agentationEnabled =
+    Boolean(options.agentation) || process.env.KOCKERS_CRAFT_AGENTATION === "1";
+  const agentationBundlePath = path.join(rootDir, ".tmp", "agentation-overlay.js");
   return async (req, res) => {
     const boundPort = resolveBoundPort(req, getBoundPort);
     if (!isHostAllowed(req, boundPort)) {
@@ -306,12 +311,31 @@ export function createUiRequestHandler(
           );
           return;
         }
-        const html = fs.readFileSync(htmlPath, "utf8");
+        let html = fs.readFileSync(htmlPath, "utf8");
+        if (agentationEnabled && fs.existsSync(agentationBundlePath)) {
+          html = html.replace(
+            "</body>",
+            '<script src="/__dev/agentation.js"></script></body>',
+          );
+        }
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
         });
         res.end(html);
+        return;
+      }
+
+      if (method === "GET" && pathname === "/__dev/agentation.js") {
+        if (!agentationEnabled || !fs.existsSync(agentationBundlePath)) {
+          sendError(res, 404, "Agentation dev-оверлей отключён");
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        res.end(fs.readFileSync(agentationBundlePath));
         return;
       }
 
@@ -611,7 +635,9 @@ export async function startUiServer(
   const requestedPort = options.port ?? DEFAULT_PORT;
   let boundPort = 0;
   const server = http.createServer(
-    createUiRequestHandler(rootDir, () => boundPort),
+    createUiRequestHandler(rootDir, () => boundPort, {
+      agentation: options.agentation,
+    }),
   );
 
   boundPort = await listenWithFallback(
