@@ -1,6 +1,10 @@
 import { Tabs as Base } from "@base-ui/react/tabs";
 import type { ReactNode } from "react";
 
+function Label({ children }: { children: ReactNode }) {
+  return typeof children === "string" ? <span className="lbl" data-text={children}>{children}</span> : <>{children}</>;
+}
+
 export interface TabItem {
   value: string;
   label: ReactNode;
@@ -20,7 +24,7 @@ export function Tabs({ items, value, defaultValue, onChange }: TabsProps) {
       <Base.List className="t-seg">
         {items.map((item) => (
           <Base.Tab key={item.value} value={item.value}>
-            {item.label}
+            <Label>{item.label}</Label>
           </Base.Tab>
         ))}
       </Base.List>
@@ -45,7 +49,7 @@ export function Segment({ options, value, onChange, label }: SegmentProps) {
     <div className="t-seg" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
+          <Label>{o.label}</Label>
         </button>
       ))}
     </div>

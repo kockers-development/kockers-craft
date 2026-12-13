@@ -13,7 +13,7 @@ export function Sheet({ open, onOpenChange, title, children }: SheetProps) {
   return (
     <Base.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <Base.Portal>
-        <Base.Backdrop className="t-scrim" />
+        <Base.Backdrop className="t-scrim under-sheet" />
         <Base.Popup className="t-sheet">
           <div className="hd">
             <Base.Title render={<h2 />}>{title}</Base.Title>
