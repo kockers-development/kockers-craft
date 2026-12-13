@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
 import * as esbuild from "esbuild";
+import { renderKitCss } from "./kit-tokens.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,6 +60,21 @@ async function buildIndex() {
     );
   } finally {
     fs.rmSync(tmpFile, { force: true });
+  }
+}
+
+function buildTokens() {
+  const stylesDir = path.join(ROOT, "knowledge", "styles");
+  for (const id of fs.readdirSync(stylesDir)) {
+    const kitDir = path.join(stylesDir, id, "kit");
+    const tokensPath = path.join(stylesDir, id, "tokens.json");
+    if (!fs.existsSync(kitDir) || !fs.existsSync(tokensPath)) continue;
+    const tokens = JSON.parse(fs.readFileSync(tokensPath, "utf8"));
+    if (!Array.isArray(tokens.color?.themes)) continue;
+    const { tokensCss, tailwindCss } = renderKitCss(tokens);
+    fs.writeFileSync(path.join(kitDir, "tokens.css"), tokensCss, "utf8");
+    fs.writeFileSync(path.join(kitDir, "tailwind.css"), tailwindCss, "utf8");
+    console.log(`[build:tokens] ${id}: kit/tokens.css, kit/tailwind.css`);
   }
 }
 
@@ -186,7 +202,9 @@ async function buildAgentation() {
 
 const target = process.argv[2] ?? "all";
 
-if (target === "index") {
+if (target === "tokens") {
+  buildTokens();
+} else if (target === "index") {
   await buildIndex();
 } else if (target === "server") {
   await buildServer();
@@ -199,6 +217,7 @@ if (target === "index") {
 } else if (target === "agentation") {
   await buildAgentation();
 } else if (target === "all") {
+  buildTokens();
   await buildIndex();
   await buildServer();
   await buildCli();

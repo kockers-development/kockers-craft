@@ -28,8 +28,8 @@
 
 ## 3. Типографика
 
-- **Шрифты:** `Kockers Sans` (веса `300`, `400`, `500`, `700`; `font-synthesis: none`, без курсива — выделяй весом), моноширинный — `Cascadia Mono`, `Consolas`, `monospace`.
-- **Заголовки единой жирности:** весь заголовок набирается одним весом `700` без смешивания тонкого и жирного начертания в одной строке; трекинг `-0.02em`, межстрочный `1.12`, `text-wrap: balance`, без точки в конце.
+- **Шрифты:** `Kockers Sans` (веса `400`, `500`, `700`; вес `300` не используется; `font-synthesis: none`, без курсива — выделяй весом), моноширинный — `Cascadia Mono`, `Consolas`, `monospace`.
+- **Заголовки единой жирности:** весь заголовок набирается одним весом `700` без смешивания тонкого и жирного начертания в одной строке; трекинг `-0.02em`, межстрочный по шкале (`1.06`–`1.2`), `text-wrap: balance`, без точки в конце.
 - **Шкала:** `display-56`, `screen-42`, `section-28`, `dialog-22`, `card-18` (`700`), `tile-15` (`700`), `body-14` (`500` в интерфейсе, `400` в длинном тексте и плейсхолдере), `small-13` (`500`), `caption-12` (`500`), `kbd-11` (`700`), `mono-label` (`11px`, uppercase), `mono-code` (`12px`).
 - **Цифры:** включай `font-variant-numeric: tabular-nums` везде, где числа меняются или выровнены столбцом.
 
@@ -38,3 +38,11 @@
 - **Кривые:** основная `--ease: cubic-bezier(0.2, 0, 0, 1)` для всех контролов, входов и выходов; `--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1)` для входа шторки и `--ease-sheet-out: cubic-bezier(0.4, 0, 1, 1)` для её выхода.
 - **Шкала длительностей:** `120ms` нажатие (`scale 0.96` на кнопках, `0.98` на строках), `150ms` выход меню, `180ms` выход диалога/тоста, `200ms` наведение и вход меню, `240ms` вход диалога/тоста, `280ms` выход шторки, `300ms` порог ожидания до показа скелета/спиннера, `320ms` смена страницы, `440ms` вход шторки.
 - **Обязательный каркас:** `data-keys` для клавиатурного фокуса, глобальный `::-webkit-scrollbar` без `scrollbar-width`, запрет `user-select` на хроме, защита подложки модалки `guardScrim`, кнопки со стабильной шириной в одной ячейке grid и полное обнуление анимаций при `prefers-reduced-motion: reduce`.
+
+## 5. Готовый набор `kit/`
+
+- **Файлы:** `kit/tokens.css` (собирается из `tokens.json`, вместе с `@font-face`), `kit/kockers.css` (классы `.t-*`), `kit/kockers.js` (`window.Kockers` без зависимостей), `kit/tailwind.css` (`@theme` для Tailwind 4), `kit/fonts/`, `kit/icons/` (28 иконок), `kit/brand/` (знак Kockers), `kit/docs/components/` (описание каждого компонента).
+- **Порядок подключения:** `tokens.css` → `kockers.css` → `kockers.js`; затем `Kockers.keys()`, `Kockers.theme.follow()`, `Kockers.tips()`, `Kockers.mountIcons()`.
+- **Один вариант на элемент:** `Button` (`p` главная, без модификатора вторичная, `g` тихая, `d` опасная; `s32` / `40` / `s48` / `ib`), `Field` (`44`, `area`, `err`), `Select`, `Chip` (`28` / `s22`; `ac`, `x`), `Card` (`media`, `summary`), `Accordion`, `Tabs` (`t-seg` с ролями вкладок), `Table`, `Dropzone`, `Dialog` (один ряд кнопок), `Sheet`, `Toast`, `Tooltip`, `Menu`, `Toggle`, `Status`, `EmptyState`, `Kbd`, `Scrollbar` (`t-scrollbox`). Свои стили этих элементов с нуля не пишутся.
+- **Подсказки:** подпись иконки-кнопки — `aria-label` и `data-tip`; атрибут `title` не ставится.
+- **Акценты:** `acc-amber`, `acc-sand`, `acc-cobalt`, `acc-gold` (старые `acc-echo`, `acc-markdown`, `acc-horizon`, `acc-buffer` — алиасы до v2.1).
