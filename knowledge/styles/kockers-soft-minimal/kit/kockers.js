@@ -306,7 +306,7 @@
   }
   function showTip(target) {
     clearTimeout(tipTimer);
-    if (!tipEl) { tipEl = document.createElement("span"); tipEl.className = "t-tip"; tipEl.setAttribute("role", "tooltip"); tipEl.id = uid("tip"); tipEl.hidden = true; document.body.appendChild(tipEl); }
+    if (!tipEl) { tipEl = document.createElement("span"); tipEl.className = "t-tip"; tipEl.style.position = "fixed"; tipEl.style.pointerEvents = "none"; tipEl.setAttribute("role", "tooltip"); tipEl.id = uid("tip"); tipEl.hidden = true; document.body.appendChild(tipEl); }
     tipFor = target;
     tipEl.textContent = target.dataset.tip;
     (target.dataset.kbd || "").split(" ").filter(Boolean).forEach(function (k) { var c = document.createElement("span"); c.className = "t-kbd"; c.textContent = k; tipEl.appendChild(c); });

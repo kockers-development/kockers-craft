@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildBrief } from "./core/brief.js";
+import { addKitComponents, initKit, listKitComponents, type KitStack } from "./core/kit.js";
 import {
   checkCommitMessage,
   checkContent,
@@ -44,7 +45,7 @@ interface ParsedArgs {
 function parseArgs(argv: string[]): ParsedArgs {
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
-  const booleanFlags = new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open"]);
+  const booleanFlags = new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open", "icons", "force"]);
 
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -111,6 +112,9 @@ function printHelp(): void {
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
     "  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes \"...\"] [--json]",
     "  craft projects remove --id <id> --scope org|local [--json]",
+    "  craft init --style <id> --stack html|react [--dir ./src/kockers] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
+    "  craft component list --style <id> [--json]",
+    "  craft component add <имена...> --style <id> [--stack react|html] [--dir ./src/components/ui] [--force] [--json]",
     "  craft check <files...> [--commit-msg \"...\"] [--json]",
     "  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body \"...\"] [--json]",
     "  craft validate [--json]",
@@ -394,6 +398,68 @@ async function run(): Promise<void> {
     throw new Error(
       `Неизвестная подкоманда projects: ${sub} (используй list, resolve, set или remove)`,
     );
+  }
+
+  if (command === "init" || command === "component" || command === "components") {
+    const style = getStringFlag(flags, "style") ?? "kockers-soft-minimal";
+    const stackRaw = getStringFlag(flags, "stack") ?? (command === "init" ? undefined : "react");
+    if (stackRaw !== "html" && stackRaw !== "react") {
+      throw new Error("Укажи --stack html или --stack react.");
+    }
+    const stack: KitStack = stackRaw;
+    const cwd = process.cwd();
+    const dir = getStringFlag(flags, "dir");
+    const force = Boolean(flags.force);
+    const printFiles = (files: { path: string; status: string }[]) => {
+      for (const f of files) {
+        const note = f.status === "skipped" ? " (уже есть, пропущен; --force перезапишет)" : "";
+        process.stdout.write(`  ${f.status === "written" ? "+" : "="} ${f.path}${note}\n`);
+      }
+    };
+
+    if (command === "init") {
+      const res = initKit(rootDir, { style, stack, cwd, dir, accent: getStringFlag(flags, "accent"), icons: Boolean(flags.icons), force });
+      if (asJson) {
+        printJson(res);
+        return;
+      }
+      process.stdout.write(`Набор стиля ${res.style} скопирован в ${res.dir}:\n`);
+      printFiles(res.files);
+      process.stdout.write(`\nПодключи в ${stack === "react" ? "точке входа приложения" : "<head>"}:\n${res.imports.map((l) => `  ${l}`).join("\n")}\n`);
+      process.stdout.write(`\nС Tailwind v4 — в главном CSS:\n${res.tailwind.map((l) => `  ${l}`).join("\n")}\n`);
+      return;
+    }
+
+    const sub = positionals[1] ?? "list";
+    if (sub === "list") {
+      const list = listKitComponents(rootDir, style);
+      if (asJson) {
+        printJson({ style, components: list });
+        return;
+      }
+      for (const c of list) {
+        const peers = c.peerDependencies.length ? ` · ${c.peerDependencies.join(", ")}` : "";
+        process.stdout.write(`- ${c.name.padEnd(14)} ${c.stacks.join("/")}${peers}\n`);
+      }
+      return;
+    }
+    if (sub === "add") {
+      const res = addKitComponents(rootDir, { style, stack, names: positionals.slice(2), cwd, dir, force });
+      if (asJson) {
+        printJson(res);
+        return;
+      }
+      process.stdout.write(`Компоненты (${res.components.join(", ")}) добавлены в ${res.dir}:\n`);
+      printFiles(res.files);
+      if (res.peerDependencies.length) {
+        process.stdout.write(`\nНужны зависимости: pnpm add ${res.peerDependencies.join(" ")}\n`);
+      }
+      for (const u of res.usage) {
+        process.stdout.write(`\n${u.name}:\n${u.usage.split("\n").map((l) => `  ${l}`).join("\n")}\n`);
+      }
+      return;
+    }
+    throw new Error(`Неизвестная подкоманда "${sub}" (доступны: list, add).`);
   }
 
   if (command === "check") {

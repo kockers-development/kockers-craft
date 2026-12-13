@@ -108,6 +108,7 @@ node dist/cli.mjs sync-adapters
 | `craft_get` | Возвращает полное содержимое одной или нескольких карточек по `id` |
 | `craft_styles` | Показывает список стилей дизайна или полный `GUIDE.md` и токены выбранного `styleId` |
 | `craft_check` | Проверяет код, русские строки и сообщения коммитов: сетку `4px/8px`, боковые `border-left/right`, `scrollbar-width`, нативные пикеры, градиентный текст, `animation: both`, `ru-text` и маркеры AI |
+| `craft_kit` | Готовый набор стиля: список компонентов (`list`), код компонента (`get`), копирование токенов, CSS, JS и шрифтов в проект (`init`) и компонентов React или HTML с зависимостями (`add`) |
 | `craft_add_entry` | Добавляет или обновляет карточку в `knowledge/`, проверяет секреты и пересобирает индекс |
 | `open_kockers_craft` | Открывает встроенный MCP App дашборда (`ui://kockers-craft/app.html`) |
 
@@ -122,6 +123,8 @@ craft search "прокрутка 165" --platform windows-tauri
 craft get anti-patterns/side-border-on-rounded-card
 craft style list
 craft style show kockers-soft-minimal
+craft init --style kockers-soft-minimal --stack react --accent amber
+craft component add select dialog card --style kockers-soft-minimal
 craft check src/styles.css src/App.tsx --commit-msg "feat(ui): обновил шапку"
 craft add --id desktop-tauri/my-rule --title "..." --kind rule --domain platform --platforms windows-tauri --severity high --summary "..."
 craft validate

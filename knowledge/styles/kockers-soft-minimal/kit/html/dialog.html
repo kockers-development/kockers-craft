@@ -1,0 +1,18 @@
+<div class="t-scrim" id="edit-dialog" hidden>
+  <div class="t-dlg wide" role="dialog" aria-modal="true" aria-labelledby="edit-dialog-title">
+    <h2 id="edit-dialog-title">Редактировать желание</h2>
+    <div class="form">
+      <label class="t-field-wrap"><span class="t-field-label">Название</span><span class="t-field"><input></span></label>
+      <label class="t-field-wrap"><span class="t-field-label">Цена</span><span class="t-field"><input inputmode="numeric"></span></label>
+    </div>
+    <div class="btns">
+      <button type="button" class="t-btn d">Удалить</button>
+      <button type="button" class="t-btn" data-close>Отмена</button>
+      <button type="button" class="t-btn p">Сохранить</button>
+    </div>
+  </div>
+</div>
+<script>
+  const editDialog = Kockers.dialog(document.getElementById("edit-dialog"), { onConfirm: () => editDialog.close() });
+  document.querySelector("#edit-dialog [data-close]").addEventListener("click", () => editDialog.close());
+</script>

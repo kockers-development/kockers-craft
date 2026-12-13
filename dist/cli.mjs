@@ -2,9 +2,9 @@
 import { createRequire as __kcCreateRequire } from "node:module"; const require = __kcCreateRequire(import.meta.url);
 
 // src/cli.ts
-import fs6 from "node:fs";
+import fs7 from "node:fs";
 import os2 from "node:os";
-import path6 from "node:path";
+import path7 from "node:path";
 
 // src/core/loader.ts
 import fs3 from "node:fs";
@@ -2526,9 +2526,220 @@ function buildBrief(index, options = {}) {
   };
 }
 
-// src/core/checker.ts
+// src/core/kit.ts
 import fs4 from "node:fs";
 import path4 from "node:path";
+
+// src/core/kit-tokens.ts
+var KIT_ACCENTS = ["amber", "sand", "cobalt", "gold"];
+function tokenValue(tok, theme, first) {
+  return typeof tok.value === "string" ? tok.value : tok.value[theme] ?? tok.value[first];
+}
+function cssRef(raw) {
+  const m = /^\{(.+)\}$/.exec(raw);
+  return m ? `var(--${m[1]})` : raw;
+}
+function withAccent(tokens, accent) {
+  const color = {
+    ...tokens.color,
+    tokens: tokens.color.tokens.map((t) => {
+      if (t.name === "accent") return { ...t, value: `{acc-${accent}}` };
+      if (t.name === "accent-ink") return { ...t, value: `{acc-${accent}-ink}` };
+      return t;
+    })
+  };
+  return { ...tokens, color };
+}
+function renderKitCss(tokens) {
+  const [first, second] = tokens.color.themes.map((t) => t.id);
+  const themeBlock = (selector, theme, indent = "") => {
+    const lines = [`${indent}${selector} {`];
+    for (const tok of tokens.color.tokens) lines.push(`${indent}  --${tok.name}: ${cssRef(tokenValue(tok, theme, first))};`);
+    for (const tok of tokens.shadow?.tokens ?? []) lines.push(`${indent}  --${tok.name}: ${tokenValue(tok, theme, first)};`);
+    lines.push(`${indent}  color-scheme: ${theme};`, `${indent}}`);
+    return lines.join("\n");
+  };
+  const out = [
+    themeBlock(`:root, [data-theme="${first}"]`, first),
+    `@media (prefers-color-scheme: ${second}) {
+${themeBlock(`:root:not([data-theme="${first}"])`, second, "  ")}
+}`,
+    themeBlock(`[data-theme="${second}"]`, second)
+  ];
+  const stat = [":root {"];
+  for (const [family, block] of Object.entries(tokens)) {
+    const tokensList = block?.tokens;
+    if (Array.isArray(tokensList) && family !== "color" && family !== "shadow") {
+      for (const tok of tokensList) stat.push(`  --${tok.name}: ${String(tok.value)};`);
+    }
+  }
+  for (const [k, v] of Object.entries(tokens.type.families)) stat.push(`  --font-${k}: ${v};`);
+  for (const [alias, target] of Object.entries(tokens.color.aliases?.tokens ?? {})) stat.push(`  --${alias}: var(--${target});`);
+  stat.push("}");
+  out.push(stat.join("\n"));
+  for (const group of tokens.type.groups) {
+    for (const s of group.styles) {
+      const ls = s.letterSpacing ? ` letter-spacing: ${s.letterSpacing};` : "";
+      const tt = s.textTransform ? ` text-transform: ${s.textTransform};` : "";
+      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${ls}${tt} }`);
+    }
+  }
+  for (const f of tokens.type.fonts) {
+    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap; }`);
+  }
+  const radiusNames = { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
+  const tw = ['@import "./tokens.css";', "", "@theme inline {"];
+  tw.push(...tokens.color.tokens.map((t) => `  --color-${t.name}: var(--${t.name});`), "");
+  tw.push(...tokens.radius.tokens.filter((t) => radiusNames[t.name]).map((t) => `  --radius-${radiusNames[t.name]}: ${String(t.value)};`), "");
+  tw.push(`  --font-sans: ${tokens.type.families.sans};`, `  --font-mono: ${tokens.type.families.mono};`, "");
+  tw.push(...tokens.shadow.tokens.map((t) => `  --shadow-${t.name.replace(/^sh-/, "")}: var(--${t.name});`), "");
+  tw.push(...tokens.easing.tokens.map((t) => `  --ease-${t.name === "ease" ? "trail" : t.name.replace(/^ease-/, "")}: ${String(t.value)};`), "");
+  for (const group of tokens.type.groups) {
+    for (const s of group.styles) {
+      tw.push(`  --text-${s.name}: ${s.fontSize};`, `  --text-${s.name}--line-height: ${s.lineHeight};`, `  --text-${s.name}--font-weight: ${s.fontWeight};`);
+      if (s.letterSpacing) tw.push(`  --text-${s.name}--letter-spacing: ${s.letterSpacing};`);
+    }
+  }
+  tw.push("}");
+  return { tokensCss: `${out.join("\n")}
+`, tailwindCss: `${tw.join("\n")}
+` };
+}
+
+// src/core/kit.ts
+var STYLE_ID_RE2 = /^[a-z0-9][a-z0-9-]*$/;
+function kitRoot(rootDir, styleId) {
+  if (!STYLE_ID_RE2.test(styleId)) throw new Error(`\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: "${styleId}".`);
+  const dir = path4.join(rootDir, "knowledge", "styles", styleId, "kit");
+  if (!fs4.existsSync(path4.join(dir, "registry.json"))) {
+    throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${styleId}" \u043D\u0435\u0442 \u0433\u043E\u0442\u043E\u0432\u043E\u0433\u043E \u043D\u0430\u0431\u043E\u0440\u0430 kit/registry.json.`);
+  }
+  return dir;
+}
+function insideOf(base, rel) {
+  const abs = path4.resolve(base, rel);
+  const relBack = path4.relative(base, abs);
+  if (relBack.startsWith("..") || path4.isAbsolute(relBack)) {
+    throw new Error(`\u041F\u0443\u0442\u044C "${rel}" \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u044B "${base}".`);
+  }
+  return abs;
+}
+function loadKitRegistry(rootDir, styleId) {
+  return JSON.parse(fs4.readFileSync(path4.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
+}
+function listKitComponents(rootDir, styleId) {
+  return loadKitRegistry(rootDir, styleId).components.map((c) => ({
+    name: c.name,
+    title: c.title,
+    stacks: [c.html ? "html" : null, c.react ? "react" : null].filter((s) => s !== null),
+    peerDependencies: c.react?.peerDependencies ?? []
+  }));
+}
+function resolveComponents(registry, names, stack) {
+  const byName = new Map(registry.components.map((c) => [c.name.toLowerCase(), c]));
+  const ordered = [];
+  const seen = /* @__PURE__ */ new Set();
+  const visit = (raw, requestedBy) => {
+    const name = raw.trim().toLowerCase();
+    const comp = byName.get(name);
+    if (!comp) {
+      const known = registry.components.map((c) => c.name).join(", ");
+      throw new Error(`\u041A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442 "${raw}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D${requestedBy ? ` (\u043D\u0443\u0436\u0435\u043D \u0434\u043B\u044F ${requestedBy})` : ""}. \u0414\u043E\u0441\u0442\u0443\u043F\u043D\u044B: ${known}.`);
+    }
+    if (seen.has(comp.name)) return;
+    seen.add(comp.name);
+    if (stack === "react") {
+      if (!comp.react) throw new Error(`\u0423 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 "${comp.name}" \u043D\u0435\u0442 React-\u0432\u0435\u0440\u0441\u0438\u0438, \u0432\u043E\u0437\u044C\u043C\u0438 --stack html.`);
+      for (const dep of comp.react.registryDeps) visit(dep, comp.name);
+    } else if (!comp.html) {
+      throw new Error(`\u0423 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 "${comp.name}" \u043D\u0435\u0442 HTML-\u0441\u043D\u0438\u043F\u043F\u0435\u0442\u0430, \u0432\u043E\u0437\u044C\u043C\u0438 --stack react.`);
+    }
+    ordered.push(comp);
+  };
+  for (const n of names) visit(n);
+  return ordered;
+}
+function componentFiles(comp, stack) {
+  return stack === "react" ? comp.react?.files ?? [] : comp.html ? [comp.html] : [];
+}
+function writeFile(target, content, force, results, cwd) {
+  const rel = path4.relative(cwd, target).split(path4.sep).join("/");
+  if (fs4.existsSync(target) && !force) {
+    results.push({ path: rel, status: "skipped" });
+    return;
+  }
+  fs4.mkdirSync(path4.dirname(target), { recursive: true });
+  fs4.writeFileSync(target, content);
+  results.push({ path: rel, status: "written" });
+}
+function importDir(cwd, abs) {
+  const rel = path4.relative(cwd, abs).split(path4.sep).join("/");
+  return rel.startsWith(".") ? rel : `./${rel}`;
+}
+function initKit(rootDir, opts) {
+  const base = kitRoot(rootDir, opts.style);
+  const registry = loadKitRegistry(rootDir, opts.style);
+  if (opts.accent !== void 0 && !KIT_ACCENTS.includes(opts.accent)) {
+    throw new Error(`\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u0430\u043A\u0446\u0435\u043D\u0442 "${opts.accent}". \u0414\u043E\u0441\u0442\u0443\u043F\u043D\u044B: ${KIT_ACCENTS.join(", ")}.`);
+  }
+  const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
+  const results = [];
+  for (const rel of registry.core.files) {
+    let content = fs4.readFileSync(insideOf(base, rel));
+    if (rel === "tokens.css" && opts.accent) {
+      const tokens = JSON.parse(fs4.readFileSync(path4.join(base, "..", "tokens.json"), "utf8"));
+      content = renderKitCss(withAccent(tokens, opts.accent)).tokensCss;
+    }
+    writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);
+  }
+  if (opts.icons) {
+    const iconsDir = path4.join(base, "icons");
+    for (const f of fs4.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
+      writeFile(insideOf(target, `icons/${f}`), fs4.readFileSync(path4.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
+    }
+  }
+  const dir = importDir(opts.cwd, target);
+  const fill = (lines) => lines.map((l) => l.replaceAll("{dir}", dir));
+  return {
+    style: opts.style,
+    stack: opts.stack,
+    dir,
+    accent: opts.accent ?? null,
+    files: results,
+    imports: fill(opts.stack === "react" ? registry.core.react : registry.core.html),
+    tailwind: fill(registry.core.tailwind)
+  };
+}
+function addKitComponents(rootDir, opts) {
+  if (opts.names.length === 0) throw new Error("\u0423\u043A\u0430\u0436\u0438 \u0445\u043E\u0442\u044F \u0431\u044B \u043E\u0434\u0438\u043D \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442.");
+  const base = kitRoot(rootDir, opts.style);
+  const registry = loadKitRegistry(rootDir, opts.style);
+  const comps = resolveComponents(registry, opts.names, opts.stack);
+  const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/components/ui" : "kockers/components"));
+  const results = [];
+  const done = /* @__PURE__ */ new Set();
+  for (const comp of comps) {
+    for (const rel of componentFiles(comp, opts.stack)) {
+      if (done.has(rel)) continue;
+      done.add(rel);
+      writeFile(insideOf(target, path4.basename(rel)), fs4.readFileSync(insideOf(base, rel)), Boolean(opts.force), results, opts.cwd);
+    }
+  }
+  const requested = new Set(opts.names.map((n) => n.trim().toLowerCase()));
+  return {
+    style: opts.style,
+    stack: opts.stack,
+    dir: importDir(opts.cwd, target),
+    components: comps.map((c) => c.name),
+    files: results,
+    peerDependencies: [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
+    usage: comps.filter((c) => requested.has(c.name)).map((c) => ({ name: c.name, usage: c.usage }))
+  };
+}
+
+// src/core/checker.ts
+import fs5 from "node:fs";
+import path5 from "node:path";
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([
   ".css",
   ".scss",
@@ -2647,11 +2858,11 @@ var AI_COMMIT_RULES = [
 var SKIP_TEXT_LINE_RE = /(^|[^\w.])(assert\w*!?|expect|describe|it|test)\s*\(|console\.(log|debug|info|warn|error|trace)|tracing::|println!|eprintln!|^\s*RegExp\(|new\s+RegExp\(/;
 function isUiFile(filePath) {
   if (!filePath) return false;
-  return UI_EXTENSIONS.has(path4.extname(filePath).toLowerCase());
+  return UI_EXTENSIONS.has(path5.extname(filePath).toLowerCase());
 }
 function isTextCheckableFile(filePath) {
   if (!filePath) return false;
-  return TEXT_EXTENSIONS.has(path4.extname(filePath).toLowerCase());
+  return TEXT_EXTENSIONS.has(path5.extname(filePath).toLowerCase());
 }
 function stripLineComments(line) {
   let quote = null;
@@ -3166,7 +3377,7 @@ function checkRuTextLines(content, fileLabel, treatAsPlain, issues) {
 function checkContent(content, filePath) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
-  const ext = filePath ? path4.extname(filePath).toLowerCase() : "";
+  const ext = filePath ? path5.extname(filePath).toLowerCase() : "";
   const isCssLike = ext === ".css" || ext === ".scss" || ext === ".sass" || ext === ".less";
   const isMarkupUi = ext === ".tsx" || ext === ".jsx" || ext === ".html" || ext === ".htm" || ext === ".vue" || ext === ".svelte";
   const isUnknownFile = !filePath || !ext;
@@ -3207,9 +3418,9 @@ function checkCommitMessage(msg) {
 function expandFileTargets(targets) {
   const files = [];
   for (const target of targets) {
-    const abs = path4.resolve(target);
-    if (!fs4.existsSync(abs)) continue;
-    const stat = fs4.statSync(abs);
+    const abs = path5.resolve(target);
+    if (!fs5.existsSync(abs)) continue;
+    const stat = fs5.statSync(abs);
     if (stat.isFile()) {
       files.push(abs);
       continue;
@@ -3220,17 +3431,17 @@ function expandFileTargets(targets) {
         const dir = stack.pop();
         let entries;
         try {
-          entries = fs4.readdirSync(dir, { withFileTypes: true });
+          entries = fs5.readdirSync(dir, { withFileTypes: true });
         } catch {
           continue;
         }
         for (const item of entries) {
           if (item.isDirectory()) {
             if (!IGNORED_DIRS.has(item.name)) {
-              stack.push(path4.join(dir, item.name));
+              stack.push(path5.join(dir, item.name));
             }
           } else if (item.isFile() && (isUiFile(item.name) || isTextCheckableFile(item.name))) {
-            files.push(path4.join(dir, item.name));
+            files.push(path5.join(dir, item.name));
           }
         }
       }
@@ -3261,8 +3472,8 @@ function checkFiles(filePaths) {
   const expanded = expandFileTargets(filePaths);
   const allIssues = [];
   for (const absPath of expanded) {
-    const content = fs4.readFileSync(absPath, "utf8");
-    const rel = path4.relative(process.cwd(), absPath) || absPath;
+    const content = fs5.readFileSync(absPath, "utf8");
+    const rel = path5.relative(process.cwd(), absPath) || absPath;
     allIssues.push(...checkContent(content, rel));
   }
   return summarizeIssues(expanded.length, allIssues);
@@ -3473,9 +3684,9 @@ function searchEntries(index, filter = {}) {
 
 // src/ui-server.ts
 import { execFileSync } from "node:child_process";
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import http from "node:http";
-import path5 from "node:path";
+import path6 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var DEFAULT_PORT = 4177;
 var MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -3653,7 +3864,7 @@ function withMergedProjects(rootDir, baseIndex) {
   };
 }
 function loadMergedUiIndex(rootDir) {
-  const writable = fs5.existsSync(path5.join(rootDir, "knowledge"));
+  const writable = fs6.existsSync(path6.join(rootDir, "knowledge"));
   const rawIndex = writable ? loadKnowledge(rootDir, { strict: false }).index : loadIndexFromDiskOrDist(rootDir);
   return {
     writable,
@@ -3662,7 +3873,7 @@ function loadMergedUiIndex(rootDir) {
 }
 function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
   const agentationEnabled = Boolean(options.agentation) || process.env.KOCKERS_CRAFT_AGENTATION === "1";
-  const agentationBundlePath = path5.join(rootDir, ".tmp", "agentation-overlay.js");
+  const agentationBundlePath = path6.join(rootDir, ".tmp", "agentation-overlay.js");
   return async (req, res) => {
     const boundPort = resolveBoundPort(req, getBoundPort);
     if (!isHostAllowed(req, boundPort)) {
@@ -3680,16 +3891,16 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
     }
     try {
       if (method === "GET" && (pathname === "/" || pathname === "/index.html")) {
-        const htmlPath = path5.join(rootDir, "dist", "app.html");
-        if (!fs5.existsSync(htmlPath)) {
+        const htmlPath = path6.join(rootDir, "dist", "app.html");
+        if (!fs6.existsSync(htmlPath)) {
           res.writeHead(503, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           res.end(
             '<!doctype html><meta charset="utf-8"><title>Kockers Craft</title><body><h1>UI \u043D\u0435 \u0441\u043E\u0431\u0440\u0430\u043D</h1><p>\u0417\u0430\u043F\u0443\u0441\u0442\u0438 <code>pnpm run build:ui</code> \u0432 \u043A\u043E\u0440\u043D\u0435 \u0440\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u044F.</p></body>'
           );
           return;
         }
-        let html = fs5.readFileSync(htmlPath, "utf8");
-        if (agentationEnabled && fs5.existsSync(agentationBundlePath)) {
+        let html = fs6.readFileSync(htmlPath, "utf8");
+        if (agentationEnabled && fs6.existsSync(agentationBundlePath)) {
           html = html.replace(
             "</body>",
             '<script src="/__dev/agentation.js"></script></body>'
@@ -3703,7 +3914,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
         return;
       }
       if (method === "GET" && pathname === "/__dev/agentation.js") {
-        if (!agentationEnabled || !fs5.existsSync(agentationBundlePath)) {
+        if (!agentationEnabled || !fs6.existsSync(agentationBundlePath)) {
           sendError(res, 404, "Agentation dev-\u043E\u0432\u0435\u0440\u043B\u0435\u0439 \u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D");
           return;
         }
@@ -3711,7 +3922,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           "Content-Type": "application/javascript; charset=utf-8",
           "Cache-Control": "no-store"
         });
-        res.end(fs5.readFileSync(agentationBundlePath));
+        res.end(fs6.readFileSync(agentationBundlePath));
         return;
       }
       if (method === "GET" && pathname.startsWith("/fonts/")) {
@@ -3720,12 +3931,12 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           sendError(res, 400, "\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u043E\u0435 \u0438\u043C\u044F \u0448\u0440\u0438\u0444\u0442\u0430");
           return;
         }
-        const fontPath = path5.join(rootDir, "assets", "fonts", fontName);
-        if (!fs5.existsSync(fontPath)) {
+        const fontPath = path6.join(rootDir, "assets", "fonts", fontName);
+        if (!fs6.existsSync(fontPath)) {
           sendError(res, 404, "\u0428\u0440\u0438\u0444\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
           return;
         }
-        const buf = fs5.readFileSync(fontPath);
+        const buf = fs6.readFileSync(fontPath);
         res.writeHead(200, {
           "Content-Type": "font/woff2",
           "Cache-Control": "public, max-age=86400"
@@ -3734,8 +3945,8 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
         return;
       }
       if (method === "GET" && pathname === "/assets/logo.svg") {
-        const logoPath = path5.join(rootDir, "assets", "logo.svg");
-        if (!fs5.existsSync(logoPath)) {
+        const logoPath = path6.join(rootDir, "assets", "logo.svg");
+        if (!fs6.existsSync(logoPath)) {
           sendError(res, 404, "\u041B\u043E\u0433\u043E\u0442\u0438\u043F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
           return;
         }
@@ -3743,7 +3954,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           "Content-Type": "image/svg+xml; charset=utf-8",
           "Cache-Control": "public, max-age=3600"
         });
-        res.end(fs5.readFileSync(logoPath));
+        res.end(fs6.readFileSync(logoPath));
         return;
       }
       if (method === "GET" && pathname === "/api/data") {
@@ -3753,7 +3964,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           localProjectsHint: LOCAL_PROJECTS_HINT,
           mode: "local",
           writable,
-          repoName: path5.basename(rootDir)
+          repoName: path6.basename(rootDir)
         });
         return;
       }
@@ -3874,10 +4085,10 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           return;
         }
         const stageTargets = [];
-        if (fs5.existsSync(path5.join(rootDir, "knowledge"))) {
+        if (fs6.existsSync(path6.join(rootDir, "knowledge"))) {
           stageTargets.push("knowledge");
         }
-        if (fs5.existsSync(path5.join(rootDir, "dist", "index.json"))) {
+        if (fs6.existsSync(path6.join(rootDir, "dist", "index.json"))) {
           stageTargets.push("dist/index.json");
         }
         if (stageTargets.length === 0) {
@@ -3995,11 +4206,11 @@ async function startUiServer(options = {}) {
 function isExecutedDirectly() {
   const entry = process.argv[1];
   if (!entry) return false;
-  if (!/^ui-server\.(?:ts|js|mjs)$/i.test(path5.basename(entry))) return false;
+  if (!/^ui-server\.(?:ts|js|mjs)$/i.test(path6.basename(entry))) return false;
   try {
-    return fs5.realpathSync(entry) === fs5.realpathSync(fileURLToPath2(import.meta.url));
+    return fs6.realpathSync(entry) === fs6.realpathSync(fileURLToPath2(import.meta.url));
   } catch {
-    return path5.resolve(entry) === path5.resolve(fileURLToPath2(import.meta.url));
+    return path6.resolve(entry) === path6.resolve(fileURLToPath2(import.meta.url));
   }
 }
 if (isExecutedDirectly()) {
@@ -4022,7 +4233,7 @@ if (isExecutedDirectly()) {
 function parseArgs(argv) {
   const positionals = [];
   const flags = {};
-  const booleanFlags = /* @__PURE__ */ new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open"]);
+  const booleanFlags = /* @__PURE__ */ new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open", "icons", "force"]);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--") {
@@ -4085,6 +4296,9 @@ function printHelp() {
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
     '  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes "..."] [--json]',
     "  craft projects remove --id <id> --scope org|local [--json]",
+    "  craft init --style <id> --stack html|react [--dir ./src/kockers] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
+    "  craft component list --style <id> [--json]",
+    "  craft component add <\u0438\u043C\u0435\u043D\u0430...> --style <id> [--stack react|html] [--dir ./src/components/ui] [--force] [--json]",
     '  craft check <files...> [--commit-msg "..."] [--json]',
     '  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body "..."] [--json]',
     "  craft validate [--json]",
@@ -4364,6 +4578,80 @@ ${project.notes ? `  notes: ${project.notes}
       `\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043F\u043E\u0434\u043A\u043E\u043C\u0430\u043D\u0434\u0430 projects: ${sub} (\u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 list, resolve, set \u0438\u043B\u0438 remove)`
     );
   }
+  if (command === "init" || command === "component" || command === "components") {
+    const style = getStringFlag(flags, "style") ?? "kockers-soft-minimal";
+    const stackRaw = getStringFlag(flags, "stack") ?? (command === "init" ? void 0 : "react");
+    if (stackRaw !== "html" && stackRaw !== "react") {
+      throw new Error("\u0423\u043A\u0430\u0436\u0438 --stack html \u0438\u043B\u0438 --stack react.");
+    }
+    const stack = stackRaw;
+    const cwd = process.cwd();
+    const dir = getStringFlag(flags, "dir");
+    const force = Boolean(flags.force);
+    const printFiles = (files) => {
+      for (const f of files) {
+        const note = f.status === "skipped" ? " (\u0443\u0436\u0435 \u0435\u0441\u0442\u044C, \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D; --force \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0448\u0435\u0442)" : "";
+        process.stdout.write(`  ${f.status === "written" ? "+" : "="} ${f.path}${note}
+`);
+      }
+    };
+    if (command === "init") {
+      const res = initKit(rootDir, { style, stack, cwd, dir, accent: getStringFlag(flags, "accent"), icons: Boolean(flags.icons), force });
+      if (asJson) {
+        printJson(res);
+        return;
+      }
+      process.stdout.write(`\u041D\u0430\u0431\u043E\u0440 \u0441\u0442\u0438\u043B\u044F ${res.style} \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D \u0432 ${res.dir}:
+`);
+      printFiles(res.files);
+      process.stdout.write(`
+\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u0432 ${stack === "react" ? "\u0442\u043E\u0447\u043A\u0435 \u0432\u0445\u043E\u0434\u0430 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F" : "<head>"}:
+${res.imports.map((l) => `  ${l}`).join("\n")}
+`);
+      process.stdout.write(`
+\u0421 Tailwind v4 \u2014 \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u043C CSS:
+${res.tailwind.map((l) => `  ${l}`).join("\n")}
+`);
+      return;
+    }
+    const sub = positionals[1] ?? "list";
+    if (sub === "list") {
+      const list = listKitComponents(rootDir, style);
+      if (asJson) {
+        printJson({ style, components: list });
+        return;
+      }
+      for (const c of list) {
+        const peers = c.peerDependencies.length ? ` \xB7 ${c.peerDependencies.join(", ")}` : "";
+        process.stdout.write(`- ${c.name.padEnd(14)} ${c.stacks.join("/")}${peers}
+`);
+      }
+      return;
+    }
+    if (sub === "add") {
+      const res = addKitComponents(rootDir, { style, stack, names: positionals.slice(2), cwd, dir, force });
+      if (asJson) {
+        printJson(res);
+        return;
+      }
+      process.stdout.write(`\u041A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B (${res.components.join(", ")}) \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B \u0432 ${res.dir}:
+`);
+      printFiles(res.files);
+      if (res.peerDependencies.length) {
+        process.stdout.write(`
+\u041D\u0443\u0436\u043D\u044B \u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u0441\u0442\u0438: pnpm add ${res.peerDependencies.join(" ")}
+`);
+      }
+      for (const u of res.usage) {
+        process.stdout.write(`
+${u.name}:
+${u.usage.split("\n").map((l) => `  ${l}`).join("\n")}
+`);
+      }
+      return;
+    }
+    throw new Error(`\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043F\u043E\u0434\u043A\u043E\u043C\u0430\u043D\u0434\u0430 "${sub}" (\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B: list, add).`);
+  }
   if (command === "check") {
     const targets = positionals.slice(1);
     const commitMsg = getStringFlag(flags, "commit-msg", "commitMsg");
@@ -4375,7 +4663,7 @@ ${project.notes ? `  notes: ${project.notes}
     }
     const fileTargets = targets.filter((t) => t !== "-");
     if (targets.includes("-")) {
-      const stdinText = fs6.readFileSync(0, "utf8");
+      const stdinText = fs7.readFileSync(0, "utf8");
       filesChecked += 1;
       issues.push(...checkContent(stdinText));
     }
@@ -4514,15 +4802,15 @@ ${summary}
     return;
   }
   if (command === "sync-adapters") {
-    const srcSkill = path6.join(rootDir, "skills", "kockers-craft", "SKILL.md");
-    const destSkillDir = path6.join(os2.homedir(), ".agents", "skills", "kockers-craft");
-    const destSkill = path6.join(destSkillDir, "SKILL.md");
-    const serverPath = path6.join(rootDir, "dist", "server.mjs").split(path6.sep).join("/");
-    const cliPath = path6.join(rootDir, "dist", "cli.mjs").split(path6.sep).join("/");
+    const srcSkill = path7.join(rootDir, "skills", "kockers-craft", "SKILL.md");
+    const destSkillDir = path7.join(os2.homedir(), ".agents", "skills", "kockers-craft");
+    const destSkill = path7.join(destSkillDir, "SKILL.md");
+    const serverPath = path7.join(rootDir, "dist", "server.mjs").split(path7.sep).join("/");
+    const cliPath = path7.join(rootDir, "dist", "cli.mjs").split(path7.sep).join("/");
     let copiedSkill = false;
-    if (!flags["dry-run"] && fs6.existsSync(srcSkill)) {
-      fs6.mkdirSync(destSkillDir, { recursive: true });
-      fs6.copyFileSync(srcSkill, destSkill);
+    if (!flags["dry-run"] && fs7.existsSync(srcSkill)) {
+      fs7.mkdirSync(destSkillDir, { recursive: true });
+      fs7.copyFileSync(srcSkill, destSkill);
       copiedSkill = true;
     }
     const adapters = {
