@@ -104,7 +104,7 @@ const PAGE_AUDIT = String.raw`(async () => {
   for (const el of all("body *")) {
     if (ignored(el) || !ownText(el) || el.closest(".t-scroll, .t-scrollbox, input, textarea, select, option")) continue;
     const s = cs(el);
-    if (s.display === "inline" || s.overflowY !== "visible" || el.clientHeight === 0) continue;
+    if (s.display === "inline" || s.overflowY !== "visible" || el.clientHeight === 0 || !/^(none)?$/.test(s.getPropertyValue("text-box-trim"))) continue;
     if (el.scrollHeight > el.clientHeight + 2) add("dom-overflow-y", "error", el, "текст вылезает за блок по высоте (" + el.scrollHeight + " > " + el.clientHeight + " px)", "Запрети перенос (white-space: nowrap + многоточие) или убери фиксированную высоту");
   }
 
@@ -134,6 +134,7 @@ const PAGE_AUDIT = String.raw`(async () => {
     if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu")) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
+    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || (s.flexDirection.startsWith("column") && el.children.length >= 2))) continue;
     if (r.height > 50) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка 32/40/48 с white-space: nowrap; длинную подпись сократи");
     else if (!near(r.height, [32, 40, 48], 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне 32/40/48", "Используй .t-btn и модификаторы s32 / s48");
     if (px(s.borderTopLeftRadius) < Math.min(r.height, r.width) / 2 - 1) add("dom-style-buttons", "error", el, "радиус " + s.borderTopLeftRadius + " — не капсула", "border-radius: 999px (капсула) или круг");

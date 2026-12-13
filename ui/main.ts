@@ -5,6 +5,7 @@ import type {
   StyleDefinition,
 } from "../src/core/types.js";
 import { FALLBACK_INDEX, type ToastKind, createIcon, h } from "./demos.js";
+import { kitComponentCount } from "./components-view.js";
 import {
   type AppActions,
   type EntryFormValues,
@@ -69,6 +70,7 @@ const elCountCatalog = document.getElementById("count-catalog") as HTMLElement;
 const elCountAnti = document.getElementById("count-anti-patterns") as HTMLElement;
 const elCountStyles = document.getElementById("count-styles") as HTMLElement;
 const elCountProjects = document.getElementById("count-projects") as HTMLElement;
+const elCountComponents = document.getElementById("count-components") as HTMLElement;
 const elMainScroll = document.getElementById("main-scroll") as HTMLElement;
 const elMainContent = document.getElementById("main-content") as HTMLElement;
 const elDrawerScrim = document.getElementById("drawer-scrim") as HTMLElement;
@@ -473,6 +475,7 @@ function syncHeader(): void {
   elCountAnti.textContent = String(antiCount);
   elCountStyles.textContent = String(state.index.styles.length);
   elCountProjects.textContent = String(state.projects.length);
+  elCountComponents.textContent = String(kitComponentCount());
 
   for (const btn of Array.from(elMainTabs.querySelectorAll<HTMLButtonElement>(".nav-tab"))) {
     const active = btn.dataset.tab === state.tab;
@@ -1118,7 +1121,7 @@ function handleToolPayload(structured: Record<string, unknown> | undefined): voi
     }
     if (typeof structured.initialTab === "string") {
       const t = structured.initialTab as TabId;
-      if (t === "catalog" || t === "anti-patterns" || t === "styles" || t === "projects") {
+      if (t === "catalog" || t === "anti-patterns" || t === "styles" || t === "components" || t === "projects") {
         state.tab = t;
       }
     }
@@ -1165,7 +1168,7 @@ function setupMcpMessageListener(): void {
       if (args) {
         if (typeof args.tab === "string") {
           const t = args.tab as TabId;
-          if (t === "catalog" || t === "anti-patterns" || t === "styles" || t === "projects") {
+          if (t === "catalog" || t === "anti-patterns" || t === "styles" || t === "components" || t === "projects") {
             state.tab = t;
           }
         }

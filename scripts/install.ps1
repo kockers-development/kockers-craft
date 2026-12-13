@@ -1,22 +1,20 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
 $Repo = "kockers-development/kockers-craft"
 $PluginDir = Join-Path $HOME ".gemini\config\plugins\kockers-craft"
-$AgentsSkillsDir = Join-Path $HOME ".agents\skills"
-$TargetSkillDir = Join-Path $AgentsSkillsDir "kockers-craft"
 
 function Require-Node {
   if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    throw "Node.js 20+ не найден в PATH. Установи Node.js и повтори запуск."
+    throw "Node.js 22.4+ не найден в PATH. Установи Node.js и повтори запуск."
   }
-  $major = [int]((node -v).TrimStart('v').Split('.')[0])
-  if ($major -lt 20) {
-    throw "Требуется Node.js 20 или новее (найдена $(node -v))."
+  $ver = (node -v).TrimStart('v').Split('.')
+  if ([int]$ver[0] -lt 22 -or ([int]$ver[0] -eq 22 -and [int]$ver[1] -lt 4)) {
+    throw "Требуется Node.js 22.4 или новее (найдена $(node -v))."
   }
 }
 
 Require-Node
-New-Item -ItemType Directory -Force -Path (Split-Path $PluginDir), $AgentsSkillsDir | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $PluginDir) | Out-Null
 
 if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $PluginDir ".git"))) {
   Write-Host "Обновляю kockers-craft..."
@@ -47,10 +45,15 @@ if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $
   }
 }
 
-if (Test-Path $TargetSkillDir) { Remove-Item $TargetSkillDir -Recurse -Force }
-Copy-Item "$PluginDir\skills\kockers-craft" $TargetSkillDir -Recurse -Force
+node "$PluginDir\dist\cli.mjs" setup --apply
+
+$BinDir = Join-Path $HOME ".local\bin"
+$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (-not (($UserPath -split ';') -contains $BinDir)) {
+  [Environment]::SetEnvironmentVariable("Path", (@($UserPath, $BinDir) | Where-Object { $_ }) -join ';', "User")
+  Write-Host "$BinDir добавлен в PATH пользователя — открой новый терминал, чтобы команда craft заработала."
+}
 
 Write-Host "Готово: $PluginDir"
-Write-Host "Скилл kockers-craft скопирован в $TargetSkillDir"
-Write-Host "Локальный дашборд: node `"$PluginDir\dist\cli.mjs`" ui"
-Write-Host "Перезапусти Antigravity — MCP-сервер, хук и дашборд Kockers Craft появятся автоматически."
+Write-Host "Локальный дашборд: craft ui"
+Write-Host "Перезапусти агентов — MCP-сервер, скилл и хук Kockers Craft подхватятся автоматически."

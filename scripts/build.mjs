@@ -135,6 +135,22 @@ async function buildHook() {
   await buildNodeBundle("src/hook.ts", "hook.mjs", { label: "hook" });
 }
 
+const GALLERY_STYLE = "kockers-soft-minimal";
+
+function readKitGallery() {
+  const kitDir = path.join(ROOT, "knowledge", "styles", GALLERY_STYLE, "kit");
+  const read = (rel) => fs.readFileSync(path.join(kitDir, rel), "utf8");
+  const registry = JSON.parse(read("registry.json"));
+  return {
+    style: GALLERY_STYLE,
+    css: `${read("tokens.css").replaceAll('url("fonts/', 'url("/fonts/')}\n${read("kockers.css")}`,
+    js: read("kockers.js"),
+    components: registry.components
+      .filter((c) => c.html)
+      .map((c) => ({ name: c.name, title: c.title, html: read(c.html), usage: c.usage ?? "" })),
+  };
+}
+
 async function buildUi() {
   const mainTsPath = path.join(ROOT, "ui", "main.ts");
   const stylesCssPath = path.join(ROOT, "ui", "styles.css");
@@ -156,6 +172,7 @@ async function buildUi() {
     platform: "browser",
     minify: true,
     legalComments: "none",
+    define: { __KOCKERS_KIT__: JSON.stringify(readKitGallery()) },
   });
 
   const jsCode = bundled.outputFiles[0].text.replace(/<\/script>/gi, "<\\/script>");

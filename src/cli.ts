@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildBrief } from "./core/brief.js";
+import { agentsSnippet, formatSetupReport, setupAgents } from "./core/adapters.js";
 import { formatAuditReport, runAudit } from "./core/auditor.js";
 import { addKitComponents, initKit, listKitComponents, type KitStack } from "./core/kit.js";
 import {
@@ -48,7 +48,7 @@ interface ParsedArgs {
 function parseArgs(argv: string[]): ParsedArgs {
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
-  const booleanFlags = new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open", "icons", "force"]);
+  const booleanFlags = new Set(["json", "help", "h", "version", "v", "install", "dry-run", "agentation", "no-open", "icons", "force", "apply"]);
 
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -123,7 +123,7 @@ function printHelp(): void {
     "  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body \"...\"] [--json]",
     "  craft validate [--json]",
     "  craft ui [--port 4177]",
-    "  craft sync-adapters [--dry-run] [--json]",
+    "  craft setup [--apply] [--json]   (шим craft в ~/.local/bin, скилл и MCP для агентов; без --apply только план)",
   ];
   process.stdout.write(`${lines.join("\n")}\n`);
 }
@@ -425,13 +425,14 @@ async function run(): Promise<void> {
     if (command === "init") {
       const res = initKit(rootDir, { style, stack, cwd, dir, accent: getStringFlag(flags, "accent"), icons: Boolean(flags.icons), force });
       if (asJson) {
-        printJson(res);
+        printJson({ ...res, agentsSnippet: agentsSnippet(res.style) });
         return;
       }
       process.stdout.write(`Набор стиля ${res.style} скопирован в ${res.dir}:\n`);
       printFiles(res.files);
       process.stdout.write(`\nПодключи в ${stack === "react" ? "точке входа приложения" : "<head>"}:\n${res.imports.map((l) => `  ${l}`).join("\n")}\n`);
       process.stdout.write(`\nС Tailwind v4 — в главном CSS:\n${res.tailwind.map((l) => `  ${l}`).join("\n")}\n`);
+      process.stdout.write(`\nДопиши в AGENTS.md или CLAUDE.md проекта:\n${agentsSnippet(res.style)}\n`);
       return;
     }
 
@@ -631,58 +632,15 @@ async function run(): Promise<void> {
     return;
   }
 
-  if (command === "sync-adapters") {
-    const srcSkill = path.join(rootDir, "skills", "kockers-craft", "SKILL.md");
-    const destSkillDir = path.join(os.homedir(), ".agents", "skills", "kockers-craft");
-    const destSkill = path.join(destSkillDir, "SKILL.md");
-    const serverPath = path.join(rootDir, "dist", "server.mjs").split(path.sep).join("/");
-    const cliPath = path.join(rootDir, "dist", "cli.mjs").split(path.sep).join("/");
-
-    let copiedSkill = false;
-    if (!flags["dry-run"] && fs.existsSync(srcSkill)) {
-      fs.mkdirSync(destSkillDir, { recursive: true });
-      fs.copyFileSync(srcSkill, destSkill);
-      copiedSkill = true;
-    }
-
-    const adapters = {
-      skillSource: srcSkill,
-      skillTarget: destSkill,
-      copiedSkill,
-      mcp: {
-        claudeCode: `claude mcp add kockers-craft -- node "${serverPath}"`,
-        cursorMcpJson: {
-          mcpServers: {
-            "kockers-craft": {
-              command: "node",
-              args: [serverPath],
-            },
-          },
-        },
-        codexConfigToml: `[mcp_servers.kockers-craft]\ncommand = "node"\nargs = ["${serverPath}"]`,
-        cliFallback: `node "${cliPath}" brief --platform windows-tauri --task new-app`,
-      },
-    };
-
+  if (command === "setup" || command === "sync-adapters") {
+    const result = setupAgents({ rootDir, apply: Boolean(flags.apply) });
     if (asJson) {
-      printJson(adapters);
+      printJson(result);
       return;
     }
-
-    process.stdout.write(
-      copiedSkill
-        ? `Скилл скопирован в ${destSkill}\n\n`
-        : `Скилл: ${srcSkill} -> ${destSkill} (не скопирован)\n\n`,
-    );
-    process.stdout.write(`Claude Code:\n  ${adapters.mcp.claudeCode}\n\n`);
-    process.stdout.write(
-      `Cursor (.cursor/mcp.json):\n${JSON.stringify(adapters.mcp.cursorMcpJson, null, 2)}\n\n`,
-    );
-    process.stdout.write(`Codex (~/.codex/config.toml):\n${adapters.mcp.codexConfigToml}\n\n`);
-    process.stdout.write(`CLI для агентов без MCP:\n  ${adapters.mcp.cliFallback}\n`);
+    process.stdout.write(`${formatSetupReport(result)}\n`);
     return;
   }
-
   throw new Error(`Неизвестная команда: ${command}. Запусти craft --help для справки.`);
 }
 

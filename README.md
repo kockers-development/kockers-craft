@@ -5,7 +5,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Antigravity-MCP%20App-3d8bff?style=flat-square" alt="Antigravity MCP App" />
-    <img src="https://img.shields.io/badge/Node.js-20%2B-5fc98a?style=flat-square" alt="Node.js 20+" />
+    <img src="https://img.shields.io/badge/Node.js-22.4%2B-5fc98a?style=flat-square" alt="Node.js 22.4+" />
     <img src="https://img.shields.io/badge/license-MIT-a8a8af?style=flat-square" alt="MIT License" />
   </p>
 </div>
@@ -49,37 +49,24 @@ irm https://raw.githubusercontent.com/kockers-development/kockers-craft/main/scr
 curl -fsSL https://raw.githubusercontent.com/kockers-development/kockers-craft/main/scripts/install.sh | sh
 ```
 
-После установки перезапусти Antigravity — MCP-сервер, хук проверки, дашборд в сайдбаре и скилл `/kockers-craft` подключатся автоматически.
+Установщик требует Node.js 22.4+ и сам запускает `craft setup --apply`: кладёт команду `craft` в `~/.local/bin` (на Windows добавляет папку в `PATH` пользователя), копирует скилл `kockers-craft` и прописывает MCP-сервер найденным агентам. После установки перезапусти агентов.
 
 ## Подключение к разным агентам
 
-Команда копирует локальный скилл и выводит готовые конфиги подключения:
-
 ```sh
-node dist/cli.mjs sync-adapters
+craft setup          # план: что будет записано
+craft setup --apply  # записать
 ```
 
-- **Claude Code:**
-  ```sh
-  claude mcp add kockers-craft -- node ~/.gemini/config/plugins/kockers-craft/dist/server.mjs
-  ```
-- **Cursor (`.cursor/mcp.json`):**
-  ```json
-  {
-    "mcpServers": {
-      "kockers-craft": {
-        "command": "node",
-        "args": ["~/.gemini/config/plugins/kockers-craft/dist/server.mjs"]
-      }
-    }
-  }
-  ```
-- **Codex (`~/.codex/config.toml`):**
-  ```toml
-  [mcp_servers.kockers-craft]
-  command = "node"
-  args = ["~/.gemini/config/plugins/kockers-craft/dist/server.mjs"]
-  ```
+| Агент | Что делает `craft setup --apply` |
+|---|---|
+| Antigravity | плагин в `~/.gemini/config/plugins/kockers-craft`, скилл в `~/.agents/skills/` |
+| OpenCode | сервер в `mcp` файла `~/.config/opencode/opencode.json`, скилл в `~/.config/opencode/skills/` |
+| Claude Code | скилл в `~/.claude/skills/`; сервер — печатает команду `claude mcp add --scope user kockers-craft -- node <путь>/dist/server.mjs` |
+| Cursor, Kimi | сервер в `mcpServers` файла `~/.cursor/mcp.json` или `~/.kimi/mcp.json`, если папка агента есть |
+| Codex | секция `[mcp_servers.kockers-craft]` в `~/.codex/config.toml`, если папка есть |
+
+Чужие ключи в конфигах сохраняются, перед первой правкой рядом кладётся копия `*.kockers.bak`. Файл, который не разбирается как JSON (например, с комментариями), не трогается — команда попросит добавить сервер вручную. `craft setup` и `craft init` печатают вставку из 5 строк для `AGENTS.md` или `CLAUDE.md` проекта.
 
 ## Реестр проектов и защита своего дизайна
 

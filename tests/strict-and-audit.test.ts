@@ -23,6 +23,7 @@ describe("craft_check --style", () => {
       ".card { border-radius: 28px; border: 0; }",
       ".row { border-radius: 6px; border: 1px solid #333; }",
       ".x:focus-visible { border-radius: 28px; border: 2px solid var(--acc); }",
+      ".spinner { border-radius: 999px; border: 2px solid currentColor; border-top-color: transparent; }",
     ]) {
       assert.ok(!rules(ok).some((r) => r.startsWith("card-colored-border")), ok);
     }
