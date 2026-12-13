@@ -164,14 +164,16 @@ export function setupAgents(options: SetupOptions): SetupResult {
     actions.push({ agent: "opencode", target: at(".config", "opencode"), status: "skip", note: "не найден" });
   }
 
+  const kimiDir = has(".kimi-code") ? ".kimi-code" : ".kimi";
   for (const [agent, dir, file] of [
     ["cursor", ".cursor", "mcp.json"],
-    ["kimi", ".kimi", "mcp.json"],
+    ["kimi", kimiDir, "mcp.json"],
   ] as const) {
     if (!has(dir)) {
       actions.push({ agent, target: at(dir), status: "skip", note: "не найден" });
       continue;
     }
+    if (dir === ".kimi-code") actions.push(syncSkillDir(agent, skillSrc, at(dir, "skills", SERVER_ID), apply));
     actions.push(
       syncJson(agent, at(dir, file), (data) => setServer(data, "mcpServers", { command: "node", args: [serverPath] }), {}, apply),
     );

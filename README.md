@@ -63,7 +63,8 @@ craft setup --apply  # записать
 | Antigravity | плагин в `~/.gemini/config/plugins/kockers-craft`, скилл в `~/.agents/skills/` |
 | OpenCode | сервер в `mcp` файла `~/.config/opencode/opencode.json`, скилл в `~/.config/opencode/skills/` |
 | Claude Code | скилл в `~/.claude/skills/`; сервер — печатает команду `claude mcp add --scope user kockers-craft -- node <путь>/dist/server.mjs` |
-| Cursor, Kimi | сервер в `mcpServers` файла `~/.cursor/mcp.json` или `~/.kimi/mcp.json`, если папка агента есть |
+| Cursor | сервер в `mcpServers` файла `~/.cursor/mcp.json`, если папка агента есть |
+| Kimi Code | скилл в `~/.kimi-code/skills` и сервер в `mcpServers` файла `~/.kimi-code/mcp.json`; для старого Kimi CLI — `~/.kimi/mcp.json` |
 | Codex | секция `[mcp_servers.kockers-craft]` в `~/.codex/config.toml`, если папка есть |
 
 Чужие ключи в конфигах сохраняются, перед первой правкой рядом кладётся копия `*.kockers.bak`. Файл, который не разбирается как JSON (например, с комментариями), не трогается — команда попросит добавить сервер вручную. `craft setup` и `craft init` печатают вставку из 5 строк для `AGENTS.md` или `CLAUDE.md` проекта.

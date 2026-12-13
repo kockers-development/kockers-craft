@@ -60,6 +60,12 @@ test("setup --apply прописывает агентов и не ломает �
     assert.equal(toml.split("[mcp_servers.kockers-craft]").length, 2);
 
     assert.equal(result.actions.find((a) => a.agent === "kimi")?.status, "skip");
+
+    fs.mkdirSync(path.join(home, ".kimi-code"));
+    setupAgents({ rootDir, home, apply: true, platform: "win32" });
+    const kimi = JSON.parse(fs.readFileSync(path.join(home, ".kimi-code", "mcp.json"), "utf8"));
+    assert.deepEqual(kimi.mcpServers["kockers-craft"].args, [result.serverPath]);
+    assert.ok(fs.existsSync(path.join(home, ".kimi-code", "skills", "kockers-craft", "SKILL.md")));
     assert.equal(result.actions.find((a) => a.target.endsWith(".claude.json"))?.status, "manual");
 
     const again = setupAgents({ rootDir, home, apply: true, platform: "win32" });
