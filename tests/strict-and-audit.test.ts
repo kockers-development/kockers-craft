@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { findBrowser, runAudit, type AuditResult } from "../src/core/auditor.js";
+import { checkContent, checkFiles, type CheckOptions } from "../src/core/checker.js";
+import { upsertProject } from "../src/core/projects.js";
+import { evaluateHookPayload } from "../src/hook.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const STRICT = { styleId: "kockers-soft-minimal" };
+const rules = (css: string, file = "a.css", opts: CheckOptions = STRICT) => checkContent(css, file, opts).map((i) => `${i.ruleId}:${i.severity}`);
+
+describe("craft_check --style", () => {
+  it("flags visible borders on rounded blocks but not hairlines, focus rings or flat blocks", () => {
+    assert.ok(rules(".card { border-radius: 28px; border: 1px solid #e0b84a; }").includes("card-colored-border:error"));
+    assert.ok(rules(".card {\n  border-radius: var(--radius-card);\n  border: 2px dashed red;\n}").includes("card-colored-border:error"));
+    for (const ok of [
+      ".card { border-radius: 28px; border: 1px solid var(--line); }",
+      ".card { border-radius: 28px; border: 0; }",
+      ".row { border-radius: 6px; border: 1px solid #333; }",
+      ".x:focus-visible { border-radius: 28px; border: 2px solid var(--acc); }",
+    ]) {
+      assert.ok(!rules(ok).some((r) => r.startsWith("card-colored-border")), ok);
+    }
+  });
+
+  it("requires text inputs to be pills without a frame", () => {
+    assert.ok(rules(".search input { border-radius: 8px; }").includes("input-not-pill:error"));
+    assert.ok(rules(".text-field { border-radius: 999px; border: 1px solid #555; }").includes("input-not-pill:error"));
+    assert.ok(!rules(".t-field { border-radius: 999px; background: var(--raised); }").some((r) => r.startsWith("input-not-pill")));
+    assert.ok(!rules("input[type=checkbox] { border-radius: 4px; }").some((r) => r.startsWith("input-not-pill")));
+  });
+
+  it("rejects light weights on headings and controls only", () => {
+    assert.ok(rules(".chip { font-weight: 300; }").includes("light-weight-control:error"));
+    assert.ok(rules("h2 { font-weight: lighter; }").includes("light-weight-control:error"));
+    assert.ok(rules('<button className="font-light">Ок</button>', "B.tsx").includes("light-weight-control:error"));
+    assert.ok(!rules(".lead { font-weight: 300; }").some((r) => r.startsWith("light-weight-control")));
+  });
+
+  it("warns about radii outside the scale", () => {
+    assert.ok(rules(".a { border-radius: 10px; }").includes("non-scale-radius:warning"));
+    assert.ok(rules('<div style={{ borderRadius: 14 }} className="rounded-[18px]" />', "A.tsx").filter((r) => r === "non-scale-radius:warning").length === 2);
+    assert.deepEqual(rules(".a { border-radius: 28px 28px 0 0; } .b { border-radius: 50%; } .c { border-radius: var(--radius-pocket); }"), []);
+  });
+
+  it("upgrades native pickers to errors and stays silent without a style", () => {
+    assert.ok(rules("<select><option>1</option></select>", "F.tsx").includes("no-native-pickers:error"));
+    assert.deepEqual(rules("<select><option>1</option></select>", "F.tsx", {}), ["no-native-pickers:warning"]);
+    assert.deepEqual(rules(".card { border-radius: 24px; border: 1px solid gold; font-weight: 300; }", "a.css", {}), []);
+  });
+
+  it("reports a missing custom scrollbar per checked project", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kc-strict-"));
+    try {
+      fs.writeFileSync(path.join(dir, "app.css"), ".a { color: red; }\n");
+      assert.ok(checkFiles([dir], STRICT).issues.some((i) => i.ruleId === "missing-custom-scrollbar" && i.severity === "error"));
+      assert.ok(!checkFiles([dir]).issues.some((i) => i.ruleId === "missing-custom-scrollbar"));
+      fs.writeFileSync(path.join(dir, "main.tsx"), 'import "./kockers/kockers.css";\n');
+      assert.ok(!checkFiles([dir], STRICT).issues.some((i) => i.ruleId === "missing-custom-scrollbar"));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("marks strict style errors as must-fix in the hook for adopt-style projects", () => {
+    const localDir = fs.mkdtempSync(path.join(os.tmpdir(), "kc-strict-local-"));
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), "kc-strict-work-"));
+    const saved = process.env.KOCKERS_CRAFT_LOCAL_DIR;
+    process.env.KOCKERS_CRAFT_LOCAL_DIR = localDir;
+    try {
+      upsertProject(REPO_ROOT, {
+        id: "strict-wishlist",
+        name: "Strict Wishlist",
+        scope: "local",
+        designMode: "adopt-style",
+        designStatus: "approved",
+        styleId: "kockers-soft-minimal",
+        platforms: ["web"],
+        match: { dirName: path.basename(work) },
+        updated: "2026-12-13",
+      });
+      const res = evaluateHookPayload({
+        toolName: "write_file",
+        toolInput: { file_path: path.join(work, "Card.css"), content: ".card { border-radius: 24px; border: 1px solid #e0b84a; }" },
+        cwd: work,
+      });
+      assert.match(res.notice ?? "", /ИСПРАВЬ ПЕРЕД СДАЧЕЙ/);
+      assert.ok(res.issues.some((i) => i.ruleId === "card-colored-border" && i.severity === "error"));
+    } finally {
+      if (saved === undefined) delete process.env.KOCKERS_CRAFT_LOCAL_DIR;
+      else process.env.KOCKERS_CRAFT_LOCAL_DIR = saved;
+      fs.rmSync(localDir, { recursive: true, force: true });
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  });
+});
+
+const browser = findBrowser();
+
+describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" }, () => {
+  let server: http.Server;
+  let base = "";
+  const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "kc-audit-shots-"));
+  const types: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2" };
+
+  before(async () => {
+    server = http.createServer((req, res) => {
+      const file = path.join(REPO_ROOT, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname));
+      if (!file.startsWith(REPO_ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(fs.readFileSync(file));
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}/tests/fixtures/audit`;
+  });
+
+  after(() => {
+    server.close();
+    fs.rmSync(outRoot, { recursive: true, force: true });
+  });
+
+  const audit = (name: string): Promise<AuditResult> => runAudit({ url: `${base}/${name}.html`, outDir: path.join(outRoot, name) });
+
+  it("passes the reference page built on kockers.css", async () => {
+    const res = await audit("good");
+    assert.deepEqual(res.issues.map((i) => `${i.ruleId} ${i.selector} ${i.fact}`), []);
+    assert.equal(res.screenshots.length, 4);
+    assert.ok(res.screenshots.every((f) => fs.statSync(f).size > 1000));
+  });
+
+  it("catches every planted bug of the broken wishlist", async () => {
+    const res = await audit("broken");
+    const has = (ruleId: string, fact: RegExp) => res.issues.some((i) => i.ruleId === ruleId && i.severity === "error" && fact.test(i.fact));
+    const expected: [string, RegExp][] = [
+      ["dom-overflow-x", /документ шире окна/],
+      ["dom-overflow-x", /текст обрезан без многоточия/],
+      ["dom-native-controls", /<select>/],
+      ["dom-native-controls", /пикер date/],
+      ["dom-native-controls", /title/],
+      ["dom-scrollbar", /нет правила ::-webkit-scrollbar/],
+      ["dom-scrollbar", /scrollbar-width/],
+      ["dom-fonts", /Kockers/],
+      ["dom-style-buttons", /высота 64/],
+      ["dom-style-buttons", /не капсула/],
+      ["dom-style-inputs", /высота поля/],
+      ["dom-style-inputs", /рамка/],
+      ["dom-style-chips", /font-weight 300/],
+      ["dom-style-cards", /рамка на карточке/],
+      ["dom-style-cards", /разной высоты/],
+      ["dom-health", /картинка не загрузилась/],
+      ["dom-health", /контраст/],
+      ["dom-health", /Не удалось загрузить список/],
+    ];
+    for (const [ruleId, fact] of expected) assert.ok(has(ruleId, fact), `${ruleId} ${fact}`);
+    assert.ok(res.issues.every((i) => i.contexts.length === 4));
+    assert.ok(!fs.readdirSync(os.tmpdir()).some((d) => d.startsWith("kockers-audit-profile-")));
+  });
+});

@@ -264,6 +264,10 @@ function findEnclosingSelectorHeader(lines: string[], lineIndex: number): string
 }
 
 function hasRadiusInBlock(lines: string[], lineIndex: number): boolean {
+  return RADIUS_NONZERO_RE.test(enclosingBlock(lines, lineIndex));
+}
+
+function enclosingBlock(lines: string[], lineIndex: number): string {
   let start = lineIndex;
   let end = lineIndex;
   let depth = 0;
@@ -284,8 +288,7 @@ function hasRadiusInBlock(lines: string[], lineIndex: number): boolean {
     if (foundOpen) break;
   }
   if (!foundOpen) {
-    const slice = lines.slice(Math.max(0, lineIndex - 8), Math.min(lines.length, lineIndex + 9)).join("\n");
-    return RADIUS_NONZERO_RE.test(slice);
+    return lines.slice(Math.max(0, lineIndex - 8), Math.min(lines.length, lineIndex + 9)).join("\n");
   }
   depth = 0;
   for (let i = start; i < lines.length; i += 1) {
@@ -295,14 +298,12 @@ function hasRadiusInBlock(lines: string[], lineIndex: number): boolean {
         depth -= 1;
         if (depth <= 0) {
           end = i;
-          const block = lines.slice(start, end + 1).join("\n");
-          return RADIUS_NONZERO_RE.test(block);
+          return lines.slice(start, end + 1).join("\n");
         }
       }
     }
   }
-  const block = lines.slice(start).join("\n");
-  return RADIUS_NONZERO_RE.test(block);
+  return lines.slice(start).join("\n");
 }
 
 function isInsideKeyframes(lines: string[], lineIndex: number): boolean {
@@ -746,7 +747,124 @@ function checkRuTextLines(
   }
 }
 
-export function checkContent(content: string, filePath?: string): CheckIssue[] {
+export interface CheckOptions {
+  styleId?: string;
+}
+
+export const STRICT_STYLE_RULES = new Set([
+  "no-native-pickers",
+  "no-side-border-radius",
+  "card-colored-border",
+  "input-not-pill",
+  "light-weight-control",
+  "missing-custom-scrollbar",
+]);
+
+const RADIUS_SCALE = new Set([0, 6, 12, 16, 20, 28, 999]);
+const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pocket: 20, card: 28, control: 999, full: 999 };
+const CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
+const INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
+const NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
+const CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
+
+function radiusValues(value: string): number[] | null {
+  const v = value.trim().toLowerCase();
+  if (/calc\(|clamp\(|min\(|max\(|inherit|initial|unset/.test(v)) return null;
+  const out: number[] = [];
+  for (const part of v.split(/\s+|\//).filter(Boolean)) {
+    const tok = /^var\(--radius-([\w-]+)/.exec(part);
+    if (tok) {
+      if (RADIUS_TOKENS[tok[1]] === undefined) return null;
+      out.push(RADIUS_TOKENS[tok[1]]);
+    } else if (part === "50%" || part === "9999px") out.push(999);
+    else if (/^0(?:px)?$/.test(part)) out.push(0);
+    else if (/^\d+(?:\.\d+)?px$/.test(part)) out.push(Number.parseFloat(part));
+    else if (/^\d+(?:\.\d+)?rem$/.test(part)) out.push(Number.parseFloat(part) * 16);
+    else return null;
+  }
+  return out.length ? out : null;
+}
+
+function borderIsVisible(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  if (/^(?:none|0|0px|transparent)\b/.test(v) || /transparent|var\(--(?:line|hairline)/.test(v)) return false;
+  return /\b(?:solid|dashed|dotted|double)\b/.test(v) && !/^0(?:px)?\s/.test(v);
+}
+
+function declarations(body: string): [string, string][] {
+  return body
+    .split(";")
+    .map((d) => d.split(":"))
+    .filter((p) => p.length >= 2)
+    .map((p) => [p[0].trim().toLowerCase(), p.slice(1).join(":").trim()] as [string, string]);
+}
+
+function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean, issues: CheckIssue[]): void {
+  const lines = stripped.split(/\r?\n/);
+  const push = (ruleId: string, entryId: string, severity: CheckIssue["severity"], index: number, message: string, suggestion: string) => {
+    const line = lineNumberAt(stripped, index);
+    issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
+  };
+
+  CSS_BLOCK_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = CSS_BLOCK_RE.exec(stripped)) !== null) {
+    const selector = m[1].trim().split(/\n/).pop()!.trim();
+    if (!selector || selector.startsWith("@") || /^(?:from|to|\d+%)/.test(selector) || /=>|\bfunction\b|\breturn\b/.test(selector)) continue;
+    const decls = declarations(m[2]);
+    const at = m.index + m[0].indexOf("{");
+    const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
+    const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v) ?? []));
+    const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
+    const isInput = INPUT_SELECTOR_RE.test(selector) && !NON_TEXT_INPUT_RE.test(selector) && !/:focus/.test(selector);
+
+    for (const [, v] of radii) {
+      const vals = radiusValues(v);
+      const bad = vals?.find((n) => !RADIUS_SCALE.has(n));
+      if (bad !== undefined) {
+        push("non-scale-radius", "principles/spacing-and-keylines", "warning", at, `Радиус ${bad}px вне шкалы стиля (0, 6, 12, 16, 20, 28, 999)`, "Возьми ближайший токен --radius-* из шкалы");
+      }
+    }
+
+    if (isInput && ((radius >= 0 && radius < 20) || border)) {
+      push(
+        "input-not-pill",
+        "principles/typography-and-form-rhythm",
+        "error",
+        at,
+        border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
+        "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
+      );
+    } else if (border && radius >= 12 && !/:focus/.test(selector)) {
+      push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `Видимая рамка (border: ${border[1]}) на скруглённом блоке ${radius}px`, "Убери рамку: отдели блок тоном поверхности (surface/raised), как .t-card");
+    }
+
+    const light = decls.find(([p, v]) => p === "font-weight" && /^(?:100|200|300|lighter)\b/.test(v));
+    if (light && CONTROL_SELECTOR_RE.test(selector)) {
+      push("light-weight-control", "principles/typography-and-form-rhythm", "error", at, `font-weight: ${light[1]} на заголовке или контроле (${selector.slice(0, 60)})`, "Заголовки и кнопки — 700, чипы, поля и подписи — 500");
+    }
+  }
+
+  let next = 0;
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const base = next;
+    next = stripped.indexOf("\n", base) + 1 || stripped.length;
+    const clean = stripLineComments(lines[idx]);
+    for (const r of clean.matchAll(/\bborder(?:\w*)Radius\s*:\s*["'`]?([\d.]+)(?:px)?["'`]?/g)) {
+      const n = Number(r[1]);
+      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Радиус ${n}px вне шкалы стиля (0, 6, 12, 16, 20, 28, 999)`, "Возьми ближайший токен --radius-* из шкалы");
+    }
+    for (const r of clean.matchAll(/\brounded(?:-[trbl]{1,2})?-\[(\d+(?:\.\d+)?)px\]/g)) {
+      const n = Number(r[1]);
+      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Радиус ${n}px вне шкалы стиля (0, 6, 12, 16, 20, 28, 999)`, "Возьми ближайший токен --radius-* из шкалы");
+    }
+    if (isMarkup && /\bfont-(?:thin|extralight|light)\b/.test(clean) && /<(?:h[1-6]|button|input|label)\b|chip|badge|btn/i.test(clean)) {
+      push("light-weight-control", "principles/typography-and-form-rhythm", "error", base + clean.search(/\bfont-(?:thin|extralight|light)\b/), "Тонкое начертание на заголовке или контроле", "Заголовки и кнопки — 700, чипы, поля и подписи — 500");
+    }
+  }
+}
+
+export function checkContent(content: string, filePath?: string, options: CheckOptions = {}): CheckIssue[] {
   const issues: CheckIssue[] = [];
   const fileLabel = filePath?.trim() || "snippet";
   const ext = filePath ? path.extname(filePath).toLowerCase() : "";
@@ -764,6 +882,7 @@ export function checkContent(content: string, filePath?: string): CheckIssue[] {
   if (isCssLike || isMarkupUi || isUnknownFile) {
     const stripped = stripBlockCommentsPreservingLines(content);
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
+    if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
   }
 
   if (!isCssLike) {
@@ -771,6 +890,9 @@ export function checkContent(content: string, filePath?: string): CheckIssue[] {
     checkRuTextLines(content, fileLabel, treatAsPlain, issues);
   }
 
+  if (options.styleId) {
+    for (const issue of issues) if (STRICT_STYLE_RULES.has(issue.ruleId)) issue.severity = "error";
+  }
   return issues;
 }
 
@@ -856,14 +978,32 @@ export function summarizeIssues(filesChecked: number, issues: CheckIssue[]): Che
   };
 }
 
-export function checkFiles(filePaths: string[]): CheckResult {
+export function checkFiles(filePaths: string[], options: CheckOptions = {}): CheckResult {
   const expanded = expandFileTargets(filePaths);
   const allIssues: CheckIssue[] = [];
+  let hasStyles = false;
+  let hasScrollbar = false;
 
   for (const absPath of expanded) {
     const content = fs.readFileSync(absPath, "utf8");
     const rel = path.relative(process.cwd(), absPath) || absPath;
-    allIssues.push(...checkContent(content, rel));
+    allIssues.push(...checkContent(content, rel, options));
+    if (/\.(?:css|scss|sass|less)$/i.test(absPath) || /<style\b/i.test(content)) hasStyles = true;
+    if (/::-webkit-scrollbar|kockers\.css/.test(content)) hasScrollbar = true;
+  }
+
+  if (options.styleId && hasStyles && !hasScrollbar) {
+    allIssues.push({
+      ruleId: "missing-custom-scrollbar",
+      entryId: "desktop-tauri/custom-scrollbars-and-gutter",
+      severity: "error",
+      category: "anti-slop",
+      file: filePaths.join(", "),
+      line: 1,
+      snippet: "",
+      message: "В проверенных стилях нет кастомного скроллбара и не подключён kockers.css",
+      suggestion: "Подключи kockers.css (craft init) или оформи ::-webkit-scrollbar со scrollbar-gutter: stable",
+    });
   }
 
   return summarizeIssues(expanded.length, allIssues);

@@ -218,6 +218,9 @@ function findEnclosingSelectorHeader(lines, lineIndex) {
   return "";
 }
 function hasRadiusInBlock(lines, lineIndex) {
+  return RADIUS_NONZERO_RE.test(enclosingBlock(lines, lineIndex));
+}
+function enclosingBlock(lines, lineIndex) {
   let start = lineIndex;
   let end = lineIndex;
   let depth = 0;
@@ -238,8 +241,7 @@ function hasRadiusInBlock(lines, lineIndex) {
     if (foundOpen) break;
   }
   if (!foundOpen) {
-    const slice = lines.slice(Math.max(0, lineIndex - 8), Math.min(lines.length, lineIndex + 9)).join("\n");
-    return RADIUS_NONZERO_RE.test(slice);
+    return lines.slice(Math.max(0, lineIndex - 8), Math.min(lines.length, lineIndex + 9)).join("\n");
   }
   depth = 0;
   for (let i = start; i < lines.length; i += 1) {
@@ -249,14 +251,12 @@ function hasRadiusInBlock(lines, lineIndex) {
         depth -= 1;
         if (depth <= 0) {
           end = i;
-          const block2 = lines.slice(start, end + 1).join("\n");
-          return RADIUS_NONZERO_RE.test(block2);
+          return lines.slice(start, end + 1).join("\n");
         }
       }
     }
   }
-  const block = lines.slice(start).join("\n");
-  return RADIUS_NONZERO_RE.test(block);
+  return lines.slice(start).join("\n");
 }
 function isInsideKeyframes(lines, lineIndex) {
   let depth = 0;
@@ -634,7 +634,105 @@ function checkRuTextLines(content, fileLabel, treatAsPlain, issues) {
     }
   }
 }
-function checkContent(content, filePath) {
+var STRICT_STYLE_RULES = /* @__PURE__ */ new Set([
+  "no-native-pickers",
+  "no-side-border-radius",
+  "card-colored-border",
+  "input-not-pill",
+  "light-weight-control",
+  "missing-custom-scrollbar"
+]);
+var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
+var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, card: 28, control: 999, full: 999 };
+var CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
+var INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
+var NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
+var CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
+function radiusValues(value) {
+  const v = value.trim().toLowerCase();
+  if (/calc\(|clamp\(|min\(|max\(|inherit|initial|unset/.test(v)) return null;
+  const out = [];
+  for (const part of v.split(/\s+|\//).filter(Boolean)) {
+    const tok = /^var\(--radius-([\w-]+)/.exec(part);
+    if (tok) {
+      if (RADIUS_TOKENS[tok[1]] === void 0) return null;
+      out.push(RADIUS_TOKENS[tok[1]]);
+    } else if (part === "50%" || part === "9999px") out.push(999);
+    else if (/^0(?:px)?$/.test(part)) out.push(0);
+    else if (/^\d+(?:\.\d+)?px$/.test(part)) out.push(Number.parseFloat(part));
+    else if (/^\d+(?:\.\d+)?rem$/.test(part)) out.push(Number.parseFloat(part) * 16);
+    else return null;
+  }
+  return out.length ? out : null;
+}
+function borderIsVisible(value) {
+  const v = value.trim().toLowerCase();
+  if (/^(?:none|0|0px|transparent)\b/.test(v) || /transparent|var\(--(?:line|hairline)/.test(v)) return false;
+  return /\b(?:solid|dashed|dotted|double)\b/.test(v) && !/^0(?:px)?\s/.test(v);
+}
+function declarations(body) {
+  return body.split(";").map((d) => d.split(":")).filter((p) => p.length >= 2).map((p) => [p[0].trim().toLowerCase(), p.slice(1).join(":").trim()]);
+}
+function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
+  const lines = stripped.split(/\r?\n/);
+  const push = (ruleId, entryId, severity, index, message, suggestion) => {
+    const line = lineNumberAt(stripped, index);
+    issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
+  };
+  CSS_BLOCK_RE.lastIndex = 0;
+  let m;
+  while ((m = CSS_BLOCK_RE.exec(stripped)) !== null) {
+    const selector = m[1].trim().split(/\n/).pop().trim();
+    if (!selector || selector.startsWith("@") || /^(?:from|to|\d+%)/.test(selector) || /=>|\bfunction\b|\breturn\b/.test(selector)) continue;
+    const decls = declarations(m[2]);
+    const at = m.index + m[0].indexOf("{");
+    const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
+    const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v) ?? []));
+    const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
+    const isInput = INPUT_SELECTOR_RE.test(selector) && !NON_TEXT_INPUT_RE.test(selector) && !/:focus/.test(selector);
+    for (const [, v] of radii) {
+      const vals = radiusValues(v);
+      const bad = vals?.find((n) => !RADIUS_SCALE.has(n));
+      if (bad !== void 0) {
+        push("non-scale-radius", "principles/spacing-and-keylines", "warning", at, `\u0420\u0430\u0434\u0438\u0443\u0441 ${bad}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (0, 6, 12, 16, 20, 28, 999)`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+      }
+    }
+    if (isInput && (radius >= 0 && radius < 20 || border)) {
+      push(
+        "input-not-pill",
+        "principles/typography-and-form-rhythm",
+        "error",
+        at,
+        border ? `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441 \u0440\u0430\u043C\u043A\u043E\u0439 (border: ${border[1]}) \u0432\u043C\u0435\u0441\u0442\u043E \u0444\u043E\u043D\u0430 raised` : `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u043A\u0430\u043F\u0441\u0443\u043B\u044B`,
+        "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
+      );
+    } else if (border && radius >= 12 && !/:focus/.test(selector)) {
+      push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `\u0412\u0438\u0434\u0438\u043C\u0430\u044F \u0440\u0430\u043C\u043A\u0430 (border: ${border[1]}) \u043D\u0430 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u043C \u0431\u043B\u043E\u043A\u0435 ${radius}px`, "\u0423\u0431\u0435\u0440\u0438 \u0440\u0430\u043C\u043A\u0443: \u043E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438 (surface/raised), \u043A\u0430\u043A .t-card");
+    }
+    const light = decls.find(([p, v]) => p === "font-weight" && /^(?:100|200|300|lighter)\b/.test(v));
+    if (light && CONTROL_SELECTOR_RE.test(selector)) {
+      push("light-weight-control", "principles/typography-and-form-rhythm", "error", at, `font-weight: ${light[1]} \u043D\u0430 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0435 \u0438\u043B\u0438 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u0435 (${selector.slice(0, 60)})`, "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u0438 \u043A\u043D\u043E\u043F\u043A\u0438 \u2014 700, \u0447\u0438\u043F\u044B, \u043F\u043E\u043B\u044F \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u0438 \u2014 500");
+    }
+  }
+  let next = 0;
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const base = next;
+    next = stripped.indexOf("\n", base) + 1 || stripped.length;
+    const clean = stripLineComments(lines[idx]);
+    for (const r of clean.matchAll(/\bborder(?:\w*)Radius\s*:\s*["'`]?([\d.]+)(?:px)?["'`]?/g)) {
+      const n = Number(r[1]);
+      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u0420\u0430\u0434\u0438\u0443\u0441 ${n}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (0, 6, 12, 16, 20, 28, 999)`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+    }
+    for (const r of clean.matchAll(/\brounded(?:-[trbl]{1,2})?-\[(\d+(?:\.\d+)?)px\]/g)) {
+      const n = Number(r[1]);
+      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u0420\u0430\u0434\u0438\u0443\u0441 ${n}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (0, 6, 12, 16, 20, 28, 999)`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+    }
+    if (isMarkup && /\bfont-(?:thin|extralight|light)\b/.test(clean) && /<(?:h[1-6]|button|input|label)\b|chip|badge|btn/i.test(clean)) {
+      push("light-weight-control", "principles/typography-and-form-rhythm", "error", base + clean.search(/\bfont-(?:thin|extralight|light)\b/), "\u0422\u043E\u043D\u043A\u043E\u0435 \u043D\u0430\u0447\u0435\u0440\u0442\u0430\u043D\u0438\u0435 \u043D\u0430 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0435 \u0438\u043B\u0438 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u0435", "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u0438 \u043A\u043D\u043E\u043F\u043A\u0438 \u2014 700, \u0447\u0438\u043F\u044B, \u043F\u043E\u043B\u044F \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u0438 \u2014 500");
+    }
+  }
+}
+function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
   const ext = filePath ? path.extname(filePath).toLowerCase() : "";
@@ -644,10 +742,14 @@ function checkContent(content, filePath) {
   if (isCssLike || isMarkupUi || isUnknownFile) {
     const stripped = stripBlockCommentsPreservingLines(content);
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
+    if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
   }
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
     checkRuTextLines(content, fileLabel, treatAsPlain, issues);
+  }
+  if (options.styleId) {
+    for (const issue of issues) if (STRICT_STYLE_RULES.has(issue.ruleId)) issue.severity = "error";
   }
   return issues;
 }
@@ -1090,6 +1192,9 @@ function loadLocalProjectsSafe() {
     return [];
   }
 }
+function strictStyleOf(project) {
+  return project?.designMode === "adopt-style" && project.styleId ? project.styleId : void 0;
+}
 function resolveProject(rootDir, query = {}) {
   const resolvedRoot = resolveRootDir(rootDir);
   const localProjects = loadLocalProjectsSafe();
@@ -1392,9 +1497,12 @@ function getGitAddedLines(cwd) {
   }
 }
 function formatSoftNotice(issues, sourceLabel) {
-  const shown = issues.slice(0, 5);
+  const mustFix = issues.filter((i) => i.severity === "error" && STRICT_STYLE_RULES.has(i.ruleId));
+  const ordered = [...mustFix, ...issues.filter((i) => !mustFix.includes(i))];
+  const shown = ordered.slice(0, 5);
   const rest = issues.length - shown.length;
   const lines = [
+    ...mustFix.length ? [`kockers-craft: \u0418\u0421\u041F\u0420\u0410\u0412\u042C \u041F\u0415\u0420\u0415\u0414 \u0421\u0414\u0410\u0427\u0415\u0419 \u2014 ${mustFix.length} \u043E\u0448\u0438\u0431\u043E\u043A \u0441\u0442\u0438\u043B\u044F (${[...new Set(mustFix.map((i) => i.ruleId))].join(", ")}). \u0420\u0430\u0431\u043E\u0442\u0430 \u043D\u0435 \u0433\u043E\u0442\u043E\u0432\u0430, \u043F\u043E\u043A\u0430 craft_check \u043D\u0435 \u0432\u0435\u0440\u043D\u0451\u0442 0 \u043E\u0448\u0438\u0431\u043E\u043A.`] : [],
     `kockers-craft: \u043D\u0430\u0439\u0434\u0435\u043D\u043E ${issues.length} \u0437\u0430\u043C\u0435\u0447\u0430\u043D\u0438\u0439 (${sourceLabel}):`,
     ...shown.map(
       (i) => `- [${i.ruleId} | ${i.entryId}] ${path4.basename(i.file)}:${i.line} \u2014 ${i.message} (${i.suggestion})`
@@ -1441,7 +1549,7 @@ function evaluateHookPayload(payload) {
     });
     const rawIssues = [];
     for (const chunk of chunks) {
-      rawIssues.push(...checkContent(chunk, filePath));
+      rawIssues.push(...checkContent(chunk, filePath, { styleId: strictStyleOf(project) }));
     }
     const issues2 = filterIssuesForProject(rawIssues, project);
     if (issues2.length === 0) {
@@ -1466,7 +1574,7 @@ function evaluateHookPayload(payload) {
   const issues = [];
   for (const [filePath, addedContent] of addedByFile.entries()) {
     const fileProject = resolveProject(rootDir, { filePath, cwd }) ?? projectByDir;
-    issues.push(...filterIssuesForProject(checkContent(addedContent, filePath), fileProject));
+    issues.push(...filterIssuesForProject(checkContent(addedContent, filePath, { styleId: strictStyleOf(fileProject) }), fileProject));
   }
   if (issues.length === 0) {
     return { blocked: false, dedupeKey, issues: [] };

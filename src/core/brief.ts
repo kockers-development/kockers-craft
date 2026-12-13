@@ -239,9 +239,12 @@ export function buildBrief(
           .sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity] || a.id.localeCompare(b.id))
           .map(toBriefItem);
 
+  const topicBoost = (e: KnowledgeEntry) => (e.tags.some((t) => topics.has(t)) ? 1 : 0);
+
   const principles = scoped
     .filter((e) => e.kind === "principle")
     .sort((a, b) => {
+      if (topicBoost(a) !== topicBoost(b)) return topicBoost(b) - topicBoost(a);
       const sevDiff = SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity];
       if (sevDiff !== 0) return sevDiff;
       return a.id.localeCompare(b.id);
@@ -256,6 +259,7 @@ export function buildBrief(
         (e.severity === "critical" || e.severity === "high"),
     )
     .sort((a, b) => {
+      if (topicBoost(a) !== topicBoost(b)) return topicBoost(b) - topicBoost(a);
       const sevDiff = SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity];
       if (sevDiff !== 0) return sevDiff;
       const domDiff = domainScore(b.domain, taskType) - domainScore(a.domain, taskType);
@@ -268,6 +272,7 @@ export function buildBrief(
   const rules = scoped
     .filter((e) => e.kind === "rule")
     .sort((a, b) => {
+      if (topicBoost(a) !== topicBoost(b)) return topicBoost(b) - topicBoost(a);
       const specDiff =
         platformSpecificity(b, platforms) - platformSpecificity(a, platforms);
       if (specDiff !== 0) return specDiff;
@@ -435,7 +440,7 @@ export function buildBrief(
             ? `Возьми токены и гайд: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.`
             : "Согласуй стиль с пользователем (выбор выше), затем подключи его набор через `craft init`.",
         "Собирай экран по подходящему рецепту только из классов и компонентов набора: никаких своих контролов, нативных select и дат, случайных отступов и цветов.",
-        "Перед сдачей — `craft_check` по изменённым файлам до 0 ошибок.",
+        "Перед сдачей — `craft_check` по изменённым файлам и `craft_audit` по живой странице, оба до 0 ошибок.",
       ];
 
   const data: BriefData = {

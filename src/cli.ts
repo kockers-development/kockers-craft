@@ -2,7 +2,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { buildBrief } from "./core/brief.js";
+import { formatAuditReport, runAudit } from "./core/auditor.js";
 import { addKitComponents, initKit, listKitComponents, type KitStack } from "./core/kit.js";
 import {
   checkCommitMessage,
@@ -20,6 +22,7 @@ import {
   deleteProject,
   loadAllProjects,
   resolveProject,
+  strictStyleOf,
   upsertProject,
 } from "./core/projects.js";
 import { searchEntries } from "./core/search.js";
@@ -115,7 +118,8 @@ function printHelp(): void {
     "  craft init --style <id> --stack html|react [--dir ./src/kockers] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
     "  craft component list --style <id> [--json]",
     "  craft component add <имена...> --style <id> [--stack react|html] [--dir ./src/components/ui] [--force] [--json]",
-    "  craft check <files...> [--commit-msg \"...\"] [--json]",
+    "  craft check <files...> [--style <id>] [--commit-msg \"...\"] [--json]",
+    "  craft audit <url|file.html> [--out <dir>] [--json]",
     "  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body \"...\"] [--json]",
     "  craft validate [--json]",
     "  craft ui [--port 4177]",
@@ -463,9 +467,24 @@ async function run(): Promise<void> {
     throw new Error(`Неизвестная подкоманда "${sub}" (доступны: list, add).`);
   }
 
+  if (command === "audit") {
+    const target = positionals[1];
+    if (!target) throw new Error("Укажи адрес страницы: craft audit http://localhost:5173");
+    const url = /^[a-z]+:\/\//i.test(target) ? target : pathToFileURL(path.resolve(target)).href;
+    const result = await runAudit({ url, outDir: getStringFlag(flags, "out") });
+    if (asJson) printJson(result);
+    else process.stdout.write(`${formatAuditReport(result)}\n`);
+    if (result.summary.errors > 0) process.exitCode = 1;
+    return;
+  }
+
   if (command === "check") {
     const targets = positionals.slice(1);
     const commitMsg = getStringFlag(flags, "commit-msg", "commitMsg");
+    const styleId = getStringFlag(flags, "style") ?? strictStyleOf(resolveProject(rootDir, { cwd: process.cwd() }));
+    if (styleId && !loadIndexFromDiskOrDist(rootDir).styles.some((st) => st.id === styleId)) {
+      throw new Error(`Стиль "${styleId}" не найден`);
+    }
     const issues: CheckIssue[] = [];
     let filesChecked = 0;
 
@@ -478,10 +497,10 @@ async function run(): Promise<void> {
     if (targets.includes("-")) {
       const stdinText = fs.readFileSync(0, "utf8");
       filesChecked += 1;
-      issues.push(...checkContent(stdinText));
+      issues.push(...checkContent(stdinText, undefined, { styleId }));
     }
     if (fileTargets.length > 0) {
-      const res = checkFiles(fileTargets);
+      const res = checkFiles(fileTargets, { styleId });
       filesChecked += res.filesChecked;
       issues.push(...res.issues);
     }
