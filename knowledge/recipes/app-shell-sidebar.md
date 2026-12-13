@@ -22,8 +22,8 @@ updated: 2026-12-13
   </header>
   <nav aria-label="Разделы">
     <div class="t-list">
-      <a class="t-row" href="#" aria-current="page"><i data-icon="inbox"></i>Все<em>12</em></a>
-      <a class="t-row" href="#"><i data-icon="tag"></i>Подарки<em>4</em></a>
+      <a class="t-row" href="#" aria-current="page"><i data-icon="inbox"></i><span>Все</span><em>12</em></a>
+      <a class="t-row" href="#"><i data-icon="tag"></i><span>Подарки</span><em>4</em></a>
     </div>
   </nav>
   <main>
@@ -43,6 +43,7 @@ React: `<Button>`, `<IconButton>` и `<Tooltip>` из `craft component add butto
 - Поиск — иконка в шапке с хоткеем или поле первым в `.t-toolbar` над контентом.
 - Узкий экран (< 768): сайдбар скрыт, разделы открываются шторкой из кнопки в шапке.
 - Текущий раздел — `aria-current="page"` на строке, а не цвет текста.
+- Подпись строки — в `<span>`: длинное название обрезается многоточием в одну строку, счётчик `em` не сжимается.
 
 ## Нельзя
 

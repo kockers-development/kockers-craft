@@ -101,6 +101,12 @@ const PAGE_AUDIT = String.raw`(async () => {
     if (!/hidden|clip/.test(s.overflowX)) continue;
     if (el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== "ellipsis") add("dom-overflow-x", "error", el, "текст обрезан без многоточия (" + el.scrollWidth + " > " + el.clientWidth + " px)", "Дай блоку white-space: nowrap; text-overflow: ellipsis или разреши перенос");
   }
+  for (const el of all("body *")) {
+    if (ignored(el) || !ownText(el) || el.closest(".t-scroll, .t-scrollbox, input, textarea, select, option")) continue;
+    const s = cs(el);
+    if (s.display === "inline" || s.overflowY !== "visible" || el.clientHeight === 0) continue;
+    if (el.scrollHeight > el.clientHeight + 2) add("dom-overflow-y", "error", el, "текст вылезает за блок по высоте (" + el.scrollHeight + " > " + el.clientHeight + " px)", "Запрети перенос (white-space: nowrap + многоточие) или убери фиксированную высоту");
+  }
 
   for (const el of all("select")) add("dom-native-controls", "error", el, "нативный <select>", "Замени на .t-select / <Select> из набора");
   for (const el of all("input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week]")) add("dom-native-controls", "error", el, "нативный пикер " + el.type, "Используй свой пикер или текстовое поле с маской");
