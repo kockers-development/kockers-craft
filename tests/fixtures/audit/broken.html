@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вишлист</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #1b1b1e; color: #eee; }
+  .top { display: flex; gap: 12px; padding: 16px; width: 1600px; }
+  .search { height: 36px; border: 1px solid #555; border-radius: 8px; background: #222; color: #eee; padding: 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 280px); gap: 16px; align-items: start; padding: 16px; }
+  .card { border: 1px solid #e0b84a; border-radius: 24px; padding: 16px; background: #232327; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+  .card h3 { margin: 0 0 8px; font-weight: 300; white-space: nowrap; overflow: hidden; width: 200px; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #333; font-weight: 300; font-size: 12px; }
+  .big { height: 64px; padding: 0 24px; border-radius: 12px; border: 0; background: #e0b84a; color: #111; font-size: 18px; width: 150px; }
+  .muted { color: #3a3a3e; }
+  .thin { scrollbar-width: thin; overflow: auto; height: 40px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <input class="search" type="text" placeholder="Поиск">
+  <select><option>Все</option><option>Хочу</option></select>
+  <input type="date">
+  <button type="button" class="big" title="Добавить">Добавить новое желание</button>
+</div>
+<div class="grid">
+  <div class="card">
+    <h3>Наушники с шумоподавлением и очень длинным названием</h3>
+    <span class="chip">Куплено</span>
+    <p class="muted">Почти невидимый текст</p>
+    <img src="/missing-photo.jpg" alt="">
+  </div>
+  <div class="card"><h3>Книга</h3></div>
+  <div class="card"><h3>Кружка</h3><div class="thin">a<br>b<br>c<br>d</div></div>
+</div>
+<script>console.error("Не удалось загрузить список");</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вишлист</title>
+<link rel="stylesheet" href="/knowledge/styles/kockers-soft-minimal/kit/tokens.css">
+<link rel="stylesheet" href="/knowledge/styles/kockers-soft-minimal/kit/kockers.css">
+</head>
+<body>
+<div class="t-shell">
+  <header class="t-titlebar">
+    <span class="name">Вишлист</span>
+    <span class="sp"></span>
+    <button type="button" class="t-btn ib g" aria-label="Поиск" data-tip="Поиск"><i data-icon="search"></i></button>
+  </header>
+  <nav aria-label="Разделы">
+    <div class="t-list">
+      <a class="t-row" href="#" aria-current="page"><i data-icon="inbox"></i>Все<em>3</em></a>
+      <a class="t-row" href="#"><i data-icon="tag"></i>Подарки<em>1</em></a>
+    </div>
+  </nav>
+  <main>
+    <h1>Все желания</h1>
+    <div class="t-toolbar">
+      <label class="t-field"><i data-icon="search"></i><input type="search" placeholder="Найти желание" aria-label="Поиск"></label>
+      <div class="t-seg" role="tablist" aria-label="Статус">
+        <button type="button" role="tab" aria-selected="true">Все</button>
+        <button type="button" role="tab" aria-selected="false">Хочу</button>
+      </div>
+      <span class="sp"></span>
+      <div class="t-select" data-k-select>
+        <button type="button" class="t-field"><span class="val">Сначала новые</span><i data-icon="chevron"></i></button>
+        <div class="t-menu" role="listbox" hidden>
+          <button type="button" role="option" data-value="new">Сначала новые</button>
+          <button type="button" role="option" data-value="price">По цене</button>
+        </div>
+      </div>
+    </div>
+    <div class="t-grid">
+      <article class="t-card media">
+        <div class="ph"></div>
+        <div class="bd">
+          <h3>Наушники с шумоподавлением и длинным названием для проверки</h3>
+          <p>Тихие, лёгкие и с хорошим микрофоном для созвонов.</p>
+          <div class="chips"><span class="t-chip ac">Куплено</span></div>
+        </div>
+        <div class="ft"><b class="num">24 900 ₽</b><button type="button" class="t-btn s32">Изменить</button></div>
+      </article>
+      <article class="t-card media">
+        <div class="ph"></div>
+        <div class="bd"><h3>Книга</h3></div>
+        <div class="ft"><b class="num">900 ₽</b><button type="button" class="t-btn s32">Изменить</button></div>
+      </article>
+      <article class="t-card media">
+        <div class="ph"></div>
+        <div class="bd"><h3>Кружка</h3><div class="chips"><span class="t-chip">Хочу</span></div></div>
+        <div class="ft"><b class="num">1 200 ₽</b><button type="button" class="t-btn p s32">Купить</button></div>
+      </article>
+    </div>
+  </main>
+</div>
+<script src="/knowledge/styles/kockers-soft-minimal/kit/kockers.js"></script>
+<script>
+  Kockers.mountIcons();
+  document.querySelectorAll("[data-k-select]").forEach((el) => Kockers.select(el));
+  document.querySelectorAll(".t-seg").forEach((el) => Kockers.tabs(el));
+</script>
+</body>
+</html>

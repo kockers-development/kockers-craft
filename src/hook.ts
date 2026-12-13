@@ -4,9 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkCommitMessage, checkContent, isTextCheckableFile, isUiFile } from "./core/checker.js";
+import { STRICT_STYLE_RULES, checkCommitMessage, checkContent, isTextCheckableFile, isUiFile } from "./core/checker.js";
 import { resolveRootDir } from "./core/loader.js";
-import { resolveProject } from "./core/projects.js";
+import { resolveProject, strictStyleOf } from "./core/projects.js";
 import type { CheckIssue, ProjectProfile } from "./core/types.js";
 
 const STYLE_ANTI_SLOP_RULES = new Set([
@@ -208,9 +208,14 @@ function getGitAddedLines(cwd: string): Map<string, string> {
 }
 
 function formatSoftNotice(issues: CheckIssue[], sourceLabel: string): string {
-  const shown = issues.slice(0, 5);
+  const mustFix = issues.filter((i) => i.severity === "error" && STRICT_STYLE_RULES.has(i.ruleId));
+  const ordered = [...mustFix, ...issues.filter((i) => !mustFix.includes(i))];
+  const shown = ordered.slice(0, 5);
   const rest = issues.length - shown.length;
   const lines = [
+    ...(mustFix.length
+      ? [`kockers-craft: ИСПРАВЬ ПЕРЕД СДАЧЕЙ — ${mustFix.length} ошибок стиля (${[...new Set(mustFix.map((i) => i.ruleId))].join(", ")}). Работа не готова, пока craft_check не вернёт 0 ошибок.`]
+      : []),
     `kockers-craft: найдено ${issues.length} замечаний (${sourceLabel}):`,
     ...shown.map(
       (i) =>
@@ -274,7 +279,7 @@ export function evaluateHookPayload(payload: HookPayload): HookEvaluation {
     });
     const rawIssues: CheckIssue[] = [];
     for (const chunk of chunks) {
-      rawIssues.push(...checkContent(chunk, filePath));
+      rawIssues.push(...checkContent(chunk, filePath, { styleId: strictStyleOf(project) }));
     }
     const issues = filterIssuesForProject(rawIssues, project);
     if (issues.length === 0) {
@@ -303,7 +308,7 @@ export function evaluateHookPayload(payload: HookPayload): HookEvaluation {
   const issues: CheckIssue[] = [];
   for (const [filePath, addedContent] of addedByFile.entries()) {
     const fileProject = resolveProject(rootDir, { filePath, cwd }) ?? projectByDir;
-    issues.push(...filterIssuesForProject(checkContent(addedContent, filePath), fileProject));
+    issues.push(...filterIssuesForProject(checkContent(addedContent, filePath, { styleId: strictStyleOf(fileProject) }), fileProject));
   }
 
   if (issues.length === 0) {

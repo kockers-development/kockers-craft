@@ -576,6 +576,10 @@ function loadLocalProjectsSafe(): ProjectProfile[] {
   }
 }
 
+export function strictStyleOf(project: ProjectProfile | null | undefined): string | undefined {
+  return project?.designMode === "adopt-style" && project.styleId ? project.styleId : undefined;
+}
+
 export function resolveProject(
   rootDir: string | undefined,
   query: ResolveProjectQuery = {},

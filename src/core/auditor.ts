@@ -1,0 +1,449 @@
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+export type AuditTheme = "dark" | "light";
+
+export interface AuditViewport {
+  width: number;
+  height: number;
+}
+
+export interface AuditOptions {
+  url: string;
+  outDir?: string;
+  browserPath?: string;
+  viewports?: AuditViewport[];
+  themes?: AuditTheme[];
+  timeoutMs?: number;
+}
+
+export interface AuditIssue {
+  ruleId: string;
+  severity: "error" | "warning";
+  selector: string;
+  fact: string;
+  fix: string;
+  contexts: string[];
+}
+
+export interface AuditResult {
+  url: string;
+  browser: string;
+  issues: AuditIssue[];
+  summary: { errors: number; warnings: number };
+  screenshots: string[];
+}
+
+export const AUDIT_VIEWPORTS: AuditViewport[] = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+];
+
+const PAGE_AUDIT = String.raw`(async () => {
+  const out = [];
+  const add = (ruleId, severity, el, fact, fix) => out.push({ ruleId, severity, selector: typeof el === "string" ? el : sel(el), fact, fix });
+  const sel = (el) => {
+    const parts = [];
+    for (let n = el, depth = 0; n && n.nodeType === 1 && depth < 4; n = n.parentElement, depth++) {
+      if (n.id) { parts.unshift("#" + CSS.escape(n.id)); break; }
+      let p = n.tagName.toLowerCase();
+      const cls = [...n.classList].filter((c) => !c.startsWith("is-")).slice(0, 2);
+      if (cls.length) p += "." + cls.map((c) => CSS.escape(c)).join(".");
+      const sibs = n.parentElement ? [...n.parentElement.children].filter((s) => s.tagName === n.tagName) : [];
+      if (sibs.length > 1) p += ":nth-of-type(" + (sibs.indexOf(n) + 1) + ")";
+      parts.unshift(p);
+      if (n.tagName === "BODY") break;
+    }
+    return parts.join(" > ");
+  };
+  const cs = (el) => getComputedStyle(el);
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    const s = cs(el);
+    return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.01 && !el.closest("[aria-hidden=true],[hidden],[inert]");
+  };
+  const all = (q) => [...document.querySelectorAll(q)].filter(visible);
+  const px = (v) => parseFloat(v) || 0;
+  const near = (v, set, tol) => set.some((t) => Math.abs(v - t) <= tol);
+  const ignored = (el) => el.closest("[data-audit-ignore]");
+  const rgba = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return [0, 0, 0, 0];
+    const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  };
+  const lum = ([r, g, b]) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const bgOf = (el) => {
+    for (let n = el; n; n = n.parentElement) {
+      const c = rgba(cs(n).backgroundColor);
+      if (c[3] > 0.5) return c;
+      if (cs(n).backgroundImage !== "none") return null;
+    }
+    return rgba(cs(document.documentElement).backgroundColor)[3] > 0.5 ? rgba(cs(document.documentElement).backgroundColor) : [255, 255, 255, 1];
+  };
+  const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+
+  const doc = document.documentElement;
+  if (doc.scrollWidth > innerWidth + 1) {
+    const over = [...document.body.querySelectorAll("*")].filter((el) => visible(el) && el.getBoundingClientRect().right > innerWidth + 1 && !el.parentElement.closest(".t-scroll, .t-scrollbox"));
+    const roots = over.filter((el) => !over.includes(el.parentElement)).slice(0, 3);
+    add("dom-overflow-x", "error", roots[0] || "html", "документ шире окна: " + doc.scrollWidth + " > " + innerWidth + " px", "Найди элемент с фиксированной шириной, добавь min-width: 0 / flex-wrap или обрезку текста");
+    for (const el of roots.slice(1)) add("dom-overflow-x", "error", el, "выходит за правый край на " + Math.round(el.getBoundingClientRect().right - innerWidth) + " px", "Ограничь ширину блока контейнером");
+  }
+  for (const el of all("body *")) {
+    if (ignored(el) || !ownText(el) || el.closest(".t-scroll, .t-scrollbox, input, textarea, select, option")) continue;
+    const s = cs(el);
+    if (!/hidden|clip/.test(s.overflowX)) continue;
+    if (el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== "ellipsis") add("dom-overflow-x", "error", el, "текст обрезан без многоточия (" + el.scrollWidth + " > " + el.clientWidth + " px)", "Дай блоку white-space: nowrap; text-overflow: ellipsis или разреши перенос");
+  }
+
+  for (const el of all("select")) add("dom-native-controls", "error", el, "нативный <select>", "Замени на .t-select / <Select> из набора");
+  for (const el of all("input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week]")) add("dom-native-controls", "error", el, "нативный пикер " + el.type, "Используй свой пикер или текстовое поле с маской");
+  for (const el of all("button[title], [role=button][title]")) add("dom-native-controls", "error", el, "title на кнопке вызывает системный тултип", "Замени на aria-label и data-tip / <Tooltip>");
+
+  let webkitBar = false;
+  const walk = (rules) => { for (const r of rules) { if (r.selectorText && r.selectorText.includes("::-webkit-scrollbar")) webkitBar = true; if (r.cssRules) walk(r.cssRules); } };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} }
+  if (!webkitBar) add("dom-scrollbar", "error", "html", "нет правила ::-webkit-scrollbar — виден системный скроллбар", "Подключи kockers.css или оформи ::-webkit-scrollbar");
+  for (const el of [doc, ...document.body.querySelectorAll("*")]) {
+    const s = cs(el);
+    if (!/auto|scroll/.test(s.overflowY + s.overflowX) && el !== doc) continue;
+    if (s.scrollbarWidth === "thin" || (s.scrollbarColor && s.scrollbarColor !== "auto")) {
+      if (!ignored(el)) add("dom-scrollbar", "error", el === doc ? "html" : el, "scrollbar-width/scrollbar-color отключают ::-webkit-scrollbar", "Убери scrollbar-width и scrollbar-color");
+    }
+  }
+
+  await document.fonts.ready;
+  const faces = [...document.fonts].filter((f) => /kockers/i.test(f.family));
+  if (!faces.length) add("dom-fonts", "error", "html", "шрифт Kockers не подключён", "Подключи fonts из набора (craft init)");
+  else if (!faces.some((f) => f.status === "loaded")) add("dom-fonts", "error", "html", "шрифт Kockers объявлен, но не загрузился", "Проверь пути к woff2 в @font-face");
+
+  const notBtn = ".t-field, .t-dropzone, .t-tg, .t-chip, .t-seg button, th button, summary, [role=switch], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio]";
+  for (const el of all("button, [role=button], a.t-btn")) {
+    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu")) continue;
+    const r = el.getBoundingClientRect();
+    const s = cs(el);
+    if (r.height > 50) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка 32/40/48 с white-space: nowrap; длинную подпись сократи");
+    else if (!near(r.height, [32, 40, 48], 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне 32/40/48", "Используй .t-btn и модификаторы s32 / s48");
+    if (px(s.borderTopLeftRadius) < Math.min(r.height, r.width) / 2 - 1) add("dom-style-buttons", "error", el, "радиус " + s.borderTopLeftRadius + " — не капсула", "border-radius: 999px (капсула) или круг");
+    if (s.whiteSpace !== "nowrap" && ownText(el)) add("dom-style-buttons", "warning", el, "white-space: " + s.whiteSpace, "Добавь white-space: nowrap");
+  }
+
+  for (const input of all("input:not([type]), input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=tel], input[type=url]")) {
+    if (ignored(input)) continue;
+    const el = input.closest(".t-field") || input;
+    const r = el.getBoundingClientRect();
+    const s = cs(el);
+    if (!near(r.height, [44], 2)) add("dom-style-inputs", "error", el, "высота поля " + Math.round(r.height) + " px", "Поле ввода — .t-field высотой 44");
+    if (px(s.borderTopLeftRadius) < 20) add("dom-style-inputs", "error", el, "радиус " + s.borderTopLeftRadius + " вместо капсулы", "border-radius: 999px");
+    if (px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0) add("dom-style-inputs", "error", el, "рамка " + s.borderTopWidth + " " + s.borderTopColor, "Убери рамку, фон var(--raised)");
+  }
+
+  for (const el of all(".t-chip, [class*=chip], [class*=badge]")) {
+    if (ignored(el) || el.closest(".t-chip, [class*=chip], [class*=badge]") !== el || el.querySelector(".t-chip, [class*=chip]")) continue;
+    const r = el.getBoundingClientRect();
+    const s = cs(el);
+    if (!near(r.height, [22, 28], 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(r.height) + " px", "Чип 28 (или 22 в плотных местах): .t-chip");
+    if (Number(s.fontWeight) < 500) add("dom-style-chips", "error", el, "font-weight " + s.fontWeight, "Чипы — 500 или 700");
+  }
+
+  const cards = all(".t-card, [class*=card]").filter((el) => !ignored(el) && !el.parentElement.closest(".t-card, [class*=card]") && px(cs(el).borderTopLeftRadius) >= 12);
+  for (const el of cards) {
+    const s = cs(el);
+    const colored = ["Top", "Right", "Bottom", "Left"].some((side) => px(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none" && rgba(s["border" + side + "Color"])[3] > 0.15);
+    if (colored) add("dom-style-cards", "error", el, "рамка на карточке: " + s.borderTopWidth + " " + s.borderTopStyle + " " + s.borderTopColor, "Убери рамку, отдели карточку тоном поверхности");
+    if (s.boxShadow !== "none" && !/fixed|absolute|sticky/.test(s.position)) add("dom-style-cards", "warning", el, "тень у карточки в потоке", "Карточки в потоке без теней, только тон surface");
+  }
+  const rows = new Map();
+  for (const el of cards) {
+    const parent = el.parentElement;
+    if (!/grid/.test(cs(parent).display)) continue;
+    const key = sel(parent) + "@" + Math.round(el.getBoundingClientRect().top);
+    if (!rows.has(key)) rows.set(key, []);
+    rows.get(key).push(el);
+  }
+  for (const group of rows.values()) {
+    const hs = group.map((el) => el.getBoundingClientRect().height);
+    if (group.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) add("dom-style-cards", "error", group[hs.indexOf(Math.min(...hs))], "карточки одного ряда разной высоты: " + hs.map(Math.round).join(" / ") + " px", "align-items: stretch у сетки, футер карточки — margin-top: auto");
+  }
+
+  for (const el of all("img, picture, video, .ph, .t-pocket, [class*=pocket], [class*=thumb]")) {
+    const rIn = px(cs(el).borderTopLeftRadius);
+    if (!rIn || rIn >= 999 || ignored(el)) continue;
+    let host = null;
+    for (let n = el.parentElement, d = 0; n && d < 3; n = n.parentElement, d++) { if (px(cs(n).borderTopLeftRadius) >= 12) { host = n; break; } }
+    if (!host) continue;
+    const rOut = px(cs(host).borderTopLeftRadius);
+    if (rOut >= 999) continue;
+    const a = host.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const padL = b.left - a.left;
+    const padT = b.top - a.top;
+    if (padL < 0 || padL > 32 || Math.abs(padL - padT) > 2) continue;
+    if (Math.abs(rOut - padL - rIn) > 4) add("dom-concentric-radius", "warning", el, "радиус " + rIn + " при внешнем " + rOut + " и отступе " + Math.round(padL) + " (нужно ≈" + Math.max(0, Math.round(rOut - padL)) + ")", "Внутренний радиус = внешний − отступ");
+  }
+
+  for (const img of document.images) if (img.complete && img.getAttribute("src") && img.naturalWidth === 0) add("dom-health", "error", img, "картинка не загрузилась: " + img.getAttribute("src").slice(0, 80), "Проверь путь или покажи заглушку");
+  let low = 0;
+  for (const el of all("body *")) {
+    if (!ownText(el) || ignored(el) || el.closest("[disabled], [aria-disabled=true]") || low >= 15) continue;
+    const s = cs(el);
+    const fg = rgba(s.color);
+    const bg = bgOf(el);
+    if (!bg || fg[3] < 0.1) continue;
+    const mix = fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
+    const l1 = lum(mix), l2 = lum(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const large = px(s.fontSize) >= 24 || (px(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700);
+    if (ratio < (large ? 3 : 4.5)) { low++; add("dom-health", "error", el, "контраст " + ratio.toFixed(2) + ":1 (" + s.color + " на rgb(" + bg.slice(0, 3).join(", ") + "))", "Возьми fg / dim из палитры стиля"); }
+  }
+  return out;
+})()`;
+
+const MAC_BROWSERS = [
+  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+];
+const LINUX_BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable"];
+
+export function findBrowser(): string | null {
+  const env = process.env.KOCKERS_BROWSER?.trim();
+  if (env && fs.existsSync(env)) return env;
+  if (process.platform === "win32") {
+    const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean) as string[];
+    for (const root of roots) {
+      for (const rel of ["Microsoft\\Edge\\Application\\msedge.exe", "Google\\Chrome\\Application\\chrome.exe"]) {
+        const p = path.join(root, rel);
+        if (fs.existsSync(p)) return p;
+      }
+    }
+    return null;
+  }
+  if (process.platform === "darwin") return MAC_BROWSERS.find((p) => fs.existsSync(p)) ?? null;
+  for (const name of LINUX_BROWSERS) {
+    const r = spawnSync("which", [name], { encoding: "utf8" });
+    if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
+  }
+  return null;
+}
+
+type CdpEvent = { method: string; params: Record<string, unknown>; sessionId?: string };
+
+class Cdp {
+  private id = 0;
+  private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  private listeners: ((e: CdpEvent) => void)[] = [];
+
+  private constructor(private ws: WebSocket) {
+    ws.addEventListener("message", (ev) => {
+      const msg = JSON.parse(String(ev.data));
+      if (msg.id !== undefined) {
+        const p = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) p?.reject(new Error(`${msg.error.message}`));
+        else p?.resolve(msg.result);
+      } else {
+        for (const l of this.listeners) l(msg as CdpEvent);
+      }
+    });
+  }
+
+  static connect(url: string): Promise<Cdp> {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(url);
+      ws.addEventListener("open", () => resolve(new Cdp(ws)), { once: true });
+      ws.addEventListener("error", () => reject(new Error("Не удалось подключиться к браузеру по CDP")), { once: true });
+    });
+  }
+
+  send<T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<T> {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    return new Promise((resolve, reject) => this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject }));
+  }
+
+  on(listener: (e: CdpEvent) => void): void {
+    this.listeners.push(listener);
+  }
+
+  waitFor(method: string, sessionId: string, timeoutMs: number): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, timeoutMs);
+      this.on((e) => {
+        if (e.method === method && e.sessionId === sessionId) {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+    });
+  }
+
+  close(): void {
+    this.ws.close();
+  }
+}
+
+function launch(browser: string, profileDir: string, timeoutMs: number): Promise<{ proc: ChildProcess; wsUrl: string }> {
+  const proc = spawn(
+    browser,
+    [
+      "--headless=new",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profileDir}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--disable-sync",
+      "--mute-audio",
+      "--allow-file-access-from-files",
+      "about:blank",
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  return new Promise((resolve, reject) => {
+    let buf = "";
+    const timer = setTimeout(() => reject(new Error("Браузер не ответил за отведённое время")), timeoutMs);
+    proc.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    proc.stderr!.on("data", (chunk: Buffer) => {
+      buf += chunk.toString();
+      const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf);
+      if (m) {
+        clearTimeout(timer);
+        resolve({ proc, wsUrl: m[1] });
+      }
+    });
+  });
+}
+
+async function killTree(proc: ChildProcess): Promise<void> {
+  if (proc.exitCode !== null || proc.signalCode !== null || !proc.pid) return;
+  const exited = new Promise((resolve) => {
+    proc.once("exit", resolve);
+    setTimeout(resolve, 5000);
+  });
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+  else proc.kill("SIGKILL");
+  await exited;
+}
+
+async function removeDir(dir: string): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+}
+
+export async function runAudit(options: AuditOptions): Promise<AuditResult> {
+  if (typeof WebSocket === "undefined") throw new Error("craft audit требует Node.js 22+ (встроенный WebSocket)");
+  if (!/^(?:https?|file):\/\//i.test(options.url)) throw new Error(`Адрес должен начинаться с http://, https:// или file:// (получено: ${options.url})`);
+  const browser = options.browserPath ?? findBrowser();
+  if (!browser) throw new Error("Не найден Edge, Chrome или Chromium. Укажи путь в KOCKERS_BROWSER");
+  const viewports = options.viewports ?? AUDIT_VIEWPORTS;
+  const themes = options.themes ?? ["dark", "light"];
+  const timeoutMs = options.timeoutMs ?? 20000;
+  const outDir = path.resolve(options.outDir ?? path.join(os.tmpdir(), `kockers-audit-${Date.now()}`));
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "kockers-audit-profile-"));
+
+  let proc: ChildProcess | null = null;
+  let cdp: Cdp | null = null;
+  const merged = new Map<string, AuditIssue>();
+  const screenshots: string[] = [];
+
+  try {
+    const launched = await launch(browser, profileDir, timeoutMs);
+    proc = launched.proc;
+    cdp = await Cdp.connect(launched.wsUrl);
+    const { targetId } = await cdp.send<{ targetId: string }>("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await cdp.send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
+    const s = (method: string, params: Record<string, unknown> = {}) => cdp!.send(method, params, sessionId);
+
+    let healthLog: string[] = [];
+    cdp.on((e) => {
+      if (e.sessionId !== sessionId) return;
+      if (e.method === "Runtime.exceptionThrown") {
+        const d = e.params.exceptionDetails as { text?: string; exception?: { description?: string } };
+        healthLog.push(`pageerror: ${(d.exception?.description ?? d.text ?? "").split("\n")[0].slice(0, 140)}`);
+      } else if (e.method === "Runtime.consoleAPICalled" && e.params.type === "error") {
+        const args = e.params.args as { value?: unknown; description?: string }[];
+        healthLog.push(`console.error: ${args.map((a) => String(a.value ?? a.description ?? "")).join(" ").slice(0, 140)}`);
+      } else if (e.method === "Log.entryAdded") {
+        const entry = e.params.entry as { level: string; text: string; url?: string };
+        if (entry.level === "error" && !/favicon\.ico/.test(entry.url ?? "")) healthLog.push(`console.error: ${entry.text.slice(0, 140)}`);
+      }
+    });
+    await s("Page.enable");
+    await s("Runtime.enable");
+    await s("Log.enable");
+
+    fs.mkdirSync(outDir, { recursive: true });
+    for (const vp of viewports) {
+      for (const theme of themes) {
+        const ctx = `${vp.width} ${theme}`;
+        healthLog = [];
+        await s("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.width < 768 });
+        await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+        const loaded = cdp.waitFor("Page.loadEventFired", sessionId, timeoutMs);
+        const nav = await s("Page.navigate", { url: options.url });
+        if (nav.errorText) throw new Error(`Страница не открылась: ${nav.errorText}`);
+        await loaded;
+        await s("Runtime.evaluate", {
+          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; new Promise((r) => setTimeout(r, 400))`,
+          awaitPromise: true,
+        });
+        const res = await s("Runtime.evaluate", { expression: PAGE_AUDIT, awaitPromise: true, returnByValue: true });
+        if (res.exceptionDetails) throw new Error(`Аудит страницы упал: ${JSON.stringify(res.exceptionDetails).slice(0, 300)}`);
+        const found = ((res.result as { value?: unknown }).value ?? []) as Omit<AuditIssue, "contexts">[];
+        for (const line of healthLog) found.push({ ruleId: "dom-health", severity: "error", selector: "page", fact: line, fix: "Исправь ошибку в консоли" });
+        for (const f of found) {
+          const key = `${f.ruleId}|${f.selector}|${f.fact.replace(/[\d.]+/g, "#")}`;
+          const prev = merged.get(key);
+          if (prev) prev.contexts.push(ctx);
+          else merged.set(key, { ...f, contexts: [ctx] });
+        }
+        const shot = await s("Page.captureScreenshot", { format: "png" });
+        const file = path.join(outDir, vp === viewports[0] ? `${theme}.png` : `${theme}-${vp.width}.png`);
+        fs.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
+        screenshots.push(file);
+      }
+    }
+  } finally {
+    cdp?.close();
+    if (proc) await killTree(proc);
+    await removeDir(profileDir);
+  }
+
+  const issues = [...merged.values()].sort((a, b) => (a.severity === b.severity ? a.ruleId.localeCompare(b.ruleId) : a.severity === "error" ? -1 : 1));
+  return {
+    url: options.url,
+    browser,
+    issues,
+    summary: {
+      errors: issues.filter((i) => i.severity === "error").length,
+      warnings: issues.filter((i) => i.severity === "warning").length,
+    },
+    screenshots,
+  };
+}
+
+export function formatAuditReport(result: AuditResult): string {
+  const lines = result.issues.map(
+    (i) => `${i.severity === "error" ? "FAIL" : "WARN"} [${i.ruleId}] ${i.selector} — ${i.fact} → ${i.fix} (${i.contexts.join(", ")})`,
+  );
+  lines.push("", `Итого: ошибок ${result.summary.errors}, предупреждений ${result.summary.warnings}.`);
+  if (result.screenshots.length) lines.push(`Скриншоты: ${result.screenshots.join(", ")}`);
+  return lines.join("\n");
+}

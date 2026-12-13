@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -9,6 +9,7 @@ import {
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { formatAuditReport, runAudit } from "./core/auditor.js";
 import { buildBrief } from "./core/brief.js";
 import { addKitComponents, getKitComponent, initKit, listKitComponents, listKitStyles, type KitStack } from "./core/kit.js";
 import {
@@ -34,6 +35,7 @@ import {
   deleteProject,
   loadAllProjects,
   resolveProject,
+  strictStyleOf,
   upsertProject,
 } from "./core/projects.js";
 import { searchEntries } from "./core/search.js";
@@ -260,7 +262,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           name: "craft_check",
           title: "Проверить код, текст или коммит",
           description:
-            "Запускает статический анализатор Kockers Craft на фрагменте кода/текста, списке файлов или сообщении коммита.",
+            "Запускает статический анализатор Kockers Craft на фрагменте кода/текста, списке файлов или сообщении коммита. С styleId (или в проекте adopt-style) включает строгий режим стиля: нативные пикеры, рамки на скруглённых блоках, поля не-капсулы, тонкие начертания контролов и отсутствие кастомного скроллбара — ошибки.",
           inputSchema: {
             type: "object",
             properties: {
@@ -272,7 +274,24 @@ export function createKockersCraftServer(customRootDir?: string): Server {
                 description: "Пути к файлам или папкам на диске.",
               },
               commitMessage: { type: "string", description: "Текст сообщения коммита." },
+              styleId: { type: "string", description: "Стиль проекта для строгой проверки (например, kockers-soft-minimal)." },
+              cwd: { type: "string", description: "Рабочая папка проекта: стиль берётся из реестра, если проект adopt-style." },
             },
+            additionalProperties: false,
+          },
+        },
+        {
+          name: "craft_audit",
+          title: "Живой аудит страницы в браузере",
+          description:
+            "Открывает страницу в системном Edge/Chrome (headless) на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: горизонтальный скролл и обрезку текста, нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, рамки и высоту карточек, концентричность радиусов, ошибки консоли, битые картинки и контраст. Возвращает FAIL с селектором и способом исправления и пути к скриншотам. Запусти перед сдачей UI до 0 ошибок.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              url: { type: "string", description: "Адрес страницы (http://localhost:5173) или абсолютный путь к .html." },
+              outDir: { type: "string", description: "Папка для скриншотов (по умолчанию временная)." },
+            },
+            required: ["url"],
             additionalProperties: false,
           },
         },
@@ -589,6 +608,10 @@ export function createKockersCraftServer(customRootDir?: string): Server {
       if (toolName === "craft_check") {
         const issues: CheckIssue[] = [];
         let filesChecked = 0;
+        const styleId =
+          (typeof args.styleId === "string" && args.styleId.trim()) ||
+          (typeof args.cwd === "string" && args.cwd.trim() ? strictStyleOf(resolveProject(rootDir, { cwd: args.cwd })) : undefined) ||
+          undefined;
 
         if (typeof args.commitMessage === "string" && args.commitMessage.trim()) {
           filesChecked += 1;
@@ -596,14 +619,14 @@ export function createKockersCraftServer(customRootDir?: string): Server {
         }
         if (Array.isArray(args.files) && args.files.length > 0) {
           const paths = args.files.filter((f): f is string => typeof f === "string" && f.trim().length > 0);
-          const res = checkFiles(paths);
+          const res = checkFiles(paths, { styleId });
           filesChecked += res.filesChecked;
           issues.push(...res.issues);
         }
         if (typeof args.content === "string") {
           filesChecked += 1;
           const filePath = typeof args.filePath === "string" ? args.filePath : undefined;
-          issues.push(...checkContent(args.content, filePath));
+          issues.push(...checkContent(args.content, filePath, { styleId }));
         }
 
         const result = summarizeIssues(filesChecked, issues);
@@ -619,6 +642,17 @@ export function createKockersCraftServer(customRootDir?: string): Server {
 
         return {
           content: [{ type: "text", text }],
+          structuredContent: result as unknown as Record<string, unknown>,
+        };
+      }
+
+      if (toolName === "craft_audit") {
+        const raw = typeof args.url === "string" ? args.url.trim() : "";
+        if (!raw) throw new Error("Укажи url страницы");
+        const url = /^[a-z]+:\/\//i.test(raw) ? raw : pathToFileURL(path.resolve(raw)).href;
+        const result = await runAudit({ url, outDir: typeof args.outDir === "string" ? args.outDir : undefined });
+        return {
+          content: [{ type: "text", text: formatAuditReport(result) }],
           structuredContent: result as unknown as Record<string, unknown>,
         };
       }
