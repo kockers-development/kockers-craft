@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildBrief, renderBriefMarkdown } from "../src/core/brief.js";
+import { BRIEF_MAX_CHARS, buildBrief, renderBriefMarkdown } from "../src/core/brief.js";
 import { loadKnowledge } from "../src/core/loader.js";
 import {
   normalizeSearchText,
@@ -173,11 +174,14 @@ describe("buildBrief and renderBriefMarkdown", () => {
     assert.ok(brief.selectedStyle);
     assert.equal(brief.selectedStyle.id, "kockers-soft-minimal");
     assert.equal(brief.selectedStyle.name, "Kockers Soft Minimal");
-    assert.ok(brief.selectedStyle.guideSummary.length > 0);
-    assert.ok(brief.selectedStyle.tokensCss.length > 0);
+    assert.equal(brief.selectedStyle.kit, true);
+    assert.ok(brief.selectedStyle.card.length >= 5 && brief.selectedStyle.card.length <= 25);
 
     assert.match(brief.markdown, /## Выбранный стиль: Kockers Soft Minimal \(kockers-soft-minimal\)/);
-    assert.match(brief.markdown, /### Краткий гайд стиля/);
+    assert.match(brief.markdown, /- Радиусы: .*card 28/);
+    assert.match(brief.markdown, /- Высоты: .*field 44/);
+    assert.match(brief.markdown, /craft init --style kockers-soft-minimal/);
+    assert.doesNotMatch(brief.markdown, /## Выбор подстиля дизайна/);
 
     const m3Brief = buildBrief(index, {
       taskType: "redesign",
@@ -192,5 +196,58 @@ describe("buildBrief and renderBriefMarkdown", () => {
       () => buildBrief(index, { taskType: "new-app", styleId: "non-existent-style" }),
       /не найден/,
     );
+  });
+
+  it("stays within the v2 budget without desktop and sqlite leaks or truncation", () => {
+    const cases: Parameters<typeof buildBrief>[1][] = [
+      { taskType: "new-app", platforms: ["web"], styleId: "kockers-soft-minimal" },
+      { taskType: "new-app", platforms: ["web"] },
+      { taskType: "redesign", platforms: ["android-compose"], styleId: "material-3-expressive" },
+      { taskType: "feature", platforms: ["windows-tauri"] },
+      { taskType: "audit", platforms: ["all"] },
+    ];
+    for (const opts of cases) {
+      const { markdown } = buildBrief(index, opts);
+      assert.ok(markdown.length <= BRIEF_MAX_CHARS, `${JSON.stringify(opts)}: ${markdown.length}`);
+      assert.doesNotMatch(markdown, /…/);
+      assert.doesNotMatch(markdown, /SQLite/i);
+    }
+    const web = buildBrief(index, cases[0]).markdown;
+    assert.doesNotMatch(web, /WebView2|165fps/i);
+    assert.match(web, /## Порядок работы\n1\. .*\n2\. .*\n3\. .*craft_check/);
+    assert.match(web, /recipes\/form-dialog/);
+  });
+
+  it("includes opt-in topics only when requested", () => {
+    const plain = buildBrief(index, { taskType: "feature", platforms: ["windows-tauri"] });
+    const withSqlite = buildBrief(index, { taskType: "feature", platforms: ["windows-tauri"], topics: ["sqlite"] });
+    const sqliteIds = index.entries.filter((e) => e.tags.includes("sqlite")).map((e) => e.id);
+    assert.ok(sqliteIds.length > 0);
+    const ids = (b: typeof plain) => [...b.principles, ...b.antiPatterns, ...b.rules, ...b.checklists].map((i) => i.id);
+    assert.ok(!ids(plain).some((id) => sqliteIds.includes(id)));
+    assert.ok(ids(withSqlite).some((id) => sqliteIds.includes(id)));
+  });
+
+  it("omits recipes for bugfix", () => {
+    assert.equal(buildBrief(index, { taskType: "bugfix", platforms: ["web"] }).recipes.length, 0);
+  });
+});
+
+describe("recipes", () => {
+  const kitCss = fs.readFileSync(path.join(process.cwd(), "knowledge/styles/kockers-soft-minimal/kit/kockers.css"), "utf8");
+  const recipes = index.entries.filter((e) => e.kind === "recipe");
+
+  it("has seven screen recipes", () => {
+    assert.equal(recipes.length, 7);
+  });
+
+  it("uses only kit classes that exist in kockers.css", () => {
+    for (const r of recipes) {
+      for (const m of r.body.matchAll(/class="([^"]+)"/g)) {
+        for (const cls of m[1].split(/\s+/).filter((c) => c.startsWith("t-"))) {
+          assert.ok(kitCss.includes(`.${cls}`), `${r.id}: .${cls}`);
+        }
+      }
+    }
   });
 });

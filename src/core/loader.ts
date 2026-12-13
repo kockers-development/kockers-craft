@@ -746,6 +746,7 @@ export function loadKnowledge(
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
+          if (fs.existsSync(path.join(styleAbsDir, "kit", "registry.json"))) validatedStyle.style.kit = true;
           styles.push(validatedStyle.style);
         }
       }

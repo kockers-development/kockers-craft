@@ -189,7 +189,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           name: "craft_brief",
           title: "Собрать компактный бриф для задачи",
           description:
-            "Собирает выжимку принципов, анти-паттернов и правил под платформу и тип задачи. Для new-app и redesign включает каталог подстилей дизайна для согласования с пользователем.",
+            "Компактный бриф до 4000 символов под платформу и тип задачи: карточка выбранного стиля, порядок работы с kit, рецепты экранов, принципы, анти-паттерны и правила одной строкой (полный текст — craft_get). Для new-app и redesign без styleId — выбор стиля с пользователем. Узкие темы вроде sqlite включаются только через topics.",
           inputSchema: {
             type: "object",
             properties: {
@@ -210,6 +210,11 @@ export function createKockersCraftServer(customRootDir?: string): Server {
               cwd: {
                 type: "string",
                 description: "Рабочая директория проекта для определения режима дизайна.",
+              },
+              topics: {
+                type: "array",
+                items: { type: "string" },
+                description: "Узкие темы, которые нужно включить явно (например, sqlite).",
               },
             },
             additionalProperties: false,
@@ -509,6 +514,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           styleId,
           project: projectId,
           cwd,
+          topics: Array.isArray(args.topics) ? args.topics.filter((t): t is string => typeof t === "string") : undefined,
           resolvedProject,
         });
 

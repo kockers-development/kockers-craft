@@ -3,7 +3,7 @@ id: desktop-tauri/scroll-165fps-compositing
 title: Прокрутка на 165 FPS в Tauri и WebView2: композитинг и виртуализация
 kind: rule
 domain: performance
-platforms: [windows-tauri, desktop, web]
+platforms: [windows-tauri, desktop]
 severity: critical
 tags: [fps-165, compositing, will-change, virtualization, webview2, resize-observer, contain, backwards]
 summary: "Аппаратная прокрутка длинных сеток в WebView2 на частоте 165 Гц требует промоушена скроллера в GPU-слой, отказа от fill-mode: both и статичного scale(1), contain: layout style и виртуализации рядов с компенсацией scrollTop."

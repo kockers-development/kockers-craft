@@ -364,6 +364,20 @@ body {
 .t-dot.ac { background: var(--accent); }
 .t-dot.idle { background: var(--dim); }
 
+.t-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: var(--size-lg) minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.t-shell > .t-titlebar { grid-column: 1 / -1; }
+.t-shell > nav { display: flex; flex-direction: column; gap: var(--space-16); min-height: 0; overflow: auto; padding: var(--space-8) var(--space-8) var(--space-16); }
+.t-shell > main { display: flex; flex-direction: column; gap: var(--space-16); min-width: 0; min-height: 0; overflow: auto; padding: var(--space-8) var(--space-24) var(--space-40) var(--space-8); }
+.t-shell > main > h1 { margin: 0; padding-inline: var(--space-16); font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+@media (max-width: 767px) {
+  .t-shell { grid-template-columns: minmax(0, 1fr); }
+  .t-shell > nav { display: none; }
+  .t-shell > main { padding-inline: var(--space-8); }
+}
+.t-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.t-toolbar > .sp { flex: 1; }
+.t-toolbar > .t-field { flex: 0 1 280px; min-width: 200px; }
+.t-toolbar > .t-select { flex: 0 0 200px; }
 .t-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-8); align-items: stretch; }
 .t-card { display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-24); border-radius: var(--radius-28); background: var(--cosmic); min-width: 0; }
 .t-card > h3 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
