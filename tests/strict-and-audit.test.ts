@@ -141,6 +141,7 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
     const expected: [string, RegExp][] = [
       ["dom-overflow-x", /документ шире окна/],
       ["dom-overflow-x", /текст обрезан без многоточия/],
+      ["dom-overflow-y", /вылезает за блок по высоте/],
       ["dom-native-controls", /<select>/],
       ["dom-native-controls", /пикер date/],
       ["dom-native-controls", /title/],
