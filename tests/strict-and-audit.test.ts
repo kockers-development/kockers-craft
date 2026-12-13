@@ -18,6 +18,7 @@ describe("craft_check --style", () => {
   it("flags visible borders on rounded blocks but not hairlines, focus rings or flat blocks", () => {
     assert.ok(rules(".card { border-radius: 28px; border: 1px solid #e0b84a; }").includes("card-colored-border:error"));
     assert.ok(rules(".card {\n  border-radius: var(--radius-card);\n  border: 2px dashed red;\n}").includes("card-colored-border:error"));
+    assert.ok(rules(".card { border-radius: 16px; border: 3px solid var(--acc); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; }").includes("card-colored-border:error"));
     for (const ok of [
       ".card { border-radius: 28px; border: 1px solid var(--line); }",
       ".card { border-radius: 28px; border: 0; }",

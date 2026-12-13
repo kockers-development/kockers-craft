@@ -391,7 +391,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
             properties: {
               tab: {
                 type: "string",
-                enum: ["catalog", "anti-patterns", "styles", "checklists", "projects"],
+                enum: ["catalog", "anti-patterns", "styles", "components", "checklists", "projects"],
               },
               query: { type: "string" },
             },

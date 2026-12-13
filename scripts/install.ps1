@@ -46,13 +46,18 @@ if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $
 }
 
 node "$PluginDir\dist\cli.mjs" setup --apply
+if ($LASTEXITCODE -ne 0) { throw "craft setup завершился с ошибкой ($LASTEXITCODE)." }
 
 $BinDir = Join-Path $HOME ".local\bin"
-$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+$EnvKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
+$UserPath = [string]$EnvKey.GetValue("Path", "", [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
 if (-not (($UserPath -split ';') -contains $BinDir)) {
-  [Environment]::SetEnvironmentVariable("Path", (@($UserPath, $BinDir) | Where-Object { $_ }) -join ';', "User")
+  $EnvKey.SetValue("Path", ((@($UserPath, $BinDir) | Where-Object { $_ }) -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString)
+  [Environment]::SetEnvironmentVariable("KOCKERS_CRAFT_PATH_REFRESH", "1", "User")
+  [Environment]::SetEnvironmentVariable("KOCKERS_CRAFT_PATH_REFRESH", $null, "User")
   Write-Host "$BinDir добавлен в PATH пользователя — открой новый терминал, чтобы команда craft заработала."
 }
+$EnvKey.Close()
 
 Write-Host "Готово: $PluginDir"
 Write-Host "Локальный дашборд: craft ui"

@@ -46,6 +46,18 @@ function readText(file: string): string | null {
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
 }
 
+function parseJson(raw: string): unknown {
+  return JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+}
+
+export function cmdShim(cliFile: string, home: string): string {
+  const prefix = home.endsWith("\\") ? home : `${home}\\`;
+  const win = cliFile.replaceAll("/", "\\");
+  const rel = win.toLowerCase().startsWith(prefix.toLowerCase()) ? `%USERPROFILE%\\${win.slice(prefix.length).replaceAll("%", "%%")}` : win.replaceAll("%", "%%");
+  const utf8 = /[^\x00-\x7f]/.test(rel) ? "chcp 65001 >nul\r\n" : "";
+  return `@echo off\r\n${utf8}node "${rel}" %*\r\n`;
+}
+
 function writeText(file: string, content: string, apply: boolean, mode?: number): void {
   if (!apply) return;
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -65,14 +77,14 @@ function syncFile(agent: string, file: string, content: string, apply: boolean, 
 function syncJson(
   agent: string,
   file: string,
-  mutate: (data: Record<string, unknown>) => void,
+  mutate: (data: Record<string, unknown>) => boolean,
   fresh: Record<string, unknown> = {},
   apply: boolean,
 ): AdapterAction {
   const raw = readText(file);
   let data: Record<string, unknown>;
   try {
-    data = raw === null || !raw.trim() ? fresh : (JSON.parse(raw) as Record<string, unknown>);
+    data = raw === null || !raw.trim() ? fresh : (parseJson(raw) as Record<string, unknown>);
   } catch {
     return { agent, target: file, status: "manual", note: "файл не разобран как JSON — добавь сервер вручную" };
   }
@@ -80,18 +92,19 @@ function syncJson(
     return { agent, target: file, status: "manual", note: "ожидался JSON-объект" };
   }
   const before = JSON.stringify(data);
-  mutate(data);
+  if (!mutate(data)) {
+    return { agent, target: file, status: "manual", note: "ключ для серверов занят не объектом — добавь сервер вручную" };
+  }
   if (raw !== null && JSON.stringify(data) === before) return { agent, target: file, status: "ok" };
   writeText(file, `${JSON.stringify(data, null, 2)}\n`, apply);
   return { agent, target: file, status: "update" };
 }
 
-function objectAt(data: Record<string, unknown>, key: string): Record<string, unknown> {
-  const cur = data[key];
-  if (cur && typeof cur === "object" && !Array.isArray(cur)) return cur as Record<string, unknown>;
-  const next: Record<string, unknown> = {};
-  data[key] = next;
-  return next;
+function setServer(data: Record<string, unknown>, key: string, value: unknown): boolean {
+  const cur = data[key] ?? (data[key] = {});
+  if (!cur || typeof cur !== "object" || Array.isArray(cur)) return false;
+  (cur as Record<string, unknown>)[SERVER_ID] = value;
+  return true;
 }
 
 function syncSkillDir(agent: string, srcDir: string, destDir: string, apply: boolean): AdapterAction {
@@ -125,7 +138,7 @@ export function setupAgents(options: SetupOptions): SetupResult {
 
   actions.push(syncFile("craft", path.join(binDir, "craft"), `#!/bin/sh\nexec node "${cliPath}" "$@"\n`, apply, 0o755));
   if (isWin) {
-    actions.push(syncFile("craft", path.join(binDir, "craft.cmd"), `@echo off\r\nnode "${cliPath}" %*\r\n`, apply));
+    actions.push(syncFile("craft", path.join(binDir, "craft.cmd"), cmdShim(path.join(options.rootDir, "dist", "cli.mjs"), home), apply));
   }
 
   actions.push(syncSkillDir("agents", skillSrc, at(".agents", "skills", SERVER_ID), apply));
@@ -142,9 +155,7 @@ export function setupAgents(options: SetupOptions): SetupResult {
       syncJson(
         "opencode",
         at(".config", "opencode", "opencode.json"),
-        (data) => {
-          objectAt(data, "mcp")[SERVER_ID] = { type: "local", command: ["node", serverPath], enabled: true };
-        },
+        (data) => setServer(data, "mcp", { type: "local", command: ["node", serverPath], enabled: true }),
         { $schema: "https://opencode.ai/config.json" },
         apply,
       ),
@@ -162,9 +173,7 @@ export function setupAgents(options: SetupOptions): SetupResult {
       continue;
     }
     actions.push(
-      syncJson(agent, at(dir, file), (data) => {
-        objectAt(data, "mcpServers")[SERVER_ID] = { command: "node", args: [serverPath] };
-      }, {}, apply),
+      syncJson(agent, at(dir, file), (data) => setServer(data, "mcpServers", { command: "node", args: [serverPath] }), {}, apply),
     );
   }
 
@@ -174,7 +183,7 @@ export function setupAgents(options: SetupOptions): SetupResult {
   } else {
     const toml = readText(codexFile) ?? "";
     const section = `[mcp_servers.${SERVER_ID}]\ncommand = "node"\nargs = ["${serverPath}"]\n`;
-    if (toml.includes(`[mcp_servers.${SERVER_ID}]`)) {
+    if (new RegExp(`^\\s*\\[mcp_servers\\.(?:"${SERVER_ID}"|'${SERVER_ID}'|${SERVER_ID})\\]`, "m").test(toml)) {
       actions.push(
         toml.includes(`args = ["${serverPath}"]`)
           ? { agent: "codex", target: codexFile, status: "ok" }
@@ -188,10 +197,16 @@ export function setupAgents(options: SetupOptions): SetupResult {
   }
 
   const claudeCommand = `claude mcp add --scope user ${SERVER_ID} -- node "${serverPath}"`;
-  const claudeJson = readText(at(".claude.json")) ?? "";
   if (has(".claude")) {
+    let registered = false;
+    try {
+      const cfg = parseJson(readText(at(".claude.json")) ?? "{}") as { mcpServers?: Record<string, unknown> };
+      registered = Boolean(cfg?.mcpServers?.[SERVER_ID]);
+    } catch {
+      registered = false;
+    }
     actions.push(
-      claudeJson.includes(`"${SERVER_ID}"`)
+      registered
         ? { agent: "claude-code", target: at(".claude.json"), status: "ok" }
         : { agent: "claude-code", target: at(".claude.json"), status: "manual", note: claudeCommand },
     );

@@ -2540,6 +2540,18 @@ var slash = (p) => p.split(path4.sep).join("/");
 function readText(file) {
   return fs4.existsSync(file) ? fs4.readFileSync(file, "utf8") : null;
 }
+function parseJson(raw) {
+  return JSON.parse(raw.charCodeAt(0) === 65279 ? raw.slice(1) : raw);
+}
+function cmdShim(cliFile, home) {
+  const prefix = home.endsWith("\\") ? home : `${home}\\`;
+  const win = cliFile.replaceAll("/", "\\");
+  const rel = win.toLowerCase().startsWith(prefix.toLowerCase()) ? `%USERPROFILE%\\${win.slice(prefix.length).replaceAll("%", "%%")}` : win.replaceAll("%", "%%");
+  const utf8 = /[^\x00-\x7f]/.test(rel) ? "chcp 65001 >nul\r\n" : "";
+  return `@echo off\r
+${utf8}node "${rel}" %*\r
+`;
+}
 function writeText(file, content, apply, mode) {
   if (!apply) return;
   fs4.mkdirSync(path4.dirname(file), { recursive: true });
@@ -2558,7 +2570,7 @@ function syncJson(agent, file, mutate, fresh = {}, apply) {
   const raw = readText(file);
   let data;
   try {
-    data = raw === null || !raw.trim() ? fresh : JSON.parse(raw);
+    data = raw === null || !raw.trim() ? fresh : parseJson(raw);
   } catch {
     return { agent, target: file, status: "manual", note: "\u0444\u0430\u0439\u043B \u043D\u0435 \u0440\u0430\u0437\u043E\u0431\u0440\u0430\u043D \u043A\u0430\u043A JSON \u2014 \u0434\u043E\u0431\u0430\u0432\u044C \u0441\u0435\u0440\u0432\u0435\u0440 \u0432\u0440\u0443\u0447\u043D\u0443\u044E" };
   }
@@ -2566,18 +2578,19 @@ function syncJson(agent, file, mutate, fresh = {}, apply) {
     return { agent, target: file, status: "manual", note: "\u043E\u0436\u0438\u0434\u0430\u043B\u0441\u044F JSON-\u043E\u0431\u044A\u0435\u043A\u0442" };
   }
   const before = JSON.stringify(data);
-  mutate(data);
+  if (!mutate(data)) {
+    return { agent, target: file, status: "manual", note: "\u043A\u043B\u044E\u0447 \u0434\u043B\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u0432 \u0437\u0430\u043D\u044F\u0442 \u043D\u0435 \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C \u2014 \u0434\u043E\u0431\u0430\u0432\u044C \u0441\u0435\u0440\u0432\u0435\u0440 \u0432\u0440\u0443\u0447\u043D\u0443\u044E" };
+  }
   if (raw !== null && JSON.stringify(data) === before) return { agent, target: file, status: "ok" };
   writeText(file, `${JSON.stringify(data, null, 2)}
 `, apply);
   return { agent, target: file, status: "update" };
 }
-function objectAt(data, key) {
-  const cur = data[key];
-  if (cur && typeof cur === "object" && !Array.isArray(cur)) return cur;
-  const next = {};
-  data[key] = next;
-  return next;
+function setServer(data, key, value) {
+  const cur = data[key] ?? (data[key] = {});
+  if (!cur || typeof cur !== "object" || Array.isArray(cur)) return false;
+  cur[SERVER_ID] = value;
+  return true;
 }
 function syncSkillDir(agent, srcDir, destDir, apply) {
   const files = fs4.readdirSync(srcDir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile());
@@ -2610,9 +2623,7 @@ function setupAgents(options) {
 exec node "${cliPath}" "$@"
 `, apply, 493));
   if (isWin) {
-    actions.push(syncFile("craft", path4.join(binDir, "craft.cmd"), `@echo off\r
-node "${cliPath}" %*\r
-`, apply));
+    actions.push(syncFile("craft", path4.join(binDir, "craft.cmd"), cmdShim(path4.join(options.rootDir, "dist", "cli.mjs"), home), apply));
   }
   actions.push(syncSkillDir("agents", skillSrc, at(".agents", "skills", SERVER_ID), apply));
   if (has(".claude")) {
@@ -2626,9 +2637,7 @@ node "${cliPath}" %*\r
       syncJson(
         "opencode",
         at(".config", "opencode", "opencode.json"),
-        (data) => {
-          objectAt(data, "mcp")[SERVER_ID] = { type: "local", command: ["node", serverPath], enabled: true };
-        },
+        (data) => setServer(data, "mcp", { type: "local", command: ["node", serverPath], enabled: true }),
         { $schema: "https://opencode.ai/config.json" },
         apply
       )
@@ -2645,9 +2654,7 @@ node "${cliPath}" %*\r
       continue;
     }
     actions.push(
-      syncJson(agent, at(dir, file), (data) => {
-        objectAt(data, "mcpServers")[SERVER_ID] = { command: "node", args: [serverPath] };
-      }, {}, apply)
+      syncJson(agent, at(dir, file), (data) => setServer(data, "mcpServers", { command: "node", args: [serverPath] }), {}, apply)
     );
   }
   const codexFile = at(".codex", "config.toml");
@@ -2659,7 +2666,7 @@ node "${cliPath}" %*\r
 command = "node"
 args = ["${serverPath}"]
 `;
-    if (toml.includes(`[mcp_servers.${SERVER_ID}]`)) {
+    if (new RegExp(`^\\s*\\[mcp_servers\\.(?:"${SERVER_ID}"|'${SERVER_ID}'|${SERVER_ID})\\]`, "m").test(toml)) {
       actions.push(
         toml.includes(`args = ["${serverPath}"]`) ? { agent: "codex", target: codexFile, status: "ok" } : { agent: "codex", target: codexFile, status: "manual", note: `\u043F\u043E\u043F\u0440\u0430\u0432\u044C args \u043D\u0430 ["${serverPath}"]` }
       );
@@ -2670,10 +2677,16 @@ args = ["${serverPath}"]
     }
   }
   const claudeCommand = `claude mcp add --scope user ${SERVER_ID} -- node "${serverPath}"`;
-  const claudeJson = readText(at(".claude.json")) ?? "";
   if (has(".claude")) {
+    let registered = false;
+    try {
+      const cfg = parseJson(readText(at(".claude.json")) ?? "{}");
+      registered = Boolean(cfg?.mcpServers?.[SERVER_ID]);
+    } catch {
+      registered = false;
+    }
     actions.push(
-      claudeJson.includes(`"${SERVER_ID}"`) ? { agent: "claude-code", target: at(".claude.json"), status: "ok" } : { agent: "claude-code", target: at(".claude.json"), status: "manual", note: claudeCommand }
+      registered ? { agent: "claude-code", target: at(".claude.json"), status: "ok" } : { agent: "claude-code", target: at(".claude.json"), status: "manual", note: claudeCommand }
     );
   }
   return { applied: apply, binDir, serverPath, cliPath, actions, claudeCommand, agentsSnippet: agentsSnippet() };
@@ -4018,7 +4031,7 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
         border ? `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441 \u0440\u0430\u043C\u043A\u043E\u0439 (border: ${border[1]}) \u0432\u043C\u0435\u0441\u0442\u043E \u0444\u043E\u043D\u0430 raised` : `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u043A\u0430\u043F\u0441\u0443\u043B\u044B`,
         "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
       );
-    } else if (border && radius >= 12 && !/:focus/.test(selector) && !decls.some(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent")) {
+    } else if (border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `\u0412\u0438\u0434\u0438\u043C\u0430\u044F \u0440\u0430\u043C\u043A\u0430 (border: ${border[1]}) \u043D\u0430 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u043C \u0431\u043B\u043E\u043A\u0435 ${radius}px`, "\u0423\u0431\u0435\u0440\u0438 \u0440\u0430\u043C\u043A\u0443: \u043E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438 (surface/raised), \u043A\u0430\u043A .t-card");
     }
     const light = decls.find(([p, v]) => p === "font-weight" && /^(?:100|200|300|lighter)\b/.test(v));
