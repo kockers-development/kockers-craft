@@ -1,0 +1,7 @@
+<div class="t-seg" role="tablist" data-k-tabs>
+  <button type="button" role="tab" aria-selected="true" aria-controls="tab-all">Все</button>
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-bought">Куплено</button>
+</div>
+<div role="tabpanel" id="tab-all">…</div>
+<div role="tabpanel" id="tab-bought" hidden>…</div>
+<script>document.querySelectorAll("[data-k-tabs]").forEach((el) => Kockers.tabs(el));</script>

@@ -1,7 +1,7 @@
 {
   "name": "@kockers-development/kockers-craft",
   "version": "1.2.0",
-  "description": "Единый справочник инженерных практик, принципов дизайна, подстилей, анти-паттернов и русских текстов для AI-агентов и людей — MCP, CLI, хуки и GUI-дашборд",
+  "description": "Ð•Ð´Ð¸Ð½Ñ‹Ð¹ ÑÐ¿Ñ€Ð°Ð²Ð¾Ñ‡Ð½Ð¸Ðº Ð¸Ð½Ð¶ÐµÐ½ÐµÑ€Ð½Ñ‹Ñ… Ð¿Ñ€Ð°ÐºÑ‚Ð¸Ðº, Ð¿Ñ€Ð¸Ð½Ñ†Ð¸Ð¿Ð¾Ð² Ð´Ð¸Ð·Ð°Ð¹Ð½Ð°, Ð¿Ð¾Ð´ÑÑ‚Ð¸Ð»ÐµÐ¹, Ð°Ð½Ñ‚Ð¸-Ð¿Ð°Ñ‚Ñ‚ÐµÑ€Ð½Ð¾Ð² Ð¸ Ñ€ÑƒÑÑÐºÐ¸Ñ… Ñ‚ÐµÐºÑÑ‚Ð¾Ð² Ð´Ð»Ñ AI-Ð°Ð³ÐµÐ½Ñ‚Ð¾Ð² Ð¸ Ð»ÑŽÐ´ÐµÐ¹ â€” MCP, CLI, Ñ…ÑƒÐºÐ¸ Ð¸ GUI-Ð´Ð°ÑˆÐ±Ð¾Ñ€Ð´",
   "type": "module",
   "private": false,
   "license": "MIT",
@@ -13,7 +13,7 @@
     "kockers-craft": "./dist/cli.mjs"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.kit.json",
     "build": "node scripts/build.mjs all",
     "build:index": "node scripts/build.mjs index",
     "build:ui": "node scripts/build.mjs ui",
@@ -28,6 +28,7 @@
     "@modelcontextprotocol/sdk": "^1.12.0"
   },
   "devDependencies": {
+    "@base-ui/react": "^1.9.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

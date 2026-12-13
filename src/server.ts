@@ -10,6 +10,7 @@ import {
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { buildBrief } from "./core/brief.js";
+import { addKitComponents, getKitComponent, initKit, listKitComponents, listKitStyles, type KitStack } from "./core/kit.js";
 import {
   checkCommitMessage,
   checkContent,
@@ -224,6 +225,29 @@ export function createKockersCraftServer(customRootDir?: string): Server {
             properties: {
               styleId: { type: "string", description: "Идентификатор стиля для получения гайда и токенов." },
             },
+            additionalProperties: false,
+          },
+        },
+        {
+          name: "craft_kit",
+          title: "Готовый набор стиля (kit)",
+          description:
+            "Набор токенов, CSS, шрифтов и компонентов стиля. action=list — компоненты; get — код компонента и его документация; init — скопировать токены, kockers.css, kockers.js, tailwind.css и шрифты в проект; add — скопировать компоненты (React — с зависимостями из реестра). Для init и add нужен абсолютный cwd проекта; dir задаётся относительно него и не может выходить за его пределы. Существующие файлы не перезаписываются без force.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              action: { type: "string", enum: ["list", "get", "init", "add"] },
+              style: { type: "string", description: "Идентификатор стиля, по умолчанию kockers-soft-minimal." },
+              stack: { type: "string", enum: ["html", "react"], description: "Стек: html или react (по умолчанию react)." },
+              name: { type: "string", description: "Компонент для action=get." },
+              names: { type: "array", items: { type: "string" }, description: "Компоненты для action=add." },
+              cwd: { type: "string", description: "Абсолютный путь к корню проекта (для init и add)." },
+              dir: { type: "string", description: "Папка внутри проекта, куда копировать файлы." },
+              accent: { type: "string", enum: ["amber", "sand", "cobalt", "gold"], description: "Акцент для init." },
+              icons: { type: "boolean", description: "Для init: скопировать SVG-иконки." },
+              force: { type: "boolean", description: "Перезаписать существующие файлы." },
+            },
+            required: ["action"],
             additionalProperties: false,
           },
         },
@@ -770,6 +794,53 @@ export function createKockersCraftServer(customRootDir?: string): Server {
               text: `Неизвестное действие "${action}" (доступны: list, resolve, set, remove).`,
             },
           ],
+        };
+      }
+
+      if (toolName === "craft_kit") {
+        const action = typeof args.action === "string" ? args.action : "list";
+        const style = typeof args.style === "string" && args.style.trim() ? args.style.trim() : "kockers-soft-minimal";
+        const stack: KitStack = args.stack === "html" ? "html" : "react";
+        const force = args.force === true;
+        const dir = typeof args.dir === "string" && args.dir.trim() ? args.dir.trim() : undefined;
+        const requireCwd = () => {
+          const cwd = typeof args.cwd === "string" ? args.cwd.trim() : "";
+          if (!cwd || !path.isAbsolute(cwd) || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) {
+            throw new Error("Для init и add укажи cwd — абсолютный путь к существующей папке проекта.");
+          }
+          return cwd;
+        };
+        const fileLines = (files: { path: string; status: string }[]) =>
+          files.map((f) => `${f.status === "written" ? "+" : "= (уже есть)"} ${f.path}`).join("\n");
+
+        if (action === "list") {
+          const components = listKitComponents(rootDir, style);
+          return {
+            content: [{ type: "text", text: components.map((c) => `- ${c.name} (${c.stacks.join("/")})`).join("\n") }],
+            structuredContent: { style, styles: listKitStyles(rootDir), components },
+          };
+        }
+        if (action === "get") {
+          if (typeof args.name !== "string" || !args.name.trim()) throw new Error("Укажи name компонента.");
+          const comp = getKitComponent(rootDir, style, args.name, stack);
+          const text = [`${comp.title} (${stack})`, "", comp.usage, ...comp.files.map((f) => `\n--- ${f.path}\n${f.content}`)].join("\n");
+          return { content: [{ type: "text", text }], structuredContent: comp };
+        }
+        if (action === "init") {
+          const accent = typeof args.accent === "string" ? args.accent : undefined;
+          const res = initKit(rootDir, { style, stack, cwd: requireCwd(), dir, accent, icons: args.icons === true, force });
+          const text = `${fileLines(res.files)}\n\nПодключение:\n${res.imports.join("\n")}\n\nTailwind v4:\n${res.tailwind.join("\n")}`;
+          return { content: [{ type: "text", text }], structuredContent: res };
+        }
+        if (action === "add") {
+          const names = Array.isArray(args.names) ? args.names.filter((n): n is string => typeof n === "string") : [];
+          const res = addKitComponents(rootDir, { style, stack, names, cwd: requireCwd(), dir, force });
+          const peers = res.peerDependencies.length ? `\n\nЗависимости: ${res.peerDependencies.join(" ")}` : "";
+          return { content: [{ type: "text", text: `${fileLines(res.files)}${peers}` }], structuredContent: res };
+        }
+        return {
+          isError: true,
+          content: [{ type: "text", text: `Неизвестное действие "${action}" (доступны: list, get, init, add).` }],
         };
       }
 

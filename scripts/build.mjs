@@ -4,7 +4,6 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
 import * as esbuild from "esbuild";
-import { renderKitCss } from "./kit-tokens.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,18 +62,29 @@ async function buildIndex() {
   }
 }
 
-function buildTokens() {
-  const stylesDir = path.join(ROOT, "knowledge", "styles");
-  for (const id of fs.readdirSync(stylesDir)) {
-    const kitDir = path.join(stylesDir, id, "kit");
-    const tokensPath = path.join(stylesDir, id, "tokens.json");
-    if (!fs.existsSync(kitDir) || !fs.existsSync(tokensPath)) continue;
-    const tokens = JSON.parse(fs.readFileSync(tokensPath, "utf8"));
-    if (!Array.isArray(tokens.color?.themes)) continue;
-    const { tokensCss, tailwindCss } = renderKitCss(tokens);
-    fs.writeFileSync(path.join(kitDir, "tokens.css"), tokensCss, "utf8");
-    fs.writeFileSync(path.join(kitDir, "tailwind.css"), tailwindCss, "utf8");
-    console.log(`[build:tokens] ${id}: kit/tokens.css, kit/tailwind.css`);
+async function importTs(entryRel, label) {
+  const bundled = await esbuild.build({
+    entryPoints: [path.join(ROOT, entryRel)],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+    target: "node20",
+    banner: { js: NODE_ESM_BANNER },
+  });
+  const tmpFile = path.join(os.tmpdir(), `kc-${label}-${process.pid}-${Date.now()}.mjs`);
+  fs.writeFileSync(tmpFile, bundled.outputFiles[0].text, "utf8");
+  try {
+    return await import(pathToFileURL(tmpFile).href);
+  } finally {
+    fs.rmSync(tmpFile, { force: true });
+  }
+}
+
+async function buildTokens() {
+  const mod = await importTs("src/core/kit-tokens.ts", "kit-tokens");
+  for (const id of mod.buildStyleKits(ROOT)) {
+    console.log(`[build:tokens] ${id}: kit/tokens.css, kit/tailwind.css, kit/react/Icon.tsx`);
   }
 }
 
@@ -203,7 +213,7 @@ async function buildAgentation() {
 const target = process.argv[2] ?? "all";
 
 if (target === "tokens") {
-  buildTokens();
+  await buildTokens();
 } else if (target === "index") {
   await buildIndex();
 } else if (target === "server") {
@@ -217,7 +227,7 @@ if (target === "tokens") {
 } else if (target === "agentation") {
   await buildAgentation();
 } else if (target === "all") {
-  buildTokens();
+  await buildTokens();
   await buildIndex();
   await buildServer();
   await buildCli();

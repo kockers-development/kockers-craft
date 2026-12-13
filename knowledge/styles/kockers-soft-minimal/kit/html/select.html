@@ -1,0 +1,11 @@
+<div class="t-field-wrap">
+  <span class="t-field-label">Статус</span>
+  <div class="t-select" data-k-select>
+    <button type="button" class="t-field"><span class="val ph">Выбери</span><i data-icon="chevron"></i></button>
+    <div class="t-menu" role="listbox" hidden>
+      <button type="button" role="option" data-value="want">Хочу</button>
+      <button type="button" role="option" data-value="bought">Куплено</button>
+    </div>
+  </div>
+</div>
+<script>document.querySelectorAll("[data-k-select]").forEach((el) => Kockers.select(el, { onChange: (v) => console.log(v) }));</script>
