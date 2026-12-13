@@ -3,21 +3,19 @@ set -eu
 
 REPO="kockers-development/kockers-craft"
 PLUGIN_DIR="${HOME}/.gemini/config/plugins/kockers-craft"
-AGENTS_SKILLS_DIR="${HOME}/.agents/skills"
-TARGET_SKILL_DIR="${AGENTS_SKILLS_DIR}/kockers-craft"
+BIN_DIR="${HOME}/.local/bin"
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js 20+ не найден в PATH. Установи Node.js и повтори запуск." >&2
+  echo "Node.js 22.4+ не найден в PATH. Установи Node.js и повтори запуск." >&2
   exit 1
 fi
 
-NODE_MAJOR="$(node -p "process.versions.node.split('.')[0]")"
-if [ "$NODE_MAJOR" -lt 20 ]; then
-  echo "Требуется Node.js 20 или новее (найдена $(node -v))." >&2
+if ! node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=4)?0:1)'; then
+  echo "Требуется Node.js 22.4 или новее (найдена $(node -v))." >&2
   exit 1
 fi
 
-mkdir -p "$(dirname "$PLUGIN_DIR")" "$AGENTS_SKILLS_DIR"
+mkdir -p "$(dirname "$PLUGIN_DIR")"
 
 if command -v git >/dev/null 2>&1; then
   if [ -d "$PLUGIN_DIR/.git" ]; then
@@ -37,10 +35,13 @@ else
   mv "$TMP_DIR/kockers-craft-main" "$PLUGIN_DIR"
 fi
 
-rm -rf "$TARGET_SKILL_DIR"
-cp -R "${PLUGIN_DIR}/skills/kockers-craft" "$TARGET_SKILL_DIR"
+node "${PLUGIN_DIR}/dist/cli.mjs" setup --apply
+
+case ":${PATH}:" in
+  *":${BIN_DIR}:"*) ;;
+  *) echo "Добавь в профиль оболочки: export PATH=\"${BIN_DIR}:\$PATH\"" ;;
+esac
 
 echo "Готово: $PLUGIN_DIR"
-echo "Скилл kockers-craft скопирован в ${TARGET_SKILL_DIR}"
-echo "Локальный дашборд: node \"${PLUGIN_DIR}/dist/cli.mjs\" ui"
-echo "Перезапусти Antigravity — MCP-сервер, хук и дашборд Kockers Craft появятся автоматически."
+echo "Локальный дашборд: craft ui"
+echo "Перезапусти агентов — MCP-сервер, скилл и хук Kockers Craft подхватятся автоматически."

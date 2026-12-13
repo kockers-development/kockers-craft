@@ -20,8 +20,9 @@ import {
   renderStyleScene,
   renderTextComparePair,
 } from "./demos.js";
+import { renderComponentsView } from "./components-view.js";
 
-export type TabId = "catalog" | "anti-patterns" | "styles" | "projects";
+export type TabId = "catalog" | "anti-patterns" | "styles" | "components" | "projects";
 export type EnvMode = "local" | "mcp" | "standalone";
 export type KindFilter = "all" | EntryKind;
 export type PlatformFilter =
@@ -1563,6 +1564,8 @@ export function renderMainView(
     root.appendChild(renderAntiPatternsView(state, actions));
   } else if (state.tab === "styles") {
     root.appendChild(renderStylesView(state, actions));
+  } else if (state.tab === "components") {
+    root.appendChild(renderComponentsView(state, actions));
   } else if (state.tab === "projects") {
     root.appendChild(renderProjectsView(state, actions));
   } else {
