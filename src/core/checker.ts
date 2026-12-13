@@ -835,7 +835,7 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
         border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
         "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
       );
-    } else if (border && radius >= 12 && !/:focus/.test(selector) && !decls.some(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent")) {
+    } else if (border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `Видимая рамка (border: ${border[1]}) на скруглённом блоке ${radius}px`, "Убери рамку: отдели блок тоном поверхности (surface/raised), как .t-card");
     }
 

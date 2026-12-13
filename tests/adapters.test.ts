@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { agentsSnippet, setupAgents } from "../src/core/adapters.js";
+import { agentsSnippet, cmdShim, setupAgents } from "../src/core/adapters.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 
@@ -39,7 +39,7 @@ test("setup --apply прописывает агентов и не ломает �
   try {
     const result = setupAgents({ rootDir, home, apply: true, platform: "win32" });
     const cmd = fs.readFileSync(path.join(home, ".local", "bin", "craft.cmd"), "utf8");
-    assert.match(cmd, /dist\/cli\.mjs" %\*/);
+    assert.match(cmd, /dist\\cli\.mjs" %\*/);
     assert.ok(fs.existsSync(path.join(home, ".local", "bin", "craft")));
 
     const oc = JSON.parse(fs.readFileSync(path.join(home, ".config", "opencode", "opencode.json"), "utf8"));
@@ -91,4 +91,29 @@ test("вставка для AGENTS.md — 5 строк с командами п�
   assert.equal(lines.length, 5);
   assert.match(lines.join("\n"), /craft check .* --style kockers-soft-minimal/);
   assert.match(lines.join("\n"), /craft audit/);
+});
+
+test("шим craft.cmd остаётся ASCII для кириллической домашней папки", () => {
+  const shim = cmdShim("C:\\Users\\Иван\\.gemini\\config\\plugins\\kockers-craft\\dist\\cli.mjs", "C:\\Users\\Иван");
+  assert.equal(shim, '@echo off\r\nnode "%USERPROFILE%\\.gemini\\config\\plugins\\kockers-craft\\dist\\cli.mjs" %*\r\n');
+  assert.match(cmdShim("D:\\Проекты\\craft\\dist\\cli.mjs", "C:\\Users\\Иван"), /^@echo off\r\nchcp 65001 >nul\r\n/);
+});
+
+test("setup не дублирует секцию Codex, не затирает чужой mcp и читает JSON с BOM", () => {
+  const home = makeHome();
+  try {
+    fs.writeFileSync(path.join(home, ".codex", "config.toml"), '[mcp_servers."kockers-craft"]\ncommand = "node"\nargs = ["x"]\n');
+    const oc = path.join(home, ".config", "opencode", "opencode.json");
+    fs.writeFileSync(oc, JSON.stringify({ mcp: ["legacy"], keep: 1 }));
+    fs.writeFileSync(path.join(home, ".cursor", "mcp.json"), `${String.fromCharCode(0xfeff)}{"mcpServers":{"a":{"command":"x"}}}`);
+    const result = setupAgents({ rootDir, home, apply: true, platform: "linux" });
+    assert.equal(result.actions.find((a) => a.agent === "codex")?.status, "manual");
+    assert.equal(fs.readFileSync(path.join(home, ".codex", "config.toml"), "utf8").split("mcp_servers").length, 2);
+    assert.equal(result.actions.find((a) => a.target === oc)?.status, "manual");
+    assert.deepEqual(JSON.parse(fs.readFileSync(oc, "utf8")).mcp, ["legacy"]);
+    const cursor = JSON.parse(fs.readFileSync(path.join(home, ".cursor", "mcp.json"), "utf8"));
+    assert.ok(cursor.mcpServers.a && cursor.mcpServers["kockers-craft"]);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 });
