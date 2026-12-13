@@ -40,7 +40,7 @@ export function Select({ options, value, defaultValue, onChange, placeholder = "
           </Base.Trigger>
         </div>
         <Base.Portal>
-          <Base.Positioner alignItemWithTrigger={false} sideOffset={6} style={{ zIndex: "var(--z-menu)" }}>
+          <Base.Positioner alignItemWithTrigger={false} sideOffset={6} style={{ zIndex: "calc(var(--z-dialog) + 1)" }}>
             <Base.Popup className="t-menu anchored">
               {options.map((o) => (
                 <Base.Item key={o.value} value={o.value} disabled={o.disabled}>

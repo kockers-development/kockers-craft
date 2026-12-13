@@ -359,7 +359,14 @@
       "title": "Toggle",
       "docs": "docs/components/Toggle.md",
       "html": "html/toggle.html",
-      "usage": "<button type=\"button\" className=\"t-tg\" role=\"switch\" aria-checked={on} aria-label=\"Уведомления\" onClick={() => setOn(!on)} />"
+      "usage": "<Toggle label=\"Уведомления\" checked={on} onChange={setOn} />\n<SettingRow label=\"Напоминания\" description=\"За неделю до дня рождения\" defaultChecked />",
+      "react": {
+        "files": [
+          "react/Toggle.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      }
     }
   ]
 }

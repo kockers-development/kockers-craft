@@ -75,7 +75,7 @@
   };
 
   var PRESETS = {
-    menu:   { inn: [{ opacity: 0, transform: "translateY(-4px) scale(.96)" }, { opacity: 1, transform: "none" }], i: "--dur-hover", o: "--dur-out-menu" },
+    menu:   { inn: [{ opacity: 0, transform: "translateY(-4px) scale(.96)" }, { opacity: 1, transform: "none" }], out: [{ opacity: 1 }, { opacity: 0 }], i: "--dur-hover", o: "--dur-out-menu" },
     dialog: { inn: [{ opacity: 0, transform: "translateY(8px) scale(.98)" }, { opacity: 1, transform: "none" }], out: [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(4px) scale(.98)" }], i: "--dur-in", o: "--dur-out" },
     scrim:  { inn: [{ opacity: 0 }, { opacity: 1 }], i: "--dur-in", o: "--dur-out" },
     toast:  { inn: [{ opacity: 0, transform: "translateY(14px) scale(.94)" }, { opacity: 1, transform: "none" }], i: "--dur-in", o: "--dur-out" },
@@ -267,10 +267,25 @@
     return { open: open, close: close, get value() { return box.dataset.value; }, set: function (v) { setValue(v, true); } };
   }
 
+  function toggles(scope, opts) {
+    opts = opts || {};
+    (scope || document).addEventListener("click", function (e) {
+      var t = e.target.closest(".t-tg");
+      if (!t || t.disabled) return;
+      var on = t.getAttribute("aria-checked") !== "true";
+      t.setAttribute("aria-checked", on ? "true" : "false");
+      if (opts.onChange) opts.onChange(t, on);
+    });
+  }
   function tabs(list, opts) {
     opts = opts || {};
     var all = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
     function panel(t) { var id = t.getAttribute("aria-controls"); return id ? document.getElementById(id) : null; }
+    all.forEach(function (t) {
+      if (t.children.length) return;
+      var s = document.createElement("span"); s.className = "lbl"; s.dataset.text = t.textContent.trim(); s.textContent = t.textContent;
+      t.textContent = ""; t.appendChild(s);
+    });
     function choose(t, focus) {
       all.forEach(function (x) {
         var on = x === t;
@@ -361,7 +376,7 @@
     keys: keys, theme: theme,
     show: show, hide: hide, presets: PRESETS,
     guardScrim: guardScrim, dialog: dialog, toast: toast,
-    select: select, tabs: tabs, tips: tips, dropzone: dropzone,
+    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles,
     wait: wait, stagger: stagger,
     num: num, plural: plural, ago: ago
   };
