@@ -106,7 +106,7 @@ function printHelp(): void {
     "Команды:",
     "  craft search <запрос> [--kind ...] [--platform ...] [--domain ...] [--severity ...] [--tag ...] [--limit N] [--json]",
     "  craft get <id...> [--json]",
-    "  craft brief --platform <p1,p2> [--task new-app|redesign|feature|bugfix|audit|copy] [--style <id>] [--project <id>] [--cwd <dir>] [--json]",
+    "  craft brief --platform <p1,p2> [--task new-app|redesign|feature|bugfix|audit|copy] [--style <id>] [--project <id>] [--cwd <dir>] [--topics sqlite] [--json]",
     "  craft style list | show <id> [--json]",
     "  craft projects list [--scope org|local] [--json]",
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
@@ -226,6 +226,7 @@ async function run(): Promise<void> {
       styleId,
       project: projectId,
       cwd,
+      topics: getStringFlag(flags, "topics")?.split(","),
       resolvedProject,
     });
 

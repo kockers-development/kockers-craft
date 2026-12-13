@@ -81,6 +81,7 @@ export interface StyleDefinition {
   tokensCss: string;
   tokensJson: Record<string, unknown>;
   dirPath: string;
+  kit?: boolean;
 }
 
 export interface KnowledgeIndex {

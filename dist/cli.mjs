@@ -2114,6 +2114,7 @@ function loadKnowledge(rootDir, options = {}) {
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
+          if (fs3.existsSync(path3.join(styleAbsDir, "kit", "registry.json"))) validatedStyle.style.kit = true;
           styles.push(validatedStyle.style);
         }
       }
@@ -2209,6 +2210,8 @@ function loadIndexFromDiskOrDist(rootDir) {
 }
 
 // src/core/brief.ts
+var BRIEF_MAX_CHARS = 4e3;
+var OPT_IN_TAGS = ["sqlite"];
 var SEVERITY_WEIGHT = {
   critical: 4,
   high: 3,
@@ -2248,98 +2251,76 @@ function toBriefItem(entry) {
     summary: entry.summary
   };
 }
-function compactGuide(guide, maxChars = 1400) {
-  const clean = guide.trim();
-  if (clean.length <= maxChars) return clean;
-  const cut = clean.slice(0, maxChars);
-  const lastBreak = cut.lastIndexOf("\n");
-  const base = lastBreak > maxChars * 0.6 ? cut.slice(0, lastBreak) : cut;
-  return `${base.trimEnd()}
-\u2026`;
+function cssVars(css, prefix) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const m of css.matchAll(new RegExp(`--(${prefix}[\\w-]*):\\s*([^;]+);`, "g"))) {
+    if (!seen.has(m[1])) seen.set(m[1], m[2].trim());
+  }
+  return [...seen];
+}
+function sentences(text) {
+  return text.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+}
+function firstSentence(text) {
+  return sentences(text)[0] ?? "";
+}
+function buildStyleCard(style) {
+  const d = style.palette.dark;
+  const l = style.palette.light;
+  const px = (v) => v.replace(/px$/, "");
+  const lines = [
+    `- \u041F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438: ground ${d.ground} \u2192 surface ${d.surface} \u2192 raised ${d.raised}; \u0442\u0435\u043A\u0441\u0442 ${d.fg} / ${d.dim}; \u0430\u043A\u0446\u0435\u043D\u0442 ${d.accent}. \u0421\u0432\u0435\u0442\u043B\u0430\u044F: ${l.ground} \u2192 ${l.surface} \u2192 ${l.raised}, \u0442\u0435\u043A\u0441\u0442 ${l.fg}.`,
+    `- \u0420\u0430\u0434\u0438\u0443\u0441\u044B: ${Object.entries(style.radii).map(([k, v]) => `${k} ${px(v)}`).join(" \xB7 ")}.`
+  ];
+  const heights = cssVars(style.tokensCss, "size-").filter(([n]) => !/icon|dialog|scrollbar|touch/.test(n));
+  if (heights.length) lines.push(`- \u0412\u044B\u0441\u043E\u0442\u044B: ${heights.map(([n, v]) => `${n.replace(/^size-/, "")} ${px(v)}`).join(" \xB7 ")}.`);
+  const weights = [...new Set([...style.tokensCss.matchAll(/^\.[\w-]+ \{[^}]*font-weight: (\d+)/gm)].map((m) => m[1]))].sort((a, b) => Number(b) - Number(a));
+  const font = style.typography.bodyFont.split(",")[0].replace(/"/g, "").trim();
+  const typeNote = sentences(style.typography.notes).find((s) => !s.includes(font)) ?? "";
+  lines.push(`- \u0428\u0440\u0438\u0444\u0442: ${font}${weights.length ? `, \u0432\u0435\u0441\u0430 ${weights.join("/")}` : ""}. ${typeNote}`.trimEnd());
+  lines.push(`- \u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435: ${firstSentence(style.motion.philosophy)}`);
+  for (const p of style.principles.slice(0, 5)) lines.push(`- ${p}`);
+  return lines;
+}
+function itemLine(item) {
+  return `- \`${item.id}\` \u2014 ${item.title}`;
 }
 function renderBriefMarkdown(brief) {
-  const lines = [];
-  lines.push(
-    `# \u0411\u0440\u0438\u0444 Kockers Craft (${brief.taskType}, \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B: ${brief.platforms.join(", ")})`
-  );
-  if (brief.projectNotice) {
-    lines.push("");
-    lines.push(`## ${brief.projectNotice.title}`);
-    for (const line of brief.projectNotice.lines) {
-      lines.push(line);
-    }
-  }
+  const lines = [`# \u0411\u0440\u0438\u0444 Kockers Craft \xB7 ${brief.taskType} \xB7 ${brief.platforms.join(", ")}`];
+  const section = (title, body) => {
+    if (body.length) lines.push("", `## ${title}`, ...body);
+  };
+  if (brief.projectNotice) section(brief.projectNotice.title, brief.projectNotice.lines);
   if (brief.styleSelection) {
-    lines.push("");
-    lines.push("## \u0412\u044B\u0431\u043E\u0440 \u043F\u043E\u0434\u0441\u0442\u0438\u043B\u044F \u0434\u0438\u0437\u0430\u0439\u043D\u0430");
-    lines.push(brief.styleSelection.instruction);
-    if (brief.styleSelection.availableStyles.length > 0) {
-      for (const style of brief.styleSelection.availableStyles) {
-        lines.push(
-          `- **${style.id}** (\xAB${style.name}\xBB): ${style.tagline}. \u041F\u043E\u0434\u0445\u043E\u0434\u0438\u0442: ${style.bestFor.join("; ")}.`
-        );
-      }
-    } else {
-      lines.push("- \u041F\u043E\u0434\u0441\u0442\u0438\u043B\u0438 \u0432 \u0431\u0430\u0437\u0435 \u0435\u0449\u0451 \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B \u2014 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u0440\u0435\u0444\u0435\u0440\u0435\u043D\u0441\u044B \u0434\u043B\u044F \u043D\u043E\u0432\u043E\u0433\u043E \u0441\u0442\u0438\u043B\u044F.");
-    }
+    section("\u0412\u044B\u0431\u043E\u0440 \u043F\u043E\u0434\u0441\u0442\u0438\u043B\u044F \u0434\u0438\u0437\u0430\u0439\u043D\u0430", [
+      brief.styleSelection.instruction,
+      ...brief.styleSelection.availableStyles.length ? brief.styleSelection.availableStyles.map((s) => `- **${s.id}** (\xAB${s.name}\xBB) \u2014 ${s.tagline}`) : ["- \u041F\u043E\u0434\u0441\u0442\u0438\u043B\u0435\u0439 \u0432 \u0431\u0430\u0437\u0435 \u043D\u0435\u0442 \u2014 \u043F\u043E\u043F\u0440\u043E\u0441\u0438 \u0440\u0435\u0444\u0435\u0440\u0435\u043D\u0441\u044B \u0434\u043B\u044F \u043D\u043E\u0432\u043E\u0433\u043E \u0441\u0442\u0438\u043B\u044F."]
+    ]);
   }
   if (brief.selectedStyle) {
     const s = brief.selectedStyle;
-    lines.push("");
-    lines.push(`## \u0412\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0439 \u0441\u0442\u0438\u043B\u044C: ${s.name} (${s.id})`);
-    lines.push(s.tagline);
-    lines.push(
-      `- **\u0422\u0451\u043C\u043D\u0430\u044F \u043F\u0430\u043B\u0438\u0442\u0440\u0430:** ground ${s.palette.dark.ground}, surface ${s.palette.dark.surface}, raised ${s.palette.dark.raised}, fg ${s.palette.dark.fg}, accent ${s.palette.dark.accent}`
-    );
-    lines.push(
-      `- **\u0421\u0432\u0435\u0442\u043B\u0430\u044F \u043F\u0430\u043B\u0438\u0442\u0440\u0430:** ground ${s.palette.light.ground}, surface ${s.palette.light.surface}, raised ${s.palette.light.raised}, fg ${s.palette.light.fg}, accent ${s.palette.light.accent}`
-    );
-    lines.push(
-      `- **\u0428\u0440\u0438\u0444\u0442\u044B:** display ${s.typography.displayFont}; body ${s.typography.bodyFont}; mono ${s.typography.monoFont}`
-    );
-    lines.push(
-      `- **\u0421\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u044F:** ${Object.entries(s.radii).map(([k, v]) => `${k}=${v}`).join(", ")}`
-    );
-    lines.push(`- **\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435:** ${s.motion.philosophy}`);
-    if (s.guideSummary) {
-      lines.push("");
-      lines.push("### \u041A\u0440\u0430\u0442\u043A\u0438\u0439 \u0433\u0430\u0439\u0434 \u0441\u0442\u0438\u043B\u044F");
-      lines.push(s.guideSummary);
-    }
+    section(`\u0412\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0439 \u0441\u0442\u0438\u043B\u044C: ${s.name} (${s.id})`, [s.tagline, ...s.card]);
   }
-  if (brief.principles.length > 0) {
-    lines.push("");
-    lines.push("## \u0411\u0430\u0437\u043E\u0432\u044B\u0435 \u043F\u0440\u0438\u043D\u0446\u0438\u043F\u044B");
-    for (const item of brief.principles) {
-      lines.push(`- \`${item.id}\` **${item.title}** \u2014 ${item.summary}`);
-    }
-  }
-  if (brief.antiPatterns.length > 0) {
-    lines.push("");
-    lines.push("## \u041A\u0440\u0438\u0442\u0438\u0447\u043D\u044B\u0435 \u0430\u043D\u0442\u0438-\u043F\u0430\u0442\u0442\u0435\u0440\u043D\u044B (\u043F\u0440\u043E\u0442\u0438\u0432 AI-slop)");
-    for (const item of brief.antiPatterns) {
-      lines.push(`- [${item.severity}] \`${item.id}\` **${item.title}** \u2014 ${item.summary}`);
-    }
-  }
-  if (brief.rules.length > 0) {
-    lines.push("");
-    lines.push("## \u041F\u0440\u0430\u0432\u0438\u043B\u0430 \u043F\u043E\u0434 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0443 \u0438 \u0437\u0430\u0434\u0430\u0447\u0443");
-    for (const item of brief.rules) {
-      lines.push(`- [${item.severity}] \`${item.id}\` **${item.title}** \u2014 ${item.summary}`);
-    }
-  }
-  if (brief.checklists.length > 0) {
-    lines.push("");
-    lines.push("## \u0427\u0435\u043A\u043B\u0438\u0441\u0442\u044B");
-    for (const item of brief.checklists) {
-      lines.push(`- \`${item.id}\` **${item.title}** \u2014 ${item.summary}`);
-    }
-  }
-  lines.push("");
-  lines.push(
-    '\u041F\u043E\u043B\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438: `craft_get({ ids: ["..."] })`, \u043F\u043E\u043B\u043D\u044B\u0439 \u0433\u0430\u0439\u0434 \u0438 \u0442\u043E\u043A\u0435\u043D\u044B \u0441\u0442\u0438\u043B\u044F: `craft_styles({ styleId: "..." })`, \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043A\u043E\u0434\u0430 \u043F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439: `craft_check`.'
-  );
+  section("\u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0440\u0430\u0431\u043E\u0442\u044B", brief.pipeline.map((step, i) => `${i + 1}. ${step}`));
+  section("\u0420\u0435\u0446\u0435\u043F\u0442\u044B \u044D\u043A\u0440\u0430\u043D\u043E\u0432", brief.recipes.map(itemLine));
+  section("\u041F\u0440\u0438\u043D\u0446\u0438\u043F\u044B", brief.principles.map(itemLine));
+  section("\u0410\u043D\u0442\u0438-\u043F\u0430\u0442\u0442\u0435\u0440\u043D\u044B", brief.antiPatterns.map(itemLine));
+  section("\u041F\u0440\u0430\u0432\u0438\u043B\u0430 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B", brief.rules.map(itemLine));
+  section("\u0427\u0435\u043A\u043B\u0438\u0441\u0442\u044B", brief.checklists.map(itemLine));
+  lines.push("", '\u041F\u043E\u043B\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442 \u043B\u044E\u0431\u043E\u0439 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438: `craft_get({ ids: ["..."] })`; \u0433\u0430\u0439\u0434 \u0438 \u0442\u043E\u043A\u0435\u043D\u044B \u0441\u0442\u0438\u043B\u044F: `craft_styles({ styleId })`.');
   return lines.join("\n");
+}
+function fitBudget(data) {
+  const lists = ["rules", "antiPatterns", "principles", "checklists"];
+  let markdown = renderBriefMarkdown(data);
+  while (markdown.length > BRIEF_MAX_CHARS) {
+    const longest = [...lists].sort((a, b) => data[b].length - data[a].length)[0];
+    const key = data[longest].length > 2 ? longest : [...lists, "recipes"].find((k) => data[k].length > 0);
+    if (!key) break;
+    data[key] = data[key].slice(0, -1);
+    markdown = renderBriefMarkdown(data);
+  }
+  return markdown;
 }
 function buildBrief(index, options = {}) {
   const platforms = options.platforms && options.platforms.length > 0 ? options.platforms : ["all"];
@@ -2349,12 +2330,16 @@ function buildBrief(index, options = {}) {
     throw new Error(`\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 taskType "${String(rawTaskType)}" (\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B: ${allowed})`);
   }
   const taskType = rawTaskType;
-  const scoped = index.entries.filter((entry) => matchesPlatforms(entry, platforms));
+  const topics = new Set((options.topics ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean));
+  const scoped = index.entries.filter(
+    (entry) => matchesPlatforms(entry, platforms) && !entry.tags.some((t) => OPT_IN_TAGS.includes(t) && !topics.has(t))
+  );
+  const recipes = taskType === "bugfix" || taskType === "copy" ? [] : scoped.filter((e) => e.kind === "recipe").sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity] || a.id.localeCompare(b.id)).map(toBriefItem);
   const principles = scoped.filter((e) => e.kind === "principle").sort((a, b) => {
     const sevDiff = SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity];
     if (sevDiff !== 0) return sevDiff;
     return a.id.localeCompare(b.id);
-  }).slice(0, 10).map(toBriefItem);
+  }).slice(0, 6).map(toBriefItem);
   const antiPatterns = scoped.filter(
     (e) => e.kind === "anti-pattern" && (e.severity === "critical" || e.severity === "high")
   ).sort((a, b) => {
@@ -2363,8 +2348,8 @@ function buildBrief(index, options = {}) {
     const domDiff = domainScore(b.domain, taskType) - domainScore(a.domain, taskType);
     if (domDiff !== 0) return domDiff;
     return a.id.localeCompare(b.id);
-  }).slice(0, 16).map(toBriefItem);
-  const rules = scoped.filter((e) => e.kind === "rule" || e.kind === "recipe").sort((a, b) => {
+  }).slice(0, 10).map(toBriefItem);
+  const rules = scoped.filter((e) => e.kind === "rule").sort((a, b) => {
     const specDiff = platformSpecificity(b, platforms) - platformSpecificity(a, platforms);
     if (specDiff !== 0) return specDiff;
     const domDiff = domainScore(b.domain, taskType) - domainScore(a.domain, taskType);
@@ -2372,12 +2357,12 @@ function buildBrief(index, options = {}) {
     const sevDiff = SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity];
     if (sevDiff !== 0) return sevDiff;
     return a.id.localeCompare(b.id);
-  }).slice(0, 14).map(toBriefItem);
+  }).slice(0, 8).map(toBriefItem);
   const checklists = scoped.filter((e) => e.kind === "checklist").sort((a, b) => {
     const specDiff = platformSpecificity(b, platforms) - platformSpecificity(a, platforms);
     if (specDiff !== 0) return specDiff;
     return a.id.localeCompare(b.id);
-  }).slice(0, 3).map(toBriefItem);
+  }).slice(0, 2).map(toBriefItem);
   let resolvedProject = null;
   if (options.resolvedProject !== void 0) {
     resolvedProject = options.resolvedProject;
@@ -2474,7 +2459,7 @@ function buildBrief(index, options = {}) {
     };
   }
   let styleSelection;
-  if (!suppressStyleSelection && (taskType === "new-app" || taskType === "redesign")) {
+  if (!suppressStyleSelection && !effectiveStyleId && (taskType === "new-app" || taskType === "redesign")) {
     styleSelection = {
       instruction: "\u041F\u0435\u0440\u0435\u0434 \u0442\u0435\u043C \u043A\u0430\u043A \u0432\u0435\u0440\u0441\u0442\u0430\u0442\u044C UI, \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u043E\u0434\u0438\u043D \u0438\u0437 \u043F\u043E\u0434\u0441\u0442\u0438\u043B\u0435\u0439 \u0434\u0438\u0437\u0430\u0439\u043D\u0430 \u043D\u0438\u0436\u0435 \u0438\u043B\u0438 \u043F\u0440\u0438\u0441\u043B\u0430\u0442\u044C \u0432\u0438\u0437\u0443\u0430\u043B\u044C\u043D\u044B\u0435 \u0440\u0435\u0444\u0435\u0440\u0435\u043D\u0441\u044B (\u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u044B, \u0441\u0441\u044B\u043B\u043A\u0438, \u043F\u0440\u0438\u043C\u0435\u0440\u044B) \u0434\u043B\u044F \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0438 \u043D\u043E\u0432\u043E\u0433\u043E \u0441\u0442\u0438\u043B\u044F. \u0411\u0430\u0437\u043E\u0432\u044B\u0435 \u043F\u0440\u0438\u043D\u0446\u0438\u043F\u044B \u0438 \u0430\u043D\u0442\u0438-\u043F\u0430\u0442\u0442\u0435\u0440\u043D\u044B Kockers Craft \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044E\u0442 \u043F\u0440\u0438 \u043B\u044E\u0431\u043E\u043C \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u043C \u0441\u0442\u0438\u043B\u0435.",
       availableStyles: index.styles.map((s) => ({
@@ -2499,20 +2484,26 @@ function buildBrief(index, options = {}) {
       id: found.id,
       name: found.name,
       tagline: found.tagline,
-      guideSummary: compactGuide(found.guide),
-      palette: found.palette,
-      radii: found.radii,
-      motion: found.motion,
-      typography: found.typography,
-      principles: found.principles,
-      tokensCss: found.tokensCss
+      kit: Boolean(found.kit),
+      card: buildStyleCard(found)
     };
   }
+  const styleFrozen = suppressStyleSelection && !selectedStyle;
+  const pipeline = styleFrozen ? [
+    "\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0439 \u0434\u0438\u0437\u0430\u0439\u043D \u043F\u0440\u043E\u0435\u043A\u0442\u0430: \u043F\u0440\u0430\u0432\u044C \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u043E, \u0447\u0442\u043E \u043F\u0440\u043E\u0441\u0438\u0442 \u0437\u0430\u0434\u0430\u0447\u0430, \u0438 \u0443\u0441\u0442\u0440\u0430\u043D\u044F\u0439 \u0430\u043D\u0442\u0438-\u043F\u0430\u0442\u0442\u0435\u0440\u043D\u044B \u043D\u0438\u0436\u0435.",
+    "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
+  ] : [
+    selectedStyle?.kit ? `\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u043D\u0430\u0431\u043E\u0440: \`craft init --style ${selectedStyle.id} --stack react|html\` (MCP: \`craft_kit\` action init), \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B \u2014 \`craft component add select dialog card\`.` : selectedStyle ? `\u0412\u043E\u0437\u044C\u043C\u0438 \u0442\u043E\u043A\u0435\u043D\u044B \u0438 \u0433\u0430\u0439\u0434: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.` : "\u0421\u043E\u0433\u043B\u0430\u0441\u0443\u0439 \u0441\u0442\u0438\u043B\u044C \u0441 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C (\u0432\u044B\u0431\u043E\u0440 \u0432\u044B\u0448\u0435), \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u0435\u0433\u043E \u043D\u0430\u0431\u043E\u0440 \u0447\u0435\u0440\u0435\u0437 `craft init`.",
+    "\u0421\u043E\u0431\u0438\u0440\u0430\u0439 \u044D\u043A\u0440\u0430\u043D \u043F\u043E \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0435\u043C\u0443 \u0440\u0435\u0446\u0435\u043F\u0442\u0443 \u0442\u043E\u043B\u044C\u043A\u043E \u0438\u0437 \u043A\u043B\u0430\u0441\u0441\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u043D\u0430\u0431\u043E\u0440\u0430: \u043D\u0438\u043A\u0430\u043A\u0438\u0445 \u0441\u0432\u043E\u0438\u0445 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043E\u0432, \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0445 select \u0438 \u0434\u0430\u0442, \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0445 \u043E\u0442\u0441\u0442\u0443\u043F\u043E\u0432 \u0438 \u0446\u0432\u0435\u0442\u043E\u0432.",
+    "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
+  ];
   const data = {
     platforms,
     taskType,
     ...resolvedProject ? { resolvedProject } : {},
     ...projectNotice ? { projectNotice } : {},
+    pipeline,
+    recipes,
     principles,
     antiPatterns,
     rules,
@@ -2520,10 +2511,8 @@ function buildBrief(index, options = {}) {
     ...styleSelection ? { styleSelection } : {},
     ...selectedStyle ? { selectedStyle } : {}
   };
-  return {
-    ...data,
-    markdown: renderBriefMarkdown(data)
-  };
+  const markdown = fitBudget(data);
+  return { ...data, markdown };
 }
 
 // src/core/kit.ts
@@ -4290,7 +4279,7 @@ function printHelp() {
     "\u041A\u043E\u043C\u0430\u043D\u0434\u044B:",
     "  craft search <\u0437\u0430\u043F\u0440\u043E\u0441> [--kind ...] [--platform ...] [--domain ...] [--severity ...] [--tag ...] [--limit N] [--json]",
     "  craft get <id...> [--json]",
-    "  craft brief --platform <p1,p2> [--task new-app|redesign|feature|bugfix|audit|copy] [--style <id>] [--project <id>] [--cwd <dir>] [--json]",
+    "  craft brief --platform <p1,p2> [--task new-app|redesign|feature|bugfix|audit|copy] [--style <id>] [--project <id>] [--cwd <dir>] [--topics sqlite] [--json]",
     "  craft style list | show <id> [--json]",
     "  craft projects list [--scope org|local] [--json]",
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
@@ -4411,6 +4400,7 @@ ${entry.body}
       styleId,
       project: projectId,
       cwd,
+      topics: getStringFlag(flags, "topics")?.split(","),
       resolvedProject
     });
     if (asJson) {

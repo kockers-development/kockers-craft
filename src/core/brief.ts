@@ -17,8 +17,12 @@ export interface BriefOptions {
   styleId?: string;
   project?: string;
   cwd?: string;
+  topics?: string[];
   resolvedProject?: ProjectProfile | null;
 }
+
+export const BRIEF_MAX_CHARS = 4000;
+const OPT_IN_TAGS = ["sqlite"];
 
 export type BuildBriefOptions = BriefOptions;
 
@@ -44,13 +48,8 @@ export interface BriefSelectedStyle {
   id: string;
   name: string;
   tagline: string;
-  guideSummary: string;
-  palette: StyleDefinition["palette"];
-  radii: Record<string, string>;
-  motion: StyleDefinition["motion"];
-  typography: StyleDefinition["typography"];
-  principles: string[];
-  tokensCss: string;
+  kit: boolean;
+  card: string[];
 }
 
 export interface BriefProjectNotice {
@@ -63,6 +62,8 @@ export interface BriefData {
   taskType: BriefTaskType;
   resolvedProject?: ProjectProfile;
   projectNotice?: BriefProjectNotice;
+  pipeline: string[];
+  recipes: BriefEntryItem[];
   principles: BriefEntryItem[];
   antiPatterns: BriefEntryItem[];
   rules: BriefEntryItem[];
@@ -125,107 +126,89 @@ function toBriefItem(entry: KnowledgeEntry): BriefEntryItem {
   };
 }
 
-function compactGuide(guide: string, maxChars = 1400): string {
-  const clean = guide.trim();
-  if (clean.length <= maxChars) return clean;
-  const cut = clean.slice(0, maxChars);
-  const lastBreak = cut.lastIndexOf("\n");
-  const base = lastBreak > maxChars * 0.6 ? cut.slice(0, lastBreak) : cut;
-  return `${base.trimEnd()}\n…`;
+function cssVars(css: string, prefix: string): [string, string][] {
+  const seen = new Map<string, string>();
+  for (const m of css.matchAll(new RegExp(`--(${prefix}[\\w-]*):\\s*([^;]+);`, "g"))) {
+    if (!seen.has(m[1])) seen.set(m[1], m[2].trim());
+  }
+  return [...seen];
+}
+
+function sentences(text: string): string[] {
+  return text.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+}
+
+function firstSentence(text: string): string {
+  return sentences(text)[0] ?? "";
+}
+
+export function buildStyleCard(style: StyleDefinition): string[] {
+  const d = style.palette.dark;
+  const l = style.palette.light;
+  const px = (v: string) => v.replace(/px$/, "");
+  const lines = [
+    `- Поверхности: ground ${d.ground} → surface ${d.surface} → raised ${d.raised}; текст ${d.fg} / ${d.dim}; акцент ${d.accent}. Светлая: ${l.ground} → ${l.surface} → ${l.raised}, текст ${l.fg}.`,
+    `- Радиусы: ${Object.entries(style.radii).map(([k, v]) => `${k} ${px(v)}`).join(" · ")}.`,
+  ];
+  const heights = cssVars(style.tokensCss, "size-").filter(([n]) => !/icon|dialog|scrollbar|touch/.test(n));
+  if (heights.length) lines.push(`- Высоты: ${heights.map(([n, v]) => `${n.replace(/^size-/, "")} ${px(v)}`).join(" · ")}.`);
+  const weights = [...new Set([...style.tokensCss.matchAll(/^\.[\w-]+ \{[^}]*font-weight: (\d+)/gm)].map((m) => m[1]))].sort((a, b) => Number(b) - Number(a));
+  const font = style.typography.bodyFont.split(",")[0].replace(/"/g, "").trim();
+  const typeNote = sentences(style.typography.notes).find((s) => !s.includes(font)) ?? "";
+  lines.push(`- Шрифт: ${font}${weights.length ? `, веса ${weights.join("/")}` : ""}. ${typeNote}`.trimEnd());
+  lines.push(`- Движение: ${firstSentence(style.motion.philosophy)}`);
+  for (const p of style.principles.slice(0, 5)) lines.push(`- ${p}`);
+  return lines;
+}
+
+function itemLine(item: BriefEntryItem): string {
+  return `- \`${item.id}\` — ${item.title}`;
 }
 
 export function renderBriefMarkdown(brief: BriefData): string {
-  const lines: string[] = [];
-  lines.push(
-    `# Бриф Kockers Craft (${brief.taskType}, платформы: ${brief.platforms.join(", ")})`,
-  );
+  const lines: string[] = [`# Бриф Kockers Craft · ${brief.taskType} · ${brief.platforms.join(", ")}`];
+  const section = (title: string, body: string[]) => {
+    if (body.length) lines.push("", `## ${title}`, ...body);
+  };
 
-  if (brief.projectNotice) {
-    lines.push("");
-    lines.push(`## ${brief.projectNotice.title}`);
-    for (const line of brief.projectNotice.lines) {
-      lines.push(line);
-    }
-  }
+  if (brief.projectNotice) section(brief.projectNotice.title, brief.projectNotice.lines);
 
   if (brief.styleSelection) {
-    lines.push("");
-    lines.push("## Выбор подстиля дизайна");
-    lines.push(brief.styleSelection.instruction);
-    if (brief.styleSelection.availableStyles.length > 0) {
-      for (const style of brief.styleSelection.availableStyles) {
-        lines.push(
-          `- **${style.id}** («${style.name}»): ${style.tagline}. Подходит: ${style.bestFor.join("; ")}.`,
-        );
-      }
-    } else {
-      lines.push("- Подстили в базе ещё не добавлены — предложи референсы для нового стиля.");
-    }
+    section("Выбор подстиля дизайна", [
+      brief.styleSelection.instruction,
+      ...(brief.styleSelection.availableStyles.length
+        ? brief.styleSelection.availableStyles.map((s) => `- **${s.id}** («${s.name}») — ${s.tagline}`)
+        : ["- Подстилей в базе нет — попроси референсы для нового стиля."]),
+    ]);
   }
 
   if (brief.selectedStyle) {
     const s = brief.selectedStyle;
-    lines.push("");
-    lines.push(`## Выбранный стиль: ${s.name} (${s.id})`);
-    lines.push(s.tagline);
-    lines.push(
-      `- **Тёмная палитра:** ground ${s.palette.dark.ground}, surface ${s.palette.dark.surface}, raised ${s.palette.dark.raised}, fg ${s.palette.dark.fg}, accent ${s.palette.dark.accent}`,
-    );
-    lines.push(
-      `- **Светлая палитра:** ground ${s.palette.light.ground}, surface ${s.palette.light.surface}, raised ${s.palette.light.raised}, fg ${s.palette.light.fg}, accent ${s.palette.light.accent}`,
-    );
-    lines.push(
-      `- **Шрифты:** display ${s.typography.displayFont}; body ${s.typography.bodyFont}; mono ${s.typography.monoFont}`,
-    );
-    lines.push(
-      `- **Скругления:** ${Object.entries(s.radii).map(([k, v]) => `${k}=${v}`).join(", ")}`,
-    );
-    lines.push(`- **Движение:** ${s.motion.philosophy}`);
-    if (s.guideSummary) {
-      lines.push("");
-      lines.push("### Краткий гайд стиля");
-      lines.push(s.guideSummary);
-    }
+    section(`Выбранный стиль: ${s.name} (${s.id})`, [s.tagline, ...s.card]);
   }
 
-  if (brief.principles.length > 0) {
-    lines.push("");
-    lines.push("## Базовые принципы");
-    for (const item of brief.principles) {
-      lines.push(`- \`${item.id}\` **${item.title}** — ${item.summary}`);
-    }
-  }
+  section("Порядок работы", brief.pipeline.map((step, i) => `${i + 1}. ${step}`));
+  section("Рецепты экранов", brief.recipes.map(itemLine));
+  section("Принципы", brief.principles.map(itemLine));
+  section("Анти-паттерны", brief.antiPatterns.map(itemLine));
+  section("Правила платформы", brief.rules.map(itemLine));
+  section("Чеклисты", brief.checklists.map(itemLine));
 
-  if (brief.antiPatterns.length > 0) {
-    lines.push("");
-    lines.push("## Критичные анти-паттерны (против AI-slop)");
-    for (const item of brief.antiPatterns) {
-      lines.push(`- [${item.severity}] \`${item.id}\` **${item.title}** — ${item.summary}`);
-    }
-  }
-
-  if (brief.rules.length > 0) {
-    lines.push("");
-    lines.push("## Правила под платформу и задачу");
-    for (const item of brief.rules) {
-      lines.push(`- [${item.severity}] \`${item.id}\` **${item.title}** — ${item.summary}`);
-    }
-  }
-
-  if (brief.checklists.length > 0) {
-    lines.push("");
-    lines.push("## Чеклисты");
-    for (const item of brief.checklists) {
-      lines.push(`- \`${item.id}\` **${item.title}** — ${item.summary}`);
-    }
-  }
-
-  lines.push("");
-  lines.push(
-    "Полный текст карточки: `craft_get({ ids: [\"...\"] })`, полный гайд и токены стиля: `craft_styles({ styleId: \"...\" })`, проверка кода перед сдачей: `craft_check`.",
-  );
-
+  lines.push("", "Полный текст любой карточки: `craft_get({ ids: [\"...\"] })`; гайд и токены стиля: `craft_styles({ styleId })`.");
   return lines.join("\n");
+}
+
+function fitBudget(data: BriefData): string {
+  const lists = ["rules", "antiPatterns", "principles", "checklists"] as const;
+  let markdown = renderBriefMarkdown(data);
+  while (markdown.length > BRIEF_MAX_CHARS) {
+    const longest = [...lists].sort((a, b) => data[b].length - data[a].length)[0];
+    const key = data[longest].length > 2 ? longest : ([...lists, "recipes"] as const).find((k) => data[k].length > 0);
+    if (!key) break;
+    data[key] = data[key].slice(0, -1);
+    markdown = renderBriefMarkdown(data);
+  }
+  return markdown;
 }
 
 export function buildBrief(
@@ -241,7 +224,20 @@ export function buildBrief(
   }
   const taskType = rawTaskType as BriefTaskType;
 
-  const scoped = index.entries.filter((entry) => matchesPlatforms(entry, platforms));
+  const topics = new Set((options.topics ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean));
+  const scoped = index.entries.filter(
+    (entry) =>
+      matchesPlatforms(entry, platforms) &&
+      !entry.tags.some((t) => OPT_IN_TAGS.includes(t) && !topics.has(t)),
+  );
+
+  const recipes =
+    taskType === "bugfix" || taskType === "copy"
+      ? []
+      : scoped
+          .filter((e) => e.kind === "recipe")
+          .sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity] || a.id.localeCompare(b.id))
+          .map(toBriefItem);
 
   const principles = scoped
     .filter((e) => e.kind === "principle")
@@ -250,7 +246,7 @@ export function buildBrief(
       if (sevDiff !== 0) return sevDiff;
       return a.id.localeCompare(b.id);
     })
-    .slice(0, 10)
+    .slice(0, 6)
     .map(toBriefItem);
 
   const antiPatterns = scoped
@@ -266,11 +262,11 @@ export function buildBrief(
       if (domDiff !== 0) return domDiff;
       return a.id.localeCompare(b.id);
     })
-    .slice(0, 16)
+    .slice(0, 10)
     .map(toBriefItem);
 
   const rules = scoped
-    .filter((e) => e.kind === "rule" || e.kind === "recipe")
+    .filter((e) => e.kind === "rule")
     .sort((a, b) => {
       const specDiff =
         platformSpecificity(b, platforms) - platformSpecificity(a, platforms);
@@ -281,7 +277,7 @@ export function buildBrief(
       if (sevDiff !== 0) return sevDiff;
       return a.id.localeCompare(b.id);
     })
-    .slice(0, 14)
+    .slice(0, 8)
     .map(toBriefItem);
 
   const checklists = scoped
@@ -292,7 +288,7 @@ export function buildBrief(
       if (specDiff !== 0) return specDiff;
       return a.id.localeCompare(b.id);
     })
-    .slice(0, 3)
+    .slice(0, 2)
     .map(toBriefItem);
 
   let resolvedProject: ProjectProfile | null = null;
@@ -394,7 +390,7 @@ export function buildBrief(
   }
 
   let styleSelection: BriefData["styleSelection"];
-  if (!suppressStyleSelection && (taskType === "new-app" || taskType === "redesign")) {
+  if (!suppressStyleSelection && !effectiveStyleId && (taskType === "new-app" || taskType === "redesign")) {
     styleSelection = {
       instruction:
         "Перед тем как верстать UI, предложи пользователю выбрать один из подстилей дизайна ниже или прислать визуальные референсы (скриншоты, ссылки, примеры) для разработки нового стиля. Базовые принципы и анти-паттерны Kockers Craft действуют при любом выбранном стиле.",
@@ -421,21 +417,34 @@ export function buildBrief(
       id: found.id,
       name: found.name,
       tagline: found.tagline,
-      guideSummary: compactGuide(found.guide),
-      palette: found.palette,
-      radii: found.radii,
-      motion: found.motion,
-      typography: found.typography,
-      principles: found.principles,
-      tokensCss: found.tokensCss,
+      kit: Boolean(found.kit),
+      card: buildStyleCard(found),
     };
   }
+
+  const styleFrozen = suppressStyleSelection && !selectedStyle;
+  const pipeline = styleFrozen
+    ? [
+        "Сохраняй дизайн проекта: правь только то, что просит задача, и устраняй анти-паттерны ниже.",
+        "Перед сдачей — `craft_check` по изменённым файлам до 0 ошибок.",
+      ]
+    : [
+        selectedStyle?.kit
+          ? `Подключи набор: \`craft init --style ${selectedStyle.id} --stack react|html\` (MCP: \`craft_kit\` action init), компоненты — \`craft component add select dialog card\`.`
+          : selectedStyle
+            ? `Возьми токены и гайд: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.`
+            : "Согласуй стиль с пользователем (выбор выше), затем подключи его набор через `craft init`.",
+        "Собирай экран по подходящему рецепту только из классов и компонентов набора: никаких своих контролов, нативных select и дат, случайных отступов и цветов.",
+        "Перед сдачей — `craft_check` по изменённым файлам до 0 ошибок.",
+      ];
 
   const data: BriefData = {
     platforms,
     taskType,
     ...(resolvedProject ? { resolvedProject } : {}),
     ...(projectNotice ? { projectNotice } : {}),
+    pipeline,
+    recipes,
     principles,
     antiPatterns,
     rules,
@@ -444,8 +453,6 @@ export function buildBrief(
     ...(selectedStyle ? { selectedStyle } : {}),
   };
 
-  return {
-    ...data,
-    markdown: renderBriefMarkdown(data),
-  };
+  const markdown = fitBudget(data);
+  return { ...data, markdown };
 }

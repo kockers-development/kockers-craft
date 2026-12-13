@@ -1,22 +1,22 @@
 {
   "version": "1.2.0",
-  "builtAt": "2026-12-13T15:58:47.634Z",
+  "builtAt": "2026-12-13T16:07:30.275Z",
   "counts": {
-    "total": 53,
+    "total": 60,
     "byKind": {
       "principle": 10,
       "anti-pattern": 17,
       "rule": 22,
       "checklist": 4,
-      "recipe": 0
+      "recipe": 7
     },
     "byPlatform": {
       "android-compose": 6,
-      "all": 25,
-      "desktop": 19,
-      "windows-tauri": 21,
-      "web": 17,
-      "browser-ext": 5
+      "all": 26,
+      "desktop": 25,
+      "windows-tauri": 27,
+      "web": 22,
+      "browser-ext": 10
     },
     "styles": 2,
     "projects": 3
@@ -773,8 +773,7 @@
       "domain": "performance",
       "platforms": [
         "windows-tauri",
-        "desktop",
-        "web"
+        "desktop"
       ],
       "severity": "critical",
       "tags": [
@@ -1146,6 +1145,182 @@
       "body": "## Суть\n\nДаже при правильных цветах интерфейс выглядит неряшливо из-за четырёх типовых сбоев геометрии и типографики:\n\n- **Близость строк под заголовком:** когда текст под заголовком переносится на вторую строку, визуальный просвет между строками абзаца (`line-height` минус высота строки) должен быть **строго меньше** расстояния между заголовком и первой строкой текста. Иначе строки абзаца разваливаются и спорят с заголовком.\n- **Одна жирность в заголовке:** весь заголовок набирай одним весом шрифта (`700` или `600`). Не смешивай тонкое (`300`) и жирное (`700`) начертание в одной фразе заголовка — это дробит ритм и усложняет сканирование.\n- **Равные поля подсказок внутри инпута:** если справа или слева внутри поля ввода лежит бейдж горячей клавиши (`kbd`), кнопка очистки или иконка, расстояние от него до внутренней границы поля справа должно совпадать с отступами сверху и снизу: `inset = (H_input - H_badge) / 2`.\n- **Единый вертикальный шаг в формах:** все однородные блоки и поля формы разделяются одним `gap` родительского контейнера. Пустые элементы ошибок (`.field__error`) нельзя оставлять видимыми в flex/grid-потоке — иначе поля с валидацией получают лишний зазор и форма «дышит» неровно.\n\n## Решение\n\n- Для пары «заголовок + описание» в карточках задавай `margin-top` / `gap` между заголовком и текстом `6–8 px`, а `line-height` описания держи плотным (`1.35–1.45` для коротких подписей), чтобы межстрочный просвет был `4–5 px` и оставался меньше зазора под заголовком.\n- Для внутреннего `kbd` в поле высотой `44 px` и высотой бейджа `22–24 px` ставь правый отступ `10–11 px` (ровно столько же, сколько сверху и снизу), а не `16 px` или `6 px`.\n- Всегда скрывай пустые слоты ошибок в формах (`.field__error:empty, .field__error[hidden] { display: none; }`) и избегай случайных `margin` у отдельных полей внутри `.form-grid`.\n\n## Проверка\n\n- Сузь карточку так, чтобы текст под заголовком перенёсся на 2–3 строки: абзац читается единым блоком, а зазор под заголовком отчётливо больше межстрочного.\n- Приблизь поле ввода с `kbd`-подсказкой: просветы сверху, снизу и справа от бейджа одинаковы.\n- Проведи взгляд сверху вниз по модалке формы: расстояние между всеми полями и группами чипов одинаковое до пикселя.",
       "filePath": "knowledge/principles/typography-and-form-rhythm.md",
       "updated": "2026-12-07"
+    },
+    {
+      "id": "recipes/app-shell-sidebar",
+      "title": "Каркас приложения — шапка, сайдбар и общая верхняя ось",
+      "kind": "recipe",
+      "domain": "design",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri"
+      ],
+      "severity": "high",
+      "tags": [
+        "recipe",
+        "layout",
+        "app-shell",
+        "sidebar",
+        "titlebar",
+        "search",
+        "kockers-soft-minimal"
+      ],
+      "summary": "Шапка 48 на всю ширину, сайдбар 240 и контент начинаются на одной верхней оси; поиск живёт в шапке или в тулбаре контента, а не висит отдельным полем.",
+      "body": "## Каркас\n\n```html\n<div class=\"t-shell\">\n  <header class=\"t-titlebar\">\n    <img class=\"mark\" src=\"kockers/brand/mark.svg\" alt=\"\">\n    <span class=\"name\">Название</span>\n    <span class=\"sp\"></span>\n    <button type=\"button\" class=\"t-btn ib g\" aria-label=\"Поиск\" data-tip=\"Поиск\" data-kbd=\"Ctrl K\"><i data-icon=\"search\"></i></button>\n  </header>\n  <nav aria-label=\"Разделы\">\n    <div class=\"t-list\">\n      <a class=\"t-row\" href=\"#\" aria-current=\"page\"><i data-icon=\"inbox\"></i>Все<em>12</em></a>\n      <a class=\"t-row\" href=\"#\"><i data-icon=\"tag\"></i>Подарки<em>4</em></a>\n    </div>\n  </nav>\n  <main>\n    <h1>Все желания</h1>\n    <div class=\"t-toolbar\">…фильтры, см. recipes/custom-select-and-filters…</div>\n    <div class=\"t-grid\">…</div>\n  </main>\n</div>\n```\n\nReact: `<Button>`, `<IconButton>` и `<Tooltip>` из `craft component add button`; строки навигации — классы `t-list` / `t-row`.\n\n## Правила\n\n- Верхняя ось: первая строка сайдбара и заголовок `h1` стоят на одной высоте — у `nav` и `main` одинаковый верхний отступ 8, его задаёт `.t-shell`.\n- Заголовок экрана — один `h1` 28/700 с отступом 16 слева, как у текста строк сайдбара.\n- Поиск — иконка в шапке с хоткеем или поле первым в `.t-toolbar` над контентом.\n- Узкий экран (< 768): сайдбар скрыт, разделы открываются шторкой из кнопки в шапке.\n- Текущий раздел — `aria-current=\"page\"` на строке, а не цвет текста.\n\n## Нельзя\n\n- Поле поиска отдельной строкой между шапкой и контентом без тулбара.\n- Сайдбар и контент с разными верхними отступами — ось «ломается».\n- Сайдбар на отдельной поверхности с рамкой: он лежит на `ground`, как шапка.\n- Логотип-заглушка вместо знака — см. `recipes/brand-header-no-slop-logo`.",
+      "filePath": "knowledge/recipes/app-shell-sidebar.md",
+      "updated": "2026-12-13"
+    },
+    {
+      "id": "recipes/brand-header-no-slop-logo",
+      "title": "Шапка бренда без выдуманного логотипа",
+      "kind": "recipe",
+      "domain": "design",
+      "platforms": [
+        "all"
+      ],
+      "severity": "critical",
+      "tags": [
+        "recipe",
+        "branding",
+        "logo",
+        "header",
+        "anti-slop",
+        "typography"
+      ],
+      "summary": "Нет готового знака — в шапке только название продукта типографикой 14/700; квадратик с буквой, градиентная капля или случайная иконка вместо логотипа запрещены, знак делается отдельным процессом.",
+      "body": "## Каркас\n\n```html\n<header class=\"t-titlebar\">\n  <span class=\"name\">Вишлист</span>\n  <span class=\"sp\"></span>\n  …действия…\n</header>\n```\n\nЕсли знак есть: `<img class=\"mark\" src=\"…/mark.svg\" alt=\"\">` перед названием — 16 × 16, без подложки.\n\n## Правила\n\n- Нет утверждённого знака → только название, без значка слева.\n- Знак появляется только из отдельного процесса: бриф → концепты → проверка на 16/32/512 → утверждение пользователем.\n- Название — слово продукта, без слогана и версии рядом.\n- Фавикон до появления знака — первая буква названия шрифтом стиля на `ground`, без градиентов.\n\n## Нельзя\n\n- Квадрат или круг с первой буквой в акцентном цвете как «логотип».\n- Градиентная капля, искра, ромб или звезда «для стиля».\n- Иконка из набора интерфейса (`star`, `sparkles`, `box`) в роли знака.\n- Логотип крупнее 16 в шапке приложения и любые подписи «beta», «AI», «pro» рядом.",
+      "filePath": "knowledge/recipes/brand-header-no-slop-logo.md",
+      "updated": "2026-12-13"
+    },
+    {
+      "id": "recipes/catalog-media-grid",
+      "title": "Каталог — сетка карточек с фото одинаковой высоты",
+      "kind": "recipe",
+      "domain": "design",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri",
+        "browser-ext"
+      ],
+      "severity": "high",
+      "tags": [
+        "recipe",
+        "cards",
+        "grid",
+        "media",
+        "catalog",
+        "kockers-soft-minimal"
+      ],
+      "summary": "Сетка .t-grid (auto-fill, minmax 260, stretch) из .t-card.media: фото 4:3, заголовок и описание по 2 строки, статус чипом .t-chip.ac, футер с ценой и действием прижат к низу.",
+      "body": "## Каркас\n\n```html\n<div class=\"t-grid\">\n  <article class=\"t-card media\">\n    <div class=\"ph\"><img src=\"photo.jpg\" alt=\"\" loading=\"lazy\"></div>\n    <div class=\"bd\">\n      <h3>Наушники с шумоподавлением</h3>\n      <p>Короткое описание, длиннее двух строк обрежется многоточием.</p>\n      <div class=\"chips\"><span class=\"t-chip ac\">Куплено</span></div>\n    </div>\n    <div class=\"ft\"><b class=\"num\">24 900 ₽</b><button type=\"button\" class=\"t-btn s32\">Изменить</button></div>\n  </article>\n</div>\n```\n\nReact: `craft component add card chip button` → `<CardGrid><MediaCard image title description chips footer /></CardGrid>`.\n\n## Правила\n\n- Сетка только `.t-grid`: `repeat(auto-fill, minmax(260px, 1fr))`, `align-items: stretch`, зазор 8.\n- Высоты карточек в ряду равны, футер прижат к низу (`margin-top: auto` уже в `.ft`).\n- Отступы текста и футера от края карточки одинаковые — 24 (8 карточки + 16 внутри).\n- Фото — `object-fit: cover` в рамке 4:3 с радиусом 20; нет фото — та же рамка на `raised` со значком `image`.\n- Статус — один чип: `.t-chip.ac` для главного состояния, обычный `.t-chip` для остальных.\n- Цена и числа — `tabular-nums` (класс `num`).\n- Пустой каталог — `.t-empty` с действием «Добавить», а не пустая сетка.\n\n## Нельзя\n\n- Карточки разной высоты из-за длинного заголовка или отсутствующего описания.\n- Тень, рамка или цветная полоса слева на карточке.\n- Бенто-сетка из одинаковых карточек ради «динамики» — см. `anti-patterns/lazy-identical-cards-bento`.\n- Кнопка-ссылка на всю карточку со `scale` при нажатии — см. `anti-patterns/stretched-link-scale-bug`.",
+      "filePath": "knowledge/recipes/catalog-media-grid.md",
+      "updated": "2026-12-13"
+    },
+    {
+      "id": "recipes/custom-select-and-filters",
+      "title": "Панель фильтров — сегмент, свой список и поиск без нативных пикеров",
+      "kind": "recipe",
+      "domain": "ui-ux",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri",
+        "browser-ext"
+      ],
+      "severity": "high",
+      "tags": [
+        "recipe",
+        "filters",
+        "toolbar",
+        "select",
+        "segment",
+        "search",
+        "kockers-soft-minimal"
+      ],
+      "summary": "Тулбар .t-toolbar над списком: поиск .t-field первым, сегмент .t-seg для 2–5 взаимоисключающих видов, .t-select для длинных списков и сортировки; всё высотой 44/40, без нативных select.",
+      "body": "## Каркас\n\n```html\n<div class=\"t-toolbar\">\n  <label class=\"t-field\"><i data-icon=\"search\"></i><input type=\"search\" placeholder=\"Найти желание\" aria-label=\"Поиск\"></label>\n  <div class=\"t-seg\" role=\"tablist\" aria-label=\"Статус\">\n    <button type=\"button\" role=\"tab\" aria-selected=\"true\"><span class=\"lbl\" data-text=\"Все\">Все</span></button>\n    <button type=\"button\" role=\"tab\" aria-selected=\"false\"><span class=\"lbl\" data-text=\"Хочу\">Хочу</span></button>\n  </div>\n  <span class=\"sp\"></span>\n  <div class=\"t-select\" data-k-select>…сниппет select: сортировка…</div>\n</div>\n<script>\n  document.querySelectorAll(\"[data-k-select]\").forEach((el) => Kockers.select(el));\n  document.querySelectorAll(\".t-toolbar .t-seg\").forEach((el) => Kockers.tabs(el));\n</script>\n```\n\nReact: `craft component add select tabs field` → `<Segment>`, `<Select>`, `<Field>` внутри `<div className=\"t-toolbar\">`.\n\n## Правила\n\n- Порядок: поиск → вид (сегмент) → разделитель `.sp` → сортировка и прочие списки справа.\n- Сегмент — для 2–5 коротких вариантов, видимых сразу; больше или длинные подписи — `.t-select`.\n- Ширина сегмента не меняется при переключении: подписи в `.lbl` с `data-text` (React и `Kockers.tabs` делают это сами).\n- Поиск фильтрует на лету с задержкой 150–250 мс; пустой результат — `.t-empty` с «Сбросить фильтры».\n- Активные фильтры видны: чипы с крестиком `.t-chip.x` под тулбаром, если их больше одного.\n- На узком экране тулбар переносится по строкам, поиск занимает первую строку целиком.\n\n## Нельзя\n\n- Нативный `<select>` и системные пикеры дат — см. `anti-patterns/native-scrollbar-and-pickers`.\n- Кнопка «Применить» для фильтров, которые можно применить сразу.\n- Фильтры в боковой колонке при 2–3 параметрах.\n- Поле поиска шире половины тулбара и висящее отдельной строкой.",
+      "filePath": "knowledge/recipes/custom-select-and-filters.md",
+      "updated": "2026-12-13"
+    },
+    {
+      "id": "recipes/data-table-view",
+      "title": "Таблица данных — сортировка, числа, пустое состояние и прокрутка",
+      "kind": "recipe",
+      "domain": "ui-ux",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri",
+        "browser-ext"
+      ],
+      "severity": "high",
+      "tags": [
+        "recipe",
+        "table",
+        "sort",
+        "tabular-nums",
+        "empty-state",
+        "scrollbox",
+        "kockers-soft-minimal"
+      ],
+      "summary": "Таблица .t-table внутри .t-scrollbox: липкая шапка, сортировка кнопкой в th с aria-sort, числа справа и tabular-nums, длинный текст обрезается .trunc, пустое состояние .t-empty вместо пустой таблицы.",
+      "body": "## Каркас\n\n```html\n<div class=\"t-scrollbox\" style=\"max-height: 480px\">\n  <div class=\"t-scroll\">\n    <table class=\"t-table\">\n      <thead><tr>\n        <th>Название</th>\n        <th class=\"num\" aria-sort=\"descending\"><button type=\"button\">Цена<i data-icon=\"chevron\"></i></button></th>\n      </tr></thead>\n      <tbody>\n        <tr><td class=\"trunc\">Наушники с шумоподавлением</td><td class=\"num\">24 900 ₽</td></tr>\n      </tbody>\n    </table>\n  </div>\n</div>\n```\n\nReact: `craft component add table` → `<Table columns rows rowKey sort onSort empty maxHeight />`.\n\n## Правила\n\n- Таблица всегда в `.t-scrollbox`, высота ограничена; шапка липкая на `cosmic`.\n- Сортировка — кнопка внутри `th`, состояние в `aria-sort`, шеврон только у активной колонки.\n- Числа и суммы — колонка `num`: по правому краю, `tabular-nums`, единицы в каждой ячейке.\n- Длинный текст — `.trunc` с многоточием в одну строку; полный текст — в деталях строки.\n- Выбранная строка — `aria-selected=\"true\"`; клик по строке открывает детали (шторку), а не переходит.\n- Пусто — `.t-empty` с причиной и действием; ничего не найдено — с «Сбросить фильтры».\n- Больше ~200 строк — виртуализация или пагинация.\n\n## Нельзя\n\n- Зебра, рамки ячеек и вертикальные разделители.\n- Числа по левому краю и пропорциональные цифры в колонке сумм.\n- Пустая таблица с одной шапкой вместо пустого состояния.\n- Горизонтальная прокрутка всей страницы из-за широкой таблицы.",
+      "filePath": "knowledge/recipes/data-table-view.md",
+      "updated": "2026-12-13"
+    },
+    {
+      "id": "recipes/form-dialog",
+      "title": "Диалог-форма редактирования — две колонки и один ряд кнопок",
+      "kind": "recipe",
+      "domain": "design",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri",
+        "browser-ext"
+      ],
+      "severity": "critical",
+      "tags": [
+        "recipe",
+        "dialog",
+        "form",
+        "select",
+        "dropzone",
+        "buttons",
+        "kockers-soft-minimal"
+      ],
+      "summary": "Модальное окно .t-dlg.wide: поля .t-field в сетке .form на две колонки, свой .t-select вместо нативного, аккуратный .t-dropzone и строго один ряд кнопок 40 — опасная слева, «Отмена» и главная справа.",
+      "body": "## Каркас\n\n```html\n<div class=\"t-scrim\" id=\"edit\" hidden>\n  <div class=\"t-dlg wide\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"edit-title\">\n    <h2 id=\"edit-title\">Редактировать желание</h2>\n    <div class=\"form\">\n      <label class=\"t-field-wrap\"><span class=\"t-field-label\">Название</span><span class=\"t-field\"><input></span></label>\n      <label class=\"t-field-wrap\"><span class=\"t-field-label\">Цена</span><span class=\"t-field\"><input inputmode=\"numeric\"></span></label>\n      <div class=\"t-field-wrap\">…статус: сниппет select…</div>\n      <div class=\"t-field-wrap\">…фото: сниппет dropzone…</div>\n    </div>\n    <div class=\"btns\">\n      <button type=\"button\" class=\"t-btn d\">Удалить</button>\n      <button type=\"button\" class=\"t-btn\" data-close>Отмена</button>\n      <button type=\"button\" class=\"t-btn p\">Сохранить</button>\n    </div>\n  </div>\n</div>\n```\n\nReact: `craft component add dialog field select dropzone button` → `<Dialog wide title actions={…}><DialogForm>…</DialogForm></Dialog>`.\n\n## Правила\n\n- Ширина `wide` (640) для формы из 3+ полей, иначе обычный диалог 440 в одну колонку.\n- `.form` сама раскладывает поля в две колонки и сворачивает в одну на узком экране.\n- Кнопки — один ряд высотой 40: опасная (`d`) прижата влево, «Отмена» и главная (`p`) — вправо, главная последняя.\n- `Escape` сначала закрывает раскрытый список, потом диалог; `Enter` в поле — главное действие.\n- Удаление из формы закрывает диалог и показывает тост с «Вернуть», а не второй диалог подтверждения.\n- Ошибка поля — `.t-field.err` и текст под полем; кнопку «Сохранить» не блокировать молча.\n\n## Нельзя\n\n- Нативный `<select>`, `<input type=\"date\">` и системный файловый инпут на виду.\n- Кнопки в два ряда, кнопки на всю ширину и кнопки разной высоты.\n- Огромная зона загрузки на полдиалога: `.t-dropzone` по высоте как два поля.\n- Заголовок диалога с точкой и подзаголовок, повторяющий заголовок.",
+      "filePath": "knowledge/recipes/form-dialog.md",
+      "updated": "2026-12-13"
+    },
+    {
+      "id": "recipes/settings-and-accordion",
+      "title": "Экран настроек — строки с тумблерами, группы и аккордеон",
+      "kind": "recipe",
+      "domain": "ui-ux",
+      "platforms": [
+        "web",
+        "desktop",
+        "windows-tauri",
+        "browser-ext"
+      ],
+      "severity": "medium",
+      "tags": [
+        "recipe",
+        "settings",
+        "toggle",
+        "setrow",
+        "accordion",
+        "faq",
+        "kockers-soft-minimal"
+      ],
+      "summary": "Настройки — группы .t-pocket со строками .t-setrow (название, описание в 1–2 строки, тумблер .t-tg справа), применяются сразу; редкие и справочные блоки — .t-accordion на <details name>.",
+      "body": "## Каркас\n\n```html\n<section class=\"t-pocket\" aria-labelledby=\"notify-h\">\n  <h2 id=\"notify-h\" class=\"t-field-label\">Уведомления</h2>\n  <div class=\"t-setrow\">\n    <span class=\"tx\"><b>Напоминания</b><span>За неделю до дня рождения</span></span>\n    <button type=\"button\" class=\"t-tg\" role=\"switch\" aria-checked=\"true\" aria-label=\"Напоминания\"></button>\n  </div>\n</section>\n<div class=\"t-accordion\">\n  <details name=\"faq\" open><summary>Как поделиться списком<i data-icon=\"chevron\"></i></summary><div class=\"body\">Нажми «Поделиться».</div></details>\n</div>\n<script>Kockers.toggles(document, { onChange: (el, on) => save(el, on) });</script>\n```\n\nReact: `craft component add toggle accordion` → `<SettingRow label description checked onChange />`, `<Accordion items />`.\n\n## Правила\n\n- Тумблер применяет настройку сразу; ошибка сохранения откатывает тумблер и показывает тост.\n- Описание строки — что изменится, максимум 2 строки, лучше одна.\n- Группа — `.t-pocket` с подписью; внутри поля и кнопки сами берут `cosmic`.\n- Недоступная настройка — `disabled` на тумблере и причина в описании.\n- Аккордеон — для справки и редких настроек; один открытый пункт за раз (`name` у `details`).\n- Опасные действия (удалить аккаунт) — отдельная группа внизу с кнопкой `.t-btn.d` и диалогом.\n\n## Нельзя\n\n- Кнопка «Сохранить» внизу экрана тумблеров.\n- Тумблер для действия, которое требует подтверждения.\n- Подпись слева в одной колонке, тумблер далеко справа в другой без строки.\n- Вложенные аккордеоны и аккордеон из одного пункта.",
+      "filePath": "knowledge/recipes/settings-and-accordion.md",
+      "updated": "2026-12-13"
     },
     {
       "id": "ru-text/ru-errors-and-empty-states",
@@ -2104,7 +2279,8 @@
           ]
         }
       },
-      "dirPath": "knowledge/styles/kockers-soft-minimal"
+      "dirPath": "knowledge/styles/kockers-soft-minimal",
+      "kit": true
     },
     {
       "id": "material-3-expressive",
