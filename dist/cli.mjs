@@ -719,14 +719,15 @@ function upsertStyle(rootDir, input) {
     principles,
     previewPreset: previewPreset?.trim() || cleanId
   };
-  const tokensJson = tokensJsonInput ?? {
+  const kitManaged = fs.existsSync(path.join(styleDirAbs, "kit", "tokens.css"));
+  const tokensJson = kitManaged ? JSON.parse(fs.readFileSync(path.join(styleDirAbs, "tokens.json"), "utf8")) : tokensJsonInput ?? {
     id: cleanId,
     palette: paletteObj,
     radii,
     motion,
     typography
   };
-  const tokensCss = rawTokensCssInput?.trim() || buildDefaultTokensCss(styleJsonPayload);
+  const tokensCss = kitManaged ? fs.readFileSync(styleTokensCssPath(styleDirAbs), "utf8") : rawTokensCssInput?.trim() || buildDefaultTokensCss(styleJsonPayload);
   const guide = rawGuideInput?.trim() || buildDefaultGuide(styleJsonPayload);
   const validation = validateStyleRecord(
     styleJsonPayload,
@@ -767,8 +768,10 @@ function upsertStyle(rootDir, input) {
   try {
     fs.writeFileSync(path.join(styleDirAbs, "style.json"), rawStyleJson, "utf8");
     fs.writeFileSync(path.join(styleDirAbs, "GUIDE.md"), rawGuide, "utf8");
-    fs.writeFileSync(path.join(styleDirAbs, "tokens.json"), rawTokensJson, "utf8");
-    fs.writeFileSync(path.join(styleDirAbs, "tokens.css"), rawTokensCss, "utf8");
+    if (!kitManaged) {
+      fs.writeFileSync(path.join(styleDirAbs, "tokens.json"), rawTokensJson, "utf8");
+      fs.writeFileSync(path.join(styleDirAbs, "tokens.css"), rawTokensCss, "utf8");
+    }
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
     rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
     const saved = rebuilt.index.styles.find((s) => s.id === cleanId) ?? validation.style;
@@ -1933,6 +1936,10 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
     }
   };
 }
+function styleTokensCssPath(styleAbsDir) {
+  const kitPath = path3.join(styleAbsDir, "kit", "tokens.css");
+  return fs3.existsSync(kitPath) ? kitPath : path3.join(styleAbsDir, "tokens.css");
+}
 function collectMarkdownFiles(dir, stylesRoot) {
   const result = [];
   if (!fs3.existsSync(dir)) return result;
@@ -2040,7 +2047,7 @@ function loadKnowledge(rootDir, options = {}) {
       const styleJsonPath = path3.join(styleAbsDir, "style.json");
       const guidePath = path3.join(styleAbsDir, "GUIDE.md");
       const tokensJsonPath = path3.join(styleAbsDir, "tokens.json");
-      const tokensCssPath = path3.join(styleAbsDir, "tokens.css");
+      const tokensCssPath = styleTokensCssPath(styleAbsDir);
       const missingFiles = [];
       for (const [fname, fpath] of [
         ["style.json", styleJsonPath],
@@ -2699,6 +2706,24 @@ function isSideBorderColored(rawValue) {
   }
   return { colored: true, thicknessPx };
 }
+var SCROLLBAR_FALLBACK_RE = /@supports\s+not\s+selector\(\s*::-webkit-scrollbar\s*\)/;
+function insideScrollbarFallback(prefix) {
+  const stack = [];
+  let last = 0;
+  for (let i = 0; i < prefix.length; i += 1) {
+    const ch = prefix[i];
+    if (ch === "{") {
+      stack.push(prefix.slice(last, i));
+      last = i + 1;
+    } else if (ch === "}") {
+      stack.pop();
+      last = i + 1;
+    } else if (ch === ";") {
+      last = i + 1;
+    }
+  }
+  return stack.some((header) => SCROLLBAR_FALLBACK_RE.test(header));
+}
 function findEnclosingSelectorHeader(lines, lineIndex) {
   let depth = 0;
   for (let i = lineIndex; i >= 0; i -= 1) {
@@ -2920,6 +2945,8 @@ function checkUiLines(strippedContent, fileLabel, allowHtmlTags, issues) {
     SCROLLBAR_WIDTH_RE.lastIndex = 0;
     let sbMatch;
     while ((sbMatch = SCROLLBAR_WIDTH_RE.exec(clean)) !== null) {
+      if (insideScrollbarFallback(`${lines.slice(0, idx).join("\n")}
+${clean.slice(0, sbMatch.index)}`)) continue;
       issues.push({
         ruleId: "no-scrollbar-width",
         entryId: "anti-patterns/native-scrollbar-and-pickers",

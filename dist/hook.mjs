@@ -177,6 +177,24 @@ function isSideBorderColored(rawValue) {
   }
   return { colored: true, thicknessPx };
 }
+var SCROLLBAR_FALLBACK_RE = /@supports\s+not\s+selector\(\s*::-webkit-scrollbar\s*\)/;
+function insideScrollbarFallback(prefix) {
+  const stack = [];
+  let last = 0;
+  for (let i = 0; i < prefix.length; i += 1) {
+    const ch = prefix[i];
+    if (ch === "{") {
+      stack.push(prefix.slice(last, i));
+      last = i + 1;
+    } else if (ch === "}") {
+      stack.pop();
+      last = i + 1;
+    } else if (ch === ";") {
+      last = i + 1;
+    }
+  }
+  return stack.some((header) => SCROLLBAR_FALLBACK_RE.test(header));
+}
 function findEnclosingSelectorHeader(lines, lineIndex) {
   let depth = 0;
   for (let i = lineIndex; i >= 0; i -= 1) {
@@ -398,6 +416,8 @@ function checkUiLines(strippedContent, fileLabel, allowHtmlTags, issues) {
     SCROLLBAR_WIDTH_RE.lastIndex = 0;
     let sbMatch;
     while ((sbMatch = SCROLLBAR_WIDTH_RE.exec(clean)) !== null) {
+      if (insideScrollbarFallback(`${lines.slice(0, idx).join("\n")}
+${clean.slice(0, sbMatch.index)}`)) continue;
       issues.push({
         ruleId: "no-scrollbar-width",
         entryId: "anti-patterns/native-scrollbar-and-pickers",

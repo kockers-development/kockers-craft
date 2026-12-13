@@ -8,6 +8,7 @@ import {
   loadKnowledge,
   resolveRootDir,
   scanForSecrets,
+  styleTokensCssPath,
   validateEntryRecord,
   validateStyleRecord,
 } from "./loader.js";
@@ -440,14 +441,19 @@ export function upsertStyle(
     previewPreset: previewPreset?.trim() || cleanId,
   };
 
-  const tokensJson = tokensJsonInput ?? {
+  const kitManaged = fs.existsSync(path.join(styleDirAbs, "kit", "tokens.css"));
+  const tokensJson = kitManaged
+    ? (JSON.parse(fs.readFileSync(path.join(styleDirAbs, "tokens.json"), "utf8")) as Record<string, unknown>)
+    : tokensJsonInput ?? {
     id: cleanId,
     palette: paletteObj,
     radii,
     motion,
     typography,
   };
-  const tokensCss = rawTokensCssInput?.trim() || buildDefaultTokensCss(styleJsonPayload);
+  const tokensCss = kitManaged
+    ? fs.readFileSync(styleTokensCssPath(styleDirAbs), "utf8")
+    : rawTokensCssInput?.trim() || buildDefaultTokensCss(styleJsonPayload);
   const guide = rawGuideInput?.trim() || buildDefaultGuide(styleJsonPayload);
 
   const validation = validateStyleRecord(
@@ -489,8 +495,10 @@ export function upsertStyle(
   try {
     fs.writeFileSync(path.join(styleDirAbs, "style.json"), rawStyleJson, "utf8");
     fs.writeFileSync(path.join(styleDirAbs, "GUIDE.md"), rawGuide, "utf8");
-    fs.writeFileSync(path.join(styleDirAbs, "tokens.json"), rawTokensJson, "utf8");
-    fs.writeFileSync(path.join(styleDirAbs, "tokens.css"), rawTokensCss, "utf8");
+    if (!kitManaged) {
+      fs.writeFileSync(path.join(styleDirAbs, "tokens.json"), rawTokensJson, "utf8");
+      fs.writeFileSync(path.join(styleDirAbs, "tokens.css"), rawTokensCss, "utf8");
+    }
 
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
     rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);

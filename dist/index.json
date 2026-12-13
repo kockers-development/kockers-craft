@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
-  "builtAt": "2026-12-07T13:35:53.247Z",
+  "builtAt": "2026-12-13T15:16:02.879Z",
   "counts": {
     "total": 53,
     "byKind": {
@@ -1365,7 +1365,7 @@
         "displayFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
         "bodyFont": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
         "monoFont": "\"Cascadia Mono\", Consolas, ui-monospace, monospace",
-        "notes": "Шрифт Kockers Sans 300/400/500/700 без синтетического курсива. Заголовки единой жирности 700, межстрочный 1.12, трекинг -0.02em, без смешивания весов внутри одной строки. Числа с tabular-nums."
+        "notes": "Шрифт Kockers Sans 400/500/700 без синтетического курсива. Заголовки единой жирности 700, межстрочный 1.06–1.2, трекинг -0.02em, без смешивания весов внутри одной строки. Числа с tabular-nums."
       },
       "principles": [
         "Тон в тон: три ступени нейтралей (ground → cosmic/surface → raised) без лишних рамок",
@@ -1375,8 +1375,8 @@
         "Каркас с data-keys, кастомным скроллбаром и запретом выделения интерфейса с первого дня"
       ],
       "previewPreset": "kockers-soft-minimal",
-      "guide": "# Kockers Soft Minimal\n\nУниверсальный визуальный язык для десктопных, веб- и браузерных инструментов. Вся глубина строится холодными ступенями графита и света, формы сочетают мягкие скруглённые контейнеры с капсулами контролов, а акцент продукта используется точечно для главного действия и ключевых подсказок.\n\n## 1. Тональные поверхности и цвет\n\n- **Три ступени глубины:** окно `ground` → основная карточка, диалог, шторка или меню `cosmic` (алиас `surface`) → карман, поле ввода, чип и вторичная кнопка `raised`.\n- **Обратный шаг внутри кармана:** контролы, лежащие внутри `raised` (кармана, строки настройки или объекта диалога), автоматически берут `cosmic`, чтобы граница считывалась тоном без обводок.\n- **Разделители и тени:** `line` применяется только для `1px` разделителя внутри меню и контурного кольца `ring` вокруг парящих элементов (`menu`, `toast`, `dialog`, `sheet`). В обычном потоке карточек теней нет.\n- **Статус и ошибки:** `ok` и `danger` близки по светлоте — цветной индикатор всегда сопровождается словом статуса.\n- **Акцент продукта:** по умолчанию акцент — инверсия `fg` на `ground`. Если продукту нужен цветовой акцент, переопредели `--accent` и `--accent-ink` готовой парой (или пересчитай светлую тему по OKLCH, чтобы сохранить контраст ≥ 4,5:1 к `ground`), оставив нейтральную шкалу нетронутой.\n- **Производные:** мягкий фон чипа `--accent-soft` (`color-mix(in srgb, var(--accent) 16%, transparent)`), читаемый текст на мягком фоне `--accent-text` (`color-mix(in oklab, var(--accent) 78%, var(--fg))`), подсветка наведения главной кнопки `--p-hover` и опасной `--danger-hover`.\n\n## 2. Сетка, форма и концентричность\n\n- **Базовая сетка `4 px`:**\n  - `2 px` — зазор между строками списка, пунктами меню и сегментами.\n  - `4 px` — внутренний отступ дорожки сегмента, зазор между колпачками `Kbd`.\n  - `6 px` — концентрический отступ внутри капсулы `44 px` вокруг круглой кнопки `32 px`.\n  - `8 px` — отступ карточек от края окна и друг от друга, зазор между кнопками в ряду.\n  - `12 px` — поля малой кнопки `32 px`, зазор иконки и текста в строке.\n  - `16 px` — поля основной кнопки `40 px`, поля ввода и чипа, расстояние между блоками внутри карточки.\n  - `24 px` — внутренний отступ карточки, диалога и крупной кнопки `48 px`; стандартный отступ дорожки скроллбара `--scroll-inset`.\n  - `40 px` — внутренний отступ бокового листа или шторки.\n- **Шесть радиусов:** `6 px` (чекбокс, `Kbd`) · `12 px` (мини-карта, превью) · `16 px` (плитка, тултип) · `20 px` (карман, меню, многострочное поле) · `28 px` (карточка, диалог, шторка) · `999 px` (всё нажимаемое).\n- **Концентричность:** вложенный радиус равен `R_outer - padding`. Отступ до круглой кнопки внутри капсулы — `(высота_капсулы - высота_элемента) / 2`.\n- **Высоты:** `22` `Kbd` · `28` чип · `32` малая кнопка и пункт сегмента · `36` пункт меню и статус · `40` основная кнопка и строка списка · `44` поле ввода и тост · `48` крупная кнопка, тайтлбар и минимальная зона касания.\n\n## 3. Типографика\n\n- **Шрифты:** `Kockers Sans` (веса `300`, `400`, `500`, `700`; `font-synthesis: none`, без курсива — выделяй весом), моноширинный — `Cascadia Mono`, `Consolas`, `monospace`.\n- **Заголовки единой жирности:** весь заголовок набирается одним весом `700` без смешивания тонкого и жирного начертания в одной строке; трекинг `-0.02em`, межстрочный `1.12`, `text-wrap: balance`, без точки в конце.\n- **Шкала:** `display-56`, `screen-42`, `section-28`, `dialog-22`, `card-18` (`700`), `tile-15` (`700`), `body-14` (`500` в интерфейсе, `400` в длинном тексте и плейсхолдере), `small-13` (`500`), `caption-12` (`500`), `kbd-11` (`700`), `mono-label` (`11px`, uppercase), `mono-code` (`12px`).\n- **Цифры:** включай `font-variant-numeric: tabular-nums` везде, где числа меняются или выровнены столбцом.\n\n## 4. Движение и состояния\n\n- **Кривые:** основная `--ease: cubic-bezier(0.2, 0, 0, 1)` для всех контролов, входов и выходов; `--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1)` для входа шторки и `--ease-sheet-out: cubic-bezier(0.4, 0, 1, 1)` для её выхода.\n- **Шкала длительностей:** `120ms` нажатие (`scale 0.96` на кнопках, `0.98` на строках), `150ms` выход меню, `180ms` выход диалога/тоста, `200ms` наведение и вход меню, `240ms` вход диалога/тоста, `280ms` выход шторки, `300ms` порог ожидания до показа скелета/спиннера, `320ms` смена страницы, `440ms` вход шторки.\n- **Обязательный каркас:** `data-keys` для клавиатурного фокуса, глобальный `::-webkit-scrollbar` без `scrollbar-width`, запрет `user-select` на хроме, защита подложки модалки `guardScrim`, кнопки со стабильной шириной в одной ячейке grid и полное обнуление анимаций при `prefers-reduced-motion: reduce`.",
-      "tokensCss": ":root, [data-theme=\"dark\"] {\n  --ground: #141416;\n  --cosmic: #1c1c1f;\n  --surface: var(--cosmic);\n  --raised: #242427;\n  --hover: #2a2a2e;\n  --line: #2e2e33;\n  --hover-strong: #3c3c3f;\n  --dim: #a8a8af;\n  --fg: #ececef;\n  --danger: #ff8a80;\n  --danger-ink: #141416;\n  --ok: #5fc98a;\n  --accent: var(--fg);\n  --accent-ink: var(--ground);\n  --acc-amber: #ffa24c;\n  --acc-amber-ink: #2b1300;\n  --acc-sand: #bfa387;\n  --acc-sand-ink: #141416;\n  --acc-cobalt: #3d8bff;\n  --acc-cobalt-ink: #141416;\n  --acc-gold: #f7b500;\n  --acc-gold-ink: #2e2400;\n  --press-shade: rgba(0, 0, 0, 0.18);\n  --scrim: #141416d1;\n  --sh-press: 0 1px 2px rgba(0, 0, 0, 0.18);\n  --sh-pop: 0 14px 34px rgba(0, 0, 0, 0.34);\n  --sh-float: 0 24px 64px rgba(0, 0, 0, 0.45);\n  --ring: 0 0 0 1px #2e2e33;\n  --ring-field: inset 0 0 0 1.5px #ececef;\n  --ring-error: inset 0 0 0 1.5px #ff8a80;\n  color-scheme: dark;\n}\n\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme=\"dark\"]) {\n    --ground: #f4f4f6;\n    --cosmic: #ffffff;\n    --surface: var(--cosmic);\n    --raised: #ebebee;\n    --hover: #e3e3e7;\n    --line: #dedee2;\n    --hover-strong: #d2d2d5;\n    --dim: #56565e;\n    --fg: #17171a;\n    --danger: #b3261e;\n    --danger-ink: #ffffff;\n    --ok: #1e7a45;\n    --accent: var(--fg);\n    --accent-ink: var(--ground);\n    --acc-amber: #b1550b;\n    --acc-amber-ink: #ffffff;\n    --acc-sand: #816345;\n    --acc-sand-ink: #ffffff;\n    --acc-cobalt: #0062d6;\n    --acc-cobalt-ink: #ffffff;\n    --acc-gold: #8a6400;\n    --acc-gold-ink: #ffffff;\n    --press-shade: rgba(0, 0, 0, 0.08);\n    --scrim: #f4f4f6d1;\n    --sh-press: 0 1px 2px rgba(0, 0, 0, 0.08);\n    --sh-pop: 0 14px 34px rgba(0, 0, 0, 0.14);\n    --sh-float: 0 24px 64px rgba(0, 0, 0, 0.16);\n    --ring: 0 0 0 1px #dedee2;\n    --ring-field: inset 0 0 0 1.5px #17171a;\n    --ring-error: inset 0 0 0 1.5px #b3261e;\n    color-scheme: light;\n  }\n}\n\n[data-theme=\"light\"] {\n  --ground: #f4f4f6;\n  --cosmic: #ffffff;\n  --surface: var(--cosmic);\n  --raised: #ebebee;\n  --hover: #e3e3e7;\n  --line: #dedee2;\n  --hover-strong: #d2d2d5;\n  --dim: #56565e;\n  --fg: #17171a;\n  --danger: #b3261e;\n  --danger-ink: #ffffff;\n  --ok: #1e7a45;\n  --accent: var(--fg);\n  --accent-ink: var(--ground);\n  --acc-amber: #b1550b;\n  --acc-amber-ink: #ffffff;\n  --acc-sand: #816345;\n  --acc-sand-ink: #ffffff;\n  --acc-cobalt: #0062d6;\n  --acc-cobalt-ink: #ffffff;\n  --acc-gold: #8a6400;\n  --acc-gold-ink: #ffffff;\n  --press-shade: rgba(0, 0, 0, 0.08);\n  --scrim: #f4f4f6d1;\n  --sh-press: 0 1px 2px rgba(0, 0, 0, 0.08);\n  --sh-pop: 0 14px 34px rgba(0, 0, 0, 0.14);\n  --sh-float: 0 24px 64px rgba(0, 0, 0, 0.16);\n  --ring: 0 0 0 1px #dedee2;\n  --ring-field: inset 0 0 0 1.5px #17171a;\n  --ring-error: inset 0 0 0 1.5px #b3261e;\n  color-scheme: light;\n}\n\n:root {\n  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);\n  --accent-text: color-mix(in oklab, var(--accent) 78%, var(--fg));\n  --p-hover: color-mix(in oklab, var(--accent) 86%, var(--ground));\n  --danger-hover: color-mix(in oklab, var(--danger) 86%, var(--fg));\n  --danger-soft: color-mix(in srgb, var(--danger) 15%, transparent);\n  --space-2: 2px;\n  --space-4: 4px;\n  --space-6: 6px;\n  --space-8: 8px;\n  --space-12: 12px;\n  --space-16: 16px;\n  --space-24: 24px;\n  --space-40: 40px;\n  --radius-6: 6px;\n  --radius-12: 12px;\n  --radius-16: 16px;\n  --radius-20: 20px;\n  --radius-28: 28px;\n  --radius-full: 999px;\n  --size-kbd: 22px;\n  --size-chip: 28px;\n  --size-sm: 32px;\n  --size-item: 36px;\n  --size-md: 40px;\n  --size-field: 44px;\n  --size-lg: 48px;\n  --size-touch: 48px;\n  --size-icon: 16px;\n  --size-icon-sm: 14px;\n  --size-icon-xs: 12px;\n  --size-dialog: 440px;\n  --size-scrollbar: 10px;\n  --scroll-inset: 24px;\n  --dur-press: 120ms;\n  --dur-out-menu: 150ms;\n  --dur-out: 180ms;\n  --dur-hover: 200ms;\n  --dur-in: 240ms;\n  --dur-out-sheet: 280ms;\n  --dur-wait: 300ms;\n  --dur-page: 320ms;\n  --dur-sheet: 440ms;\n  --dur-stagger: 40ms;\n  --dur-breathe: 1600ms;\n  --dur-toast: 6000ms;\n  --ease: cubic-bezier(0.2, 0, 0, 1);\n  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);\n  --ease-sheet-out: cubic-bezier(0.4, 0, 1, 1);\n  --ease-ambient: ease-in-out;\n  --scale-press: 0.96;\n  --scale-press-soft: 0.98;\n  --scale-pop: 0.94;\n  --opacity-disabled: 0.55;\n  --opacity-disabled-toggle: 0.4;\n  --z-sticky: 10;\n  --z-menu: 100;\n  --z-sheet: 200;\n  --z-dialog: 300;\n  --z-toast: 400;\n  --z-tooltip: 500;\n  --font-sans: Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif;\n  --font-mono: \"Cascadia Mono\", Consolas, ui-monospace, monospace;\n}\n\n.display-56 { font-family: var(--font-sans); font-size: 56px; line-height: 1.06; font-weight: 300; letter-spacing: -0.02em; }\n.screen-42 { font-family: var(--font-sans); font-size: 42px; line-height: 1.06; font-weight: 300; letter-spacing: -0.02em; }\n.section-28 { font-family: var(--font-sans); font-size: 28px; line-height: 1.1; font-weight: 300; letter-spacing: -0.02em; }\n.dialog-22 { font-family: var(--font-sans); font-size: 22px; line-height: 1.06; font-weight: 300; letter-spacing: -0.02em; }\n.card-18 { font-family: var(--font-sans); font-size: 18px; line-height: 1.2; font-weight: 300; letter-spacing: -0.015em; }\n.tile-15 { font-family: var(--font-sans); font-size: 15px; line-height: 1.55; font-weight: 700; }\n.body-14 { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; font-weight: 500; }\n.small-13 { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 500; }\n.caption-12 { font-family: var(--font-sans); font-size: 12px; line-height: 1.35; font-weight: 500; }\n.kbd-11 { font-family: var(--font-sans); font-size: 11px; line-height: 1; font-weight: 700; }\n.mono-label { font-family: var(--font-mono); font-size: 11px; line-height: 1.35; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }\n.mono-code { font-family: var(--font-mono); font-size: 12px; line-height: 1.45; font-weight: 400; }",
+      "guide": "# Kockers Soft Minimal\n\nУниверсальный визуальный язык для десктопных, веб- и браузерных инструментов. Вся глубина строится холодными ступенями графита и света, формы сочетают мягкие скруглённые контейнеры с капсулами контролов, а акцент продукта используется точечно для главного действия и ключевых подсказок.\n\n## 1. Тональные поверхности и цвет\n\n- **Три ступени глубины:** окно `ground` → основная карточка, диалог, шторка или меню `cosmic` (алиас `surface`) → карман, поле ввода, чип и вторичная кнопка `raised`.\n- **Обратный шаг внутри кармана:** контролы, лежащие внутри `raised` (кармана, строки настройки или объекта диалога), автоматически берут `cosmic`, чтобы граница считывалась тоном без обводок.\n- **Разделители и тени:** `line` применяется только для `1px` разделителя внутри меню и контурного кольца `ring` вокруг парящих элементов (`menu`, `toast`, `dialog`, `sheet`). В обычном потоке карточек теней нет.\n- **Статус и ошибки:** `ok` и `danger` близки по светлоте — цветной индикатор всегда сопровождается словом статуса.\n- **Акцент продукта:** по умолчанию акцент — инверсия `fg` на `ground`. Если продукту нужен цветовой акцент, переопредели `--accent` и `--accent-ink` готовой парой (или пересчитай светлую тему по OKLCH, чтобы сохранить контраст ≥ 4,5:1 к `ground`), оставив нейтральную шкалу нетронутой.\n- **Производные:** мягкий фон чипа `--accent-soft` (`color-mix(in srgb, var(--accent) 16%, transparent)`), читаемый текст на мягком фоне `--accent-text` (`color-mix(in oklab, var(--accent) 78%, var(--fg))`), подсветка наведения главной кнопки `--p-hover` и опасной `--danger-hover`.\n\n## 2. Сетка, форма и концентричность\n\n- **Базовая сетка `4 px`:**\n  - `2 px` — зазор между строками списка, пунктами меню и сегментами.\n  - `4 px` — внутренний отступ дорожки сегмента, зазор между колпачками `Kbd`.\n  - `6 px` — концентрический отступ внутри капсулы `44 px` вокруг круглой кнопки `32 px`.\n  - `8 px` — отступ карточек от края окна и друг от друга, зазор между кнопками в ряду.\n  - `12 px` — поля малой кнопки `32 px`, зазор иконки и текста в строке.\n  - `16 px` — поля основной кнопки `40 px`, поля ввода и чипа, расстояние между блоками внутри карточки.\n  - `24 px` — внутренний отступ карточки, диалога и крупной кнопки `48 px`; стандартный отступ дорожки скроллбара `--scroll-inset`.\n  - `40 px` — внутренний отступ бокового листа или шторки.\n- **Шесть радиусов:** `6 px` (чекбокс, `Kbd`) · `12 px` (мини-карта, превью) · `16 px` (плитка, тултип) · `20 px` (карман, меню, многострочное поле) · `28 px` (карточка, диалог, шторка) · `999 px` (всё нажимаемое).\n- **Концентричность:** вложенный радиус равен `R_outer - padding`. Отступ до круглой кнопки внутри капсулы — `(высота_капсулы - высота_элемента) / 2`.\n- **Высоты:** `22` `Kbd` · `28` чип · `32` малая кнопка и пункт сегмента · `36` пункт меню и статус · `40` основная кнопка и строка списка · `44` поле ввода и тост · `48` крупная кнопка, тайтлбар и минимальная зона касания.\n\n## 3. Типографика\n\n- **Шрифты:** `Kockers Sans` (веса `400`, `500`, `700`; вес `300` не используется; `font-synthesis: none`, без курсива — выделяй весом), моноширинный — `Cascadia Mono`, `Consolas`, `monospace`.\n- **Заголовки единой жирности:** весь заголовок набирается одним весом `700` без смешивания тонкого и жирного начертания в одной строке; трекинг `-0.02em`, межстрочный по шкале (`1.06`–`1.2`), `text-wrap: balance`, без точки в конце.\n- **Шкала:** `display-56`, `screen-42`, `section-28`, `dialog-22`, `card-18` (`700`), `tile-15` (`700`), `body-14` (`500` в интерфейсе, `400` в длинном тексте и плейсхолдере), `small-13` (`500`), `caption-12` (`500`), `kbd-11` (`700`), `mono-label` (`11px`, uppercase), `mono-code` (`12px`).\n- **Цифры:** включай `font-variant-numeric: tabular-nums` везде, где числа меняются или выровнены столбцом.\n\n## 4. Движение и состояния\n\n- **Кривые:** основная `--ease: cubic-bezier(0.2, 0, 0, 1)` для всех контролов, входов и выходов; `--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1)` для входа шторки и `--ease-sheet-out: cubic-bezier(0.4, 0, 1, 1)` для её выхода.\n- **Шкала длительностей:** `120ms` нажатие (`scale 0.96` на кнопках, `0.98` на строках), `150ms` выход меню, `180ms` выход диалога/тоста, `200ms` наведение и вход меню, `240ms` вход диалога/тоста, `280ms` выход шторки, `300ms` порог ожидания до показа скелета/спиннера, `320ms` смена страницы, `440ms` вход шторки.\n- **Обязательный каркас:** `data-keys` для клавиатурного фокуса, глобальный `::-webkit-scrollbar` без `scrollbar-width`, запрет `user-select` на хроме, защита подложки модалки `guardScrim`, кнопки со стабильной шириной в одной ячейке grid и полное обнуление анимаций при `prefers-reduced-motion: reduce`.\n\n## 5. Готовый набор `kit/`\n\n- **Файлы:** `kit/tokens.css` (собирается из `tokens.json`, вместе с `@font-face`), `kit/kockers.css` (классы `.t-*`), `kit/kockers.js` (`window.Kockers` без зависимостей), `kit/tailwind.css` (`@theme` для Tailwind 4), `kit/fonts/`, `kit/icons/` (28 иконок), `kit/brand/` (знак Kockers), `kit/docs/components/` (описание каждого компонента).\n- **Порядок подключения:** `tokens.css` → `kockers.css` → `kockers.js`; затем `Kockers.keys()`, `Kockers.theme.follow()`, `Kockers.tips()`, `Kockers.mountIcons()`.\n- **Один вариант на элемент:** `Button` (`p` главная, без модификатора вторичная, `g` тихая, `d` опасная; `s32` / `40` / `s48` / `ib`), `Field` (`44`, `area`, `err`), `Select`, `Chip` (`28` / `s22`; `ac`, `x`), `Card` (`media`, `summary`), `Accordion`, `Tabs` (`t-seg` с ролями вкладок), `Table`, `Dropzone`, `Dialog` (один ряд кнопок), `Sheet`, `Toast`, `Tooltip`, `Menu`, `Toggle`, `Status`, `EmptyState`, `Kbd`, `Scrollbar` (`t-scrollbox`). Свои стили этих элементов с нуля не пишутся.\n- **Подсказки:** подпись иконки-кнопки — `aria-label` и `data-tip`; атрибут `title` не ставится.\n- **Акценты:** `acc-amber`, `acc-sand`, `acc-cobalt`, `acc-gold` (старые `acc-echo`, `acc-markdown`, `acc-horizon`, `acc-buffer` — алиасы до v2.1).",
+      "tokensCss": ":root, [data-theme=\"dark\"] {\n  --ground: #141416;\n  --cosmic: #1c1c1f;\n  --raised: #242427;\n  --hover: #2a2a2e;\n  --line: #2e2e33;\n  --hover-strong: #3c3c3f;\n  --dim: #a8a8af;\n  --fg: #ececef;\n  --danger: #ff8a80;\n  --danger-ink: #141416;\n  --ok: #5fc98a;\n  --accent: var(--fg);\n  --accent-ink: var(--ground);\n  --acc-amber: #ffa24c;\n  --acc-amber-ink: #2b1300;\n  --acc-sand: #bfa387;\n  --acc-sand-ink: #141416;\n  --acc-cobalt: #3d8bff;\n  --acc-cobalt-ink: #141416;\n  --acc-gold: #f7b500;\n  --acc-gold-ink: #2e2400;\n  --press-shade: rgba(0,0,0,0.18);\n  --scrim: #141416d1;\n  --sh-press: 0 1px 2px rgba(0,0,0,0.18);\n  --sh-pop: 0 14px 34px rgba(0,0,0,0.34);\n  --sh-float: 0 24px 64px rgba(0,0,0,0.45);\n  --ring: 0 0 0 1px #2e2e33;\n  --ring-field: inset 0 0 0 1.5px #ececef;\n  --ring-error: inset 0 0 0 1.5px #ff8a80;\n  color-scheme: dark;\n}\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme=\"dark\"]) {\n    --ground: #f4f4f6;\n    --cosmic: #ffffff;\n    --raised: #ebebee;\n    --hover: #e3e3e7;\n    --line: #dedee2;\n    --hover-strong: #d2d2d5;\n    --dim: #56565e;\n    --fg: #17171a;\n    --danger: #b3261e;\n    --danger-ink: #ffffff;\n    --ok: #1e7a45;\n    --accent: var(--fg);\n    --accent-ink: var(--ground);\n    --acc-amber: #b1550b;\n    --acc-amber-ink: #ffffff;\n    --acc-sand: #816345;\n    --acc-sand-ink: #ffffff;\n    --acc-cobalt: #0062d6;\n    --acc-cobalt-ink: #ffffff;\n    --acc-gold: #8a6400;\n    --acc-gold-ink: #ffffff;\n    --press-shade: rgba(0,0,0,0.08);\n    --scrim: #f4f4f6d1;\n    --sh-press: 0 1px 2px rgba(0,0,0,0.08);\n    --sh-pop: 0 14px 34px rgba(0,0,0,0.14);\n    --sh-float: 0 24px 64px rgba(0,0,0,0.16);\n    --ring: 0 0 0 1px #dedee2;\n    --ring-field: inset 0 0 0 1.5px #17171a;\n    --ring-error: inset 0 0 0 1.5px #b3261e;\n    color-scheme: light;\n  }\n}\n[data-theme=\"light\"] {\n  --ground: #f4f4f6;\n  --cosmic: #ffffff;\n  --raised: #ebebee;\n  --hover: #e3e3e7;\n  --line: #dedee2;\n  --hover-strong: #d2d2d5;\n  --dim: #56565e;\n  --fg: #17171a;\n  --danger: #b3261e;\n  --danger-ink: #ffffff;\n  --ok: #1e7a45;\n  --accent: var(--fg);\n  --accent-ink: var(--ground);\n  --acc-amber: #b1550b;\n  --acc-amber-ink: #ffffff;\n  --acc-sand: #816345;\n  --acc-sand-ink: #ffffff;\n  --acc-cobalt: #0062d6;\n  --acc-cobalt-ink: #ffffff;\n  --acc-gold: #8a6400;\n  --acc-gold-ink: #ffffff;\n  --press-shade: rgba(0,0,0,0.08);\n  --scrim: #f4f4f6d1;\n  --sh-press: 0 1px 2px rgba(0,0,0,0.08);\n  --sh-pop: 0 14px 34px rgba(0,0,0,0.14);\n  --sh-float: 0 24px 64px rgba(0,0,0,0.16);\n  --ring: 0 0 0 1px #dedee2;\n  --ring-field: inset 0 0 0 1.5px #17171a;\n  --ring-error: inset 0 0 0 1.5px #b3261e;\n  color-scheme: light;\n}\n:root {\n  --space-2: 2px;\n  --space-4: 4px;\n  --space-6: 6px;\n  --space-8: 8px;\n  --space-12: 12px;\n  --space-16: 16px;\n  --space-24: 24px;\n  --space-40: 40px;\n  --radius-6: 6px;\n  --radius-12: 12px;\n  --radius-16: 16px;\n  --radius-20: 20px;\n  --radius-28: 28px;\n  --radius-full: 999px;\n  --size-kbd: 22px;\n  --size-chip: 28px;\n  --size-sm: 32px;\n  --size-item: 36px;\n  --size-md: 40px;\n  --size-field: 44px;\n  --size-lg: 48px;\n  --size-touch: 48px;\n  --size-icon: 16px;\n  --size-icon-sm: 14px;\n  --size-icon-xs: 12px;\n  --size-dialog: 440px;\n  --size-scrollbar: 10px;\n  --dur-press: 120ms;\n  --dur-out-menu: 150ms;\n  --dur-out: 180ms;\n  --dur-hover: 200ms;\n  --dur-in: 240ms;\n  --dur-out-sheet: 280ms;\n  --dur-wait: 300ms;\n  --dur-page: 320ms;\n  --dur-sheet: 440ms;\n  --dur-stagger: 40ms;\n  --dur-breathe: 1600ms;\n  --dur-toast: 6000ms;\n  --ease: cubic-bezier(0.2, 0, 0, 1);\n  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);\n  --ease-sheet-out: cubic-bezier(0.4, 0, 1, 1);\n  --ease-ambient: ease-in-out;\n  --scale-press: 0.96;\n  --scale-press-soft: 0.98;\n  --scale-pop: 0.94;\n  --opacity-disabled: 0.55;\n  --opacity-disabled-toggle: 0.4;\n  --z-sticky: 10;\n  --z-menu: 100;\n  --z-sheet: 200;\n  --z-dialog: 300;\n  --z-toast: 400;\n  --z-tooltip: 500;\n  --font-sans: Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif;\n  --font-mono: \"Cascadia Mono\", Consolas, ui-monospace, monospace;\n  --surface: var(--cosmic);\n  --acc-echo: var(--acc-amber);\n  --acc-echo-ink: var(--acc-amber-ink);\n  --acc-markdown: var(--acc-sand);\n  --acc-markdown-ink: var(--acc-sand-ink);\n  --acc-horizon: var(--acc-cobalt);\n  --acc-horizon-ink: var(--acc-cobalt-ink);\n  --acc-buffer: var(--acc-gold);\n  --acc-buffer-ink: var(--acc-gold-ink);\n}\n.display-56 { font-family: var(--font-sans); font-size: 56px; line-height: 1.06; font-weight: 700; letter-spacing: -0.02em; }\n.screen-42 { font-family: var(--font-sans); font-size: 42px; line-height: 1.06; font-weight: 700; letter-spacing: -0.02em; }\n.section-28 { font-family: var(--font-sans); font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }\n.dialog-22 { font-family: var(--font-sans); font-size: 22px; line-height: 1.06; font-weight: 700; letter-spacing: -0.02em; }\n.card-18 { font-family: var(--font-sans); font-size: 18px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; }\n.tile-15 { font-family: var(--font-sans); font-size: 15px; line-height: 1.55; font-weight: 700; }\n.body-14 { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; font-weight: 500; }\n.small-13 { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 500; }\n.caption-12 { font-family: var(--font-sans); font-size: 12px; line-height: 1.35; font-weight: 500; }\n.kbd-11 { font-family: var(--font-sans); font-size: 11px; line-height: 1; font-weight: 700; }\n.mono-label { font-family: var(--font-mono); font-size: 11px; line-height: 1.35; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }\n.mono-code { font-family: var(--font-mono); font-size: 12px; line-height: 1.45; font-weight: 400; }\n@font-face { font-family: \"Kockers\"; src: url(\"fonts/KockersSans-Regular.woff2\") format(\"woff2\"); font-weight: 400; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Kockers\"; src: url(\"fonts/KockersSans-Medium.woff2\") format(\"woff2\"); font-weight: 500; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Kockers\"; src: url(\"fonts/KockersSans-Bold.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; }",
       "tokensJson": {
         "name": "Kockers Soft Minimal",
         "version": 1,
@@ -1406,7 +1406,7 @@
                 "dark": "#1c1c1f",
                 "light": "#ffffff"
               },
-              "usage": "Карточка, лист, меню, диалог, шторка, статус (алиас surface). Внутри кармана raised — фон поля и вторичной кнопки."
+              "usage": "Карточка, лист, меню, диалог, шторка, статус. Внутри кармана raised — фон поля и вторичной кнопки."
             },
             {
               "name": "raised",
@@ -1414,7 +1414,7 @@
                 "dark": "#242427",
                 "light": "#ebebee"
               },
-              "usage": "Карман, поле, вторичная кнопка, чип, дорожка сегмента."
+              "usage": "Карман, поле, вторичная кнопка, чип, дорожка сегмента — на ground и cosmic."
             },
             {
               "name": "hover",
@@ -1430,7 +1430,7 @@
                 "dark": "#2e2e33",
                 "light": "#dedee2"
               },
-              "usage": "Разделитель в меню и кольцо 1px у парящего слоя (ring)."
+              "usage": "Разделитель в меню и кольцо 1px у парящего (ring). Не граница контрола: контролы отделяет тон."
             },
             {
               "name": "hover-strong",
@@ -1438,7 +1438,7 @@
                 "dark": "#3c3c3f",
                 "light": "#d2d2d5"
               },
-              "usage": "Наведение на кнопку и пункт меню, выбранная строка, бегунок скроллбара, дорожка тумблера."
+              "usage": "Наведение на кнопку и пункт меню, выбранная строка, бегунок скроллбара, дорожка выключенного тумблера. Равно color-mix(in srgb, fg 12%, raised)."
             },
             {
               "name": "dim",
@@ -1446,7 +1446,7 @@
                 "dark": "#a8a8af",
                 "light": "#56565e"
               },
-              "usage": "Второй текст, подписи, плейсхолдер, вторичные иконки (≥ 4,5:1 в обеих темах)."
+              "usage": "Второй текст, подписи, плейсхолдер, иконки — на любой нейтрали, включая hover-strong (не ниже 4,5:1 в обеих темах)."
             },
             {
               "name": "fg",
@@ -1454,7 +1454,7 @@
                 "dark": "#ececef",
                 "light": "#17171a"
               },
-              "usage": "Основной текст и иконки; заливка главной кнопки, тоста и тултипа — инверсия."
+              "usage": "Основной текст и иконки на любой нейтрали. Заливка главной кнопки, тоста и тултипа — инверсия."
             },
             {
               "name": "danger",
@@ -1462,7 +1462,7 @@
                 "dark": "#ff8a80",
                 "light": "#b3261e"
               },
-              "usage": "Удаление и ошибка поля или действия."
+              "usage": "Удаление и ошибка: опасная кнопка, опасный пункт меню, ошибка поля, «Закрыть» окна при наведении. Текст на ground и cosmic."
             },
             {
               "name": "danger-ink",
@@ -1478,23 +1478,23 @@
                 "dark": "#5fc98a",
                 "light": "#1e7a45"
               },
-              "usage": "Точка статуса «готово», всегда рядом со словом."
+              "usage": "Точка статуса «готово», галочка «так». Всегда рядом со словом: ok и danger близки по светлоте, различает их текст."
             },
             {
               "name": "accent",
               "value": {
-                "dark": "#ececef",
-                "light": "#17171a"
+                "dark": "{fg}",
+                "light": "{fg}"
               },
-              "usage": "Акцент по умолчанию — инверсия fg. Продукт при желании переопределяет парой acc-*."
+              "usage": "Акцент продукта. В нейтральном наборе — инверсия fg. Продукт переопределяет его своей парой acc-*."
             },
             {
               "name": "accent-ink",
               "value": {
-                "dark": "#141416",
-                "light": "#f4f4f6"
+                "dark": "{ground}",
+                "light": "{ground}"
               },
-              "usage": "Текст на заливке accent."
+              "usage": "Текст на заливке accent. Меняется вместе с accent."
             },
             {
               "name": "acc-amber",
@@ -1502,7 +1502,7 @@
                 "dark": "#ffa24c",
                 "light": "#b1550b"
               },
-              "usage": "Тёплый янтарный акцент (пресет)."
+              "usage": "Янтарный акцент."
             },
             {
               "name": "acc-amber-ink",
@@ -1518,7 +1518,7 @@
                 "dark": "#bfa387",
                 "light": "#816345"
               },
-              "usage": "Спокойный песочный акцент для читалок и заметок (пресет)."
+              "usage": "Песочный акцент."
             },
             {
               "name": "acc-sand-ink",
@@ -1534,7 +1534,7 @@
                 "dark": "#3d8bff",
                 "light": "#0062d6"
               },
-              "usage": "Насыщенный синий акцент (пресет)."
+              "usage": "Кобальтовый акцент. Пользовательский цвет продукт пересчитывает по OKLCH, сохраняя 4,5:1."
             },
             {
               "name": "acc-cobalt-ink",
@@ -1550,7 +1550,7 @@
                 "dark": "#f7b500",
                 "light": "#8a6400"
               },
-              "usage": "Яркий охристо-жёлтый акцент (пресет)."
+              "usage": "Золотой акцент. В светлой теме темнее, чтобы держать 4,5:1."
             },
             {
               "name": "acc-gold-ink",
@@ -1566,7 +1566,7 @@
                 "dark": "rgba(0,0,0,0.18)",
                 "light": "rgba(0,0,0,0.08)"
               },
-              "usage": "Тень приподнятого выбранного сегмента."
+              "usage": "Цвет тени приподнятого (sh-press)."
             },
             {
               "name": "scrim",
@@ -1576,195 +1576,532 @@
               },
               "usage": "Подложка диалога: ground 82 %."
             }
-          ]
+          ],
+          "aliases": {
+            "note": "Алиасы: surface — постоянное имя cosmic; acc-echo/markdown/horizon/buffer — старые имена акцентов, удаляются в v2.1.",
+            "tokens": {
+              "surface": "cosmic",
+              "acc-echo": "acc-amber",
+              "acc-echo-ink": "acc-amber-ink",
+              "acc-markdown": "acc-sand",
+              "acc-markdown-ink": "acc-sand-ink",
+              "acc-horizon": "acc-cobalt",
+              "acc-horizon-ink": "acc-cobalt-ink",
+              "acc-buffer": "acc-gold",
+              "acc-buffer-ink": "acc-gold-ink"
+            }
+          }
         },
         "type": {
+          "fonts": [
+            {
+              "family": "Kockers",
+              "file": "fonts/KockersSans-Regular.woff2",
+              "weight": "400",
+              "style": "normal"
+            },
+            {
+              "family": "Kockers",
+              "file": "fonts/KockersSans-Medium.woff2",
+              "weight": "500",
+              "style": "normal"
+            },
+            {
+              "family": "Kockers",
+              "file": "fonts/KockersSans-Bold.woff2",
+              "weight": "700",
+              "style": "normal"
+            }
+          ],
           "families": {
             "sans": "Kockers, ui-sans-serif, system-ui, \"Segoe UI\", sans-serif",
             "mono": "\"Cascadia Mono\", Consolas, ui-monospace, monospace"
           },
-          "weights": [
-            300,
-            400,
-            500,
-            700
-          ],
-          "styles": [
+          "groups": [
             {
-              "name": "display-56",
-              "fontSize": "56px",
-              "lineHeight": 1.06,
-              "fontWeight": 300,
-              "letterSpacing": "-0.02em"
+              "name": "Заголовки",
+              "family": "sans",
+              "styles": [
+                {
+                  "name": "display-56",
+                  "fontSize": "56px",
+                  "lineHeight": 1.06,
+                  "fontWeight": 700,
+                  "letterSpacing": "-0.02em",
+                  "sample": "Колода пуста",
+                  "usage": "Финальный экран, крупный итог. Единый вес 700, text-wrap: balance."
+                },
+                {
+                  "name": "screen-42",
+                  "fontSize": "42px",
+                  "lineHeight": 1.06,
+                  "fontWeight": 700,
+                  "letterSpacing": "-0.02em",
+                  "sample": "Цвета и темы",
+                  "usage": "Заголовок экрана, h1 документа. Единый вес 700."
+                },
+                {
+                  "name": "section-28",
+                  "fontSize": "28px",
+                  "lineHeight": 1.1,
+                  "fontWeight": 700,
+                  "letterSpacing": "-0.02em",
+                  "sample": "Все проекты",
+                  "usage": "Заголовок раздела, страница задачи. Единый вес 700."
+                },
+                {
+                  "name": "dialog-22",
+                  "fontSize": "22px",
+                  "lineHeight": 1.06,
+                  "fontWeight": 700,
+                  "letterSpacing": "-0.02em",
+                  "sample": "Сохранить изменения?",
+                  "usage": "Заголовок диалога, шторки, карточки. Единый вес 700."
+                },
+                {
+                  "name": "card-18",
+                  "fontSize": "18px",
+                  "lineHeight": 1.2,
+                  "fontWeight": 700,
+                  "letterSpacing": "-0.015em",
+                  "sample": "Форма волны",
+                  "usage": "Заголовок малой карточки. Единый вес 700."
+                }
+              ]
             },
             {
-              "name": "screen-42",
-              "fontSize": "42px",
-              "lineHeight": 1.06,
-              "fontWeight": 300,
-              "letterSpacing": "-0.02em"
+              "name": "Текст",
+              "family": "sans",
+              "styles": [
+                {
+                  "name": "tile-15",
+                  "fontSize": "15px",
+                  "lineHeight": 1.55,
+                  "fontWeight": 700,
+                  "sample": "Сохранить изменения",
+                  "usage": "Название плитки, фраза пустого состояния, крупная кнопка 48."
+                },
+                {
+                  "name": "body-14",
+                  "fontSize": "14px",
+                  "lineHeight": 1.55,
+                  "fontWeight": 500,
+                  "sample": "Здесь появятся файлы .md из этой папки и вложенных",
+                  "usage": "Основной текст интерфейса, кнопка 40, поле. Длинный читаемый текст и плейсхолдер — 400."
+                },
+                {
+                  "name": "small-13",
+                  "fontSize": "13px",
+                  "lineHeight": 1.4,
+                  "fontWeight": 500,
+                  "sample": "Показать в папке",
+                  "usage": "Пункт меню, кнопка 32, подсказка, пункт сегмента."
+                },
+                {
+                  "name": "caption-12",
+                  "fontSize": "12px",
+                  "lineHeight": 1.35,
+                  "fontWeight": 500,
+                  "sample": "12 мин назад · 1 692 символа",
+                  "usage": "Чип, подпись, статус, счётчик. Обычно в dim; числа tabular-nums."
+                },
+                {
+                  "name": "kbd-11",
+                  "fontSize": "11px",
+                  "lineHeight": 1,
+                  "fontWeight": 700,
+                  "sample": "Ctrl S",
+                  "usage": "Только Kbd-колпачок."
+                }
+              ]
             },
             {
-              "name": "section-28",
-              "fontSize": "28px",
-              "lineHeight": 1.1,
-              "fontWeight": 300,
-              "letterSpacing": "-0.02em"
-            },
-            {
-              "name": "dialog-22",
-              "fontSize": "22px",
-              "lineHeight": 1.06,
-              "fontWeight": 300,
-              "letterSpacing": "-0.02em"
-            },
-            {
-              "name": "card-18",
-              "fontSize": "18px",
-              "lineHeight": 1.2,
-              "fontWeight": 300,
-              "letterSpacing": "-0.015em"
-            },
-            {
-              "name": "tile-15",
-              "fontSize": "15px",
-              "lineHeight": 1.55,
-              "fontWeight": 700
-            },
-            {
-              "name": "body-14",
-              "fontSize": "14px",
-              "lineHeight": 1.55,
-              "fontWeight": 500
-            },
-            {
-              "name": "small-13",
-              "fontSize": "13px",
-              "lineHeight": 1.4,
-              "fontWeight": 500
-            },
-            {
-              "name": "caption-12",
-              "fontSize": "12px",
-              "lineHeight": 1.35,
-              "fontWeight": 500
-            },
-            {
-              "name": "kbd-11",
-              "fontSize": "11px",
-              "lineHeight": 1,
-              "fontWeight": 700
-            },
-            {
-              "name": "mono-label",
-              "fontSize": "11px",
-              "lineHeight": 1.35,
-              "fontWeight": 500,
-              "letterSpacing": "0.06em"
-            },
-            {
-              "name": "mono-code",
-              "fontSize": "12px",
-              "lineHeight": 1.45,
-              "fontWeight": 400
+              "name": "Моно",
+              "family": "mono",
+              "styles": [
+                {
+                  "name": "mono-label",
+                  "fontSize": "11px",
+                  "lineHeight": 1.35,
+                  "fontWeight": 500,
+                  "letterSpacing": "0.06em",
+                  "sample": "ПРОЯВЛЯЮ КАДРЫ",
+                  "usage": "Служебная подпись заглавными (text-transform: uppercase), номер главы. 10–11px.",
+                  "textTransform": "uppercase"
+                },
+                {
+                  "name": "mono-code",
+                  "fontSize": "12px",
+                  "lineHeight": 1.45,
+                  "fontWeight": 400,
+                  "sample": "--ground: #141416",
+                  "usage": "Код, ключи, hex, пути файлов."
+                }
+              ]
             }
           ]
         },
         "spacing": {
-          "space-2": "2px",
-          "space-4": "4px",
-          "space-6": "6px",
-          "space-8": "8px",
-          "space-12": "12px",
-          "space-16": "16px",
-          "space-24": "24px",
-          "space-40": "40px"
+          "note": "Сетка 4. Отступ до круглого элемента внутри капсулы — (высота капсулы − высота элемента) / 2: отсюда 6 в поле и тосте. 2 — только зазор между строками.",
+          "tokens": [
+            {
+              "name": "space-2",
+              "value": "2px",
+              "usage": "Зазор между строками списка, пунктами меню и пунктами сегмента."
+            },
+            {
+              "name": "space-4",
+              "value": "4px",
+              "usage": "Внутренний отступ дорожки сегмента; между колпачками сочетания."
+            },
+            {
+              "name": "space-6",
+              "value": "6px",
+              "usage": "Концентрический отступ: поле 44 → круглая кнопка 32, тост 44 → кнопка 32, меню 20 → пункт."
+            },
+            {
+              "name": "space-8",
+              "value": "8px",
+              "usage": "Карточки от края окна и друг от друга; зазор кнопок в ряду."
+            },
+            {
+              "name": "space-12",
+              "value": "12px",
+              "usage": "Отступ малой кнопки 32; зазор иконки и текста в строке и меню."
+            },
+            {
+              "name": "space-16",
+              "value": "16px",
+              "usage": "Отступ кнопки 40, поля, строки, чипа-статуса; зазор между блоками карточки и диалога."
+            },
+            {
+              "name": "space-24",
+              "value": "24px",
+              "usage": "Внутренний отступ карточки, диалога, крупной кнопки; отступ дорожки скроллбара."
+            },
+            {
+              "name": "space-40",
+              "value": "40px",
+              "usage": "Внутренний отступ листа (40–48)."
+            }
+          ]
         },
         "radius": {
-          "radius-6": "6px",
-          "radius-12": "12px",
-          "radius-16": "16px",
-          "radius-20": "20px",
-          "radius-28": "28px",
-          "radius-full": "999px"
+          "note": "Шесть ступеней, других нет. Вложенный радиус = внешний − отступ. Радиус между full и числом не анимируется.",
+          "tokens": [
+            {
+              "name": "radius-6",
+              "value": "6px",
+              "usage": "Флажок, Kbd-колпачок."
+            },
+            {
+              "name": "radius-12",
+              "value": "12px",
+              "usage": "Мини-карта, превью."
+            },
+            {
+              "name": "radius-16",
+              "value": "16px",
+              "usage": "Плитка, пресет, тултип."
+            },
+            {
+              "name": "radius-20",
+              "value": "20px",
+              "usage": "Вложенный блок, меню, карман, многострочное поле, объект в диалоге."
+            },
+            {
+              "name": "radius-28",
+              "value": "28px",
+              "usage": "Карточка, лист, диалог, шторка."
+            },
+            {
+              "name": "radius-full",
+              "value": "999px",
+              "usage": "Всё нажимаемое: кнопка, поле, чип, строка, сегмент, тумблер, тост, статус."
+            }
+          ]
         },
         "shadow": {
-          "sh-press": {
-            "dark": "0 1px 2px rgba(0,0,0,0.18)",
-            "light": "0 1px 2px rgba(0,0,0,0.08)"
-          },
-          "sh-pop": {
-            "dark": "0 14px 34px rgba(0,0,0,0.34)",
-            "light": "0 14px 34px rgba(0,0,0,0.14)"
-          },
-          "sh-float": {
-            "dark": "0 24px 64px rgba(0,0,0,0.45)",
-            "light": "0 24px 64px rgba(0,0,0,0.16)"
-          },
-          "ring": {
-            "dark": "0 0 0 1px #2e2e33",
-            "light": "0 0 0 1px #dedee2"
-          },
-          "ring-field": {
-            "dark": "inset 0 0 0 1.5px #ececef",
-            "light": "inset 0 0 0 1.5px #17171a"
-          },
-          "ring-error": {
-            "dark": "inset 0 0 0 1.5px #ff8a80",
-            "light": "inset 0 0 0 1.5px #b3261e"
-          }
+          "note": "Тени только у парящего. Карточки в потоке разделяет тон.",
+          "tokens": [
+            {
+              "name": "sh-press",
+              "value": {
+                "dark": "0 1px 2px rgba(0,0,0,0.18)",
+                "light": "0 1px 2px rgba(0,0,0,0.08)"
+              },
+              "usage": "Выбранный сегмент, выбранная строка навигации."
+            },
+            {
+              "name": "sh-pop",
+              "value": {
+                "dark": "0 14px 34px rgba(0,0,0,0.34)",
+                "light": "0 14px 34px rgba(0,0,0,0.14)"
+              },
+              "usage": "Меню, тост, тултип, плавающая капсула. Всегда вместе с ring."
+            },
+            {
+              "name": "sh-float",
+              "value": {
+                "dark": "0 24px 64px rgba(0,0,0,0.45)",
+                "light": "0 24px 64px rgba(0,0,0,0.16)"
+              },
+              "usage": "Диалог, шторка, лист. Всегда вместе с ring."
+            },
+            {
+              "name": "ring",
+              "value": {
+                "dark": "0 0 0 1px #2e2e33",
+                "light": "0 0 0 1px #dedee2"
+              },
+              "usage": "Кольцо line вокруг парящего, чтобы край читался на любом фоне. У статуса — inset."
+            },
+            {
+              "name": "ring-field",
+              "value": {
+                "dark": "inset 0 0 0 1.5px #ececef",
+                "light": "inset 0 0 0 1.5px #17171a"
+              },
+              "usage": "Фокус поля: кольцо 1,5 цветом fg внутрь."
+            },
+            {
+              "name": "ring-error",
+              "value": {
+                "dark": "inset 0 0 0 1.5px #ff8a80",
+                "light": "inset 0 0 0 1.5px #b3261e"
+              },
+              "usage": "Поле с ошибкой: кольцо 1,5 цветом danger внутрь (дополнение)."
+            }
+          ]
         },
         "size": {
-          "size-kbd": "22px",
-          "size-chip": "28px",
-          "size-sm": "32px",
-          "size-item": "36px",
-          "size-md": "40px",
-          "size-field": "44px",
-          "size-lg": "48px",
-          "size-touch": "48px",
-          "size-icon": "16px",
-          "size-icon-sm": "14px",
-          "size-icon-xs": "12px",
-          "size-dialog": "440px",
-          "size-scrollbar": "10px"
+          "note": "Высоты контролов и размеры узлов.",
+          "tokens": [
+            {
+              "name": "size-kbd",
+              "value": "22px",
+              "usage": "Kbd-колпачок, мелкий чип."
+            },
+            {
+              "name": "size-chip",
+              "value": "28px",
+              "usage": "Чип, тултип (минимум)."
+            },
+            {
+              "name": "size-sm",
+              "value": "32px",
+              "usage": "Малая кнопка, круглая кнопка окна, пункт сегмента."
+            },
+            {
+              "name": "size-item",
+              "value": "36px",
+              "usage": "Пункт меню, статус."
+            },
+            {
+              "name": "size-md",
+              "value": "40px",
+              "usage": "Основная кнопка, строка списка."
+            },
+            {
+              "name": "size-field",
+              "value": "44px",
+              "usage": "Поле, тост."
+            },
+            {
+              "name": "size-lg",
+              "value": "48px",
+              "usage": "Крупная кнопка, тайтлбар."
+            },
+            {
+              "name": "size-touch",
+              "value": "48px",
+              "usage": "Минимальная зона касания на сенсорном экране."
+            },
+            {
+              "name": "size-icon",
+              "value": "16px",
+              "usage": "Иконка в кнопке и строке."
+            },
+            {
+              "name": "size-icon-sm",
+              "value": "14px",
+              "usage": "Иконка в чипе и меню."
+            },
+            {
+              "name": "size-icon-xs",
+              "value": "12px",
+              "usage": "Шеврон."
+            },
+            {
+              "name": "size-dialog",
+              "value": "440px",
+              "usage": "Ширина диалога."
+            },
+            {
+              "name": "size-scrollbar",
+              "value": "10px",
+              "usage": "Толщина своего скроллбара."
+            }
+          ]
         },
         "duration": {
-          "dur-press": "120ms",
-          "dur-out-menu": "150ms",
-          "dur-out": "180ms",
-          "dur-hover": "200ms",
-          "dur-in": "240ms",
-          "dur-out-sheet": "280ms",
-          "dur-wait": "300ms",
-          "dur-page": "320ms",
-          "dur-sheet": "440ms",
-          "dur-stagger": "40ms",
-          "dur-breathe": "1600ms",
-          "dur-toast": "6000ms"
+          "note": "Шкала: 120 нажатие · 200 наведение · 240 появление · 320 страница · 440 шторка. Выход всегда короче входа.",
+          "tokens": [
+            {
+              "name": "dur-press",
+              "value": "120ms",
+              "usage": "Нажатие (scale), цвет строки под курсором."
+            },
+            {
+              "name": "dur-out-menu",
+              "value": "150ms",
+              "usage": "Выход меню."
+            },
+            {
+              "name": "dur-out",
+              "value": "180ms",
+              "usage": "Выход диалога и тоста."
+            },
+            {
+              "name": "dur-hover",
+              "value": "200ms",
+              "usage": "Наведение, тумблер, вход меню."
+            },
+            {
+              "name": "dur-in",
+              "value": "240ms",
+              "usage": "Вход диалога и тоста."
+            },
+            {
+              "name": "dur-out-sheet",
+              "value": "280ms",
+              "usage": "Выход шторки."
+            },
+            {
+              "name": "dur-wait",
+              "value": "300ms",
+              "usage": "Порог ожидания: до него индикатор не показываем."
+            },
+            {
+              "name": "dur-page",
+              "value": "320ms",
+              "usage": "Смена страницы, свёртка и раскрытие блока, проявление строки после загрузки."
+            },
+            {
+              "name": "dur-sheet",
+              "value": "440ms",
+              "usage": "Вход шторки (ease-sheet)."
+            },
+            {
+              "name": "dur-stagger",
+              "value": "40ms",
+              "usage": "Шаг проявления содержимого после загрузки."
+            },
+            {
+              "name": "dur-breathe",
+              "value": "1600ms",
+              "usage": "Цикл дыхания скелета (opacity 1 → .5)."
+            },
+            {
+              "name": "dur-toast",
+              "value": "6000ms",
+              "usage": "Жизнь тоста."
+            }
+          ]
         },
         "easing": {
-          "ease": "cubic-bezier(0.2, 0, 0, 1)",
-          "ease-sheet": "cubic-bezier(0.32, 0.72, 0, 1)",
-          "ease-sheet-out": "cubic-bezier(0.4, 0, 1, 1)",
-          "ease-ambient": "ease-in-out"
+          "note": "Одна кривая на всё; остальные — для шторки и фона.",
+          "tokens": [
+            {
+              "name": "ease",
+              "value": "cubic-bezier(0.2, 0, 0, 1)",
+              "usage": "trail — всё: нажатие, наведение, вход и выход, смена страницы."
+            },
+            {
+              "name": "ease-sheet",
+              "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+              "usage": "Вход шторки."
+            },
+            {
+              "name": "ease-sheet-out",
+              "value": "cubic-bezier(0.4, 0, 1, 1)",
+              "usage": "Выход шторки."
+            },
+            {
+              "name": "ease-ambient",
+              "value": "ease-in-out",
+              "usage": "Только эмбиент и дыхание скелета."
+            }
+          ]
         },
         "scale": {
-          "scale-press": "0.96",
-          "scale-press-soft": "0.98",
-          "scale-pop": "0.94"
+          "note": "Масштабы нажатия и появления.",
+          "tokens": [
+            {
+              "name": "scale-press",
+              "value": "0.96",
+              "usage": "Любая кнопка при :active."
+            },
+            {
+              "name": "scale-press-soft",
+              "value": "0.98",
+              "usage": "Строка, пункт меню, прочее кликабельное при :active; вход/выход диалога."
+            },
+            {
+              "name": "scale-pop",
+              "value": "0.94",
+              "usage": "Вход тоста (вместе со сдвигом 14px)."
+            }
+          ]
         },
         "opacity": {
-          "opacity-disabled": "0.55",
-          "opacity-disabled-toggle": "0.4"
+          "tokens": [
+            {
+              "name": "opacity-disabled",
+              "value": "0.55",
+              "usage": "Недоступная кнопка."
+            },
+            {
+              "name": "opacity-disabled-toggle",
+              "value": "0.4",
+              "usage": "Недоступный тумблер."
+            }
+          ]
         },
         "zIndex": {
-          "z-sticky": "10",
-          "z-menu": "100",
-          "z-sheet": "200",
-          "z-dialog": "300",
-          "z-toast": "400",
-          "z-tooltip": "500"
+          "note": "Порядок слоёв.",
+          "tokens": [
+            {
+              "name": "z-sticky",
+              "value": "10",
+              "usage": "Липкая шапка, тайтлбар."
+            },
+            {
+              "name": "z-menu",
+              "value": "100",
+              "usage": "Меню, выпадающий список."
+            },
+            {
+              "name": "z-sheet",
+              "value": "200",
+              "usage": "Шторка и её подложка."
+            },
+            {
+              "name": "z-dialog",
+              "value": "300",
+              "usage": "Диалог и подложка scrim."
+            },
+            {
+              "name": "z-toast",
+              "value": "400",
+              "usage": "Тост — поверх диалога."
+            },
+            {
+              "name": "z-tooltip",
+              "value": "500",
+              "usage": "Тултип — самый верх."
+            }
+          ]
         }
       },
       "dirPath": "knowledge/styles/kockers-soft-minimal"

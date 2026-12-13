@@ -535,6 +535,11 @@ export function validateStyleRecord(
   };
 }
 
+export function styleTokensCssPath(styleAbsDir: string): string {
+  const kitPath = path.join(styleAbsDir, "kit", "tokens.css");
+  return fs.existsSync(kitPath) ? kitPath : path.join(styleAbsDir, "tokens.css");
+}
+
 function collectMarkdownFiles(dir: string, stylesRoot: string): string[] {
   const result: string[] = [];
   if (!fs.existsSync(dir)) return result;
@@ -666,7 +671,7 @@ export function loadKnowledge(
       const styleJsonPath = path.join(styleAbsDir, "style.json");
       const guidePath = path.join(styleAbsDir, "GUIDE.md");
       const tokensJsonPath = path.join(styleAbsDir, "tokens.json");
-      const tokensCssPath = path.join(styleAbsDir, "tokens.css");
+      const tokensCssPath = styleTokensCssPath(styleAbsDir);
 
       const missingFiles: string[] = [];
       for (const [fname, fpath] of [
