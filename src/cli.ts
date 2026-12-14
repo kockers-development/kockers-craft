@@ -120,7 +120,9 @@ function printHelp(): void {
     "  craft component list --style <id> [--json]",
     "  craft component add <имена...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     "  craft check <files...> [--style <id>] [--commit-msg \"...\"] [--json]",
-    "  craft audit <url|file.html> [--out <dir>] [--json]",
+    "  craft audit <url|file.html> [--out <dir>] [--seed data.js] [--click \"<селектор> | <селектор>\"] [--json]",
+    "    --seed — скрипт в странице до проверки (например, заполнить localStorage), после него страница перезагружается",
+    "    --click — по очереди нажать элементы и проверить каждое состояние: карточки, открытые диалоги, переходы",
     "  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body \"...\"] [--json]",
     "  craft validate [--json]",
     "  craft ui [--port 4177]",
@@ -444,6 +446,9 @@ async function run(): Promise<void> {
       if (res.tailwind.length) {
         process.stdout.write(`\nС Tailwind v4 — в главном CSS:\n${res.tailwind.map((l) => `  ${l}`).join("\n")}\n`);
       }
+      if (res.accent) {
+        process.stdout.write(`\nАкцент ${res.accent} красит фокус, выбор и метки; главная кнопка остаётся нейтральной. Акцентная главная — <html data-primary="accent">.\n`);
+      }
       process.stdout.write(`\nДопиши в AGENTS.md или CLAUDE.md проекта:\n${agentsSnippet(res.style)}\n`);
       return;
     }
@@ -484,7 +489,14 @@ async function run(): Promise<void> {
     const target = positionals[1];
     if (!target) throw new Error("Укажи адрес страницы: craft audit http://localhost:5173");
     const url = /^[a-z]+:\/\//i.test(target) ? target : pathToFileURL(path.resolve(target)).href;
-    const result = await runAudit({ url, outDir: getStringFlag(flags, "out") });
+    const seedFile = getStringFlag(flags, "seed");
+    const clicks = getStringFlag(flags, "click")?.split(" | ").map((x) => x.trim()).filter(Boolean);
+    const result = await runAudit({
+      url,
+      outDir: getStringFlag(flags, "out"),
+      ...(seedFile ? { seed: fs.readFileSync(path.resolve(seedFile), "utf8") } : {}),
+      ...(clicks?.length ? { clicks } : {}),
+    });
     if (asJson) printJson(result);
     else process.stdout.write(`${formatAuditReport(result)}\n`);
     if (result.summary.errors > 0) process.exitCode = 1;

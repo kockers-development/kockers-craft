@@ -165,4 +165,17 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
     assert.ok(res.issues.every((i) => i.contexts.length === 4));
     assert.ok(!fs.readdirSync(os.tmpdir()).some((d) => d.startsWith("kockers-audit-profile-")));
   });
+
+  it("seed and clicks reach states with data and an open dialog", async () => {
+    const url = `${base}/steps.html`;
+    const one = { viewports: [{ width: 1440, height: 900 }], themes: ["dark" as const] };
+    const bare = await runAudit({ url, outDir: path.join(outRoot, "steps-bare"), ...one, clicks: ["#item"] });
+    assert.ok(bare.issues.some((i) => i.ruleId === "dom-step" && i.selector === "#item"));
+    const res = await runAudit({ url, outDir: path.join(outRoot, "steps"), ...one, seed: `localStorage.setItem("items", '["Рюкзак"]')`, clicks: ["#item"] });
+    const ids = res.issues.map((i) => i.ruleId);
+    assert.ok(!ids.includes("dom-step"), JSON.stringify(res.issues));
+    assert.ok(res.issues.some((i) => i.ruleId === "dom-step-overflow" && /шире окна/.test(i.fact)));
+    assert.ok(res.issues.some((i) => i.ruleId === "dom-style-buttons" && /высота 64/.test(i.fact) && i.contexts.every((c) => c.includes("→ #item"))));
+    assert.equal(res.screenshots.length, 2);
+  });
 });

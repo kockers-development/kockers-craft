@@ -104,8 +104,29 @@
     scrim.addEventListener("pointerup", function (e) { if (down && e.target === scrim) onClose(); down = false; });
   }
 
+  function nativeDialog(el, opts) {
+    var api = {
+      open: function () { if (!el.open) el.showModal(); return show(el, "dialog"); },
+      close: function () { if (!el.open) return Promise.resolve(); return hide(el, "dialog").then(function () { el.close(); el.hidden = false; }); }
+    };
+    function cancel() { api.close(); opts.onCancel && opts.onCancel(); }
+    el.addEventListener("cancel", function (e) { e.preventDefault(); cancel(); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && opts.onConfirm && !(e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON"))) { e.preventDefault(); opts.onConfirm(); }
+    });
+    function outside(e) {
+      var r = el.getBoundingClientRect();
+      return e.target === el && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    }
+    var down = false;
+    el.addEventListener("pointerdown", function (e) { down = outside(e); });
+    el.addEventListener("pointerup", function (e) { if (down && outside(e)) cancel(); down = false; });
+    return api;
+  }
+
   function dialog(scrim, opts) {
     opts = opts || {};
+    if (scrim.tagName === "DIALOG") return nativeDialog(scrim, opts);
     var box = scrim.querySelector(".t-dlg");
     var api = {
       open: function () { show(scrim, "scrim"); if (box) show(box, "dialog"); addEventListener("keydown", onKey, true); },
@@ -187,6 +208,8 @@
     var btn = box.querySelector(".t-field");
     var list = box.querySelector('[role="listbox"]');
     var val = btn.querySelector(".val");
+    var input = box.querySelector('input[type="hidden"]');
+    var placeholder = val.textContent;
     var active = -1;
     list.id = list.id || uid("lb");
     btn.setAttribute("aria-haspopup", "listbox");
@@ -235,7 +258,17 @@
       val.textContent = (o.dataset.label || o.textContent).trim();
       val.classList.remove("ph");
       box.dataset.value = o.dataset.value;
-      if (!silent && opts.onChange) opts.onChange(o.dataset.value, o);
+      if (input) input.value = o.dataset.value;
+      if (silent) return;
+      if (input) input.dispatchEvent(new Event("change", { bubbles: true }));
+      if (opts.onChange) opts.onChange(o.dataset.value, o);
+    }
+    function clear() {
+      Array.prototype.forEach.call(list.querySelectorAll('[role="option"]'), function (x) { x.setAttribute("aria-selected", "false"); });
+      val.textContent = placeholder;
+      val.classList.add("ph");
+      delete box.dataset.value;
+      if (input) input.value = "";
     }
     function pick(o) { setValue(o.dataset.value); close(); btn.focus(); }
     btn.addEventListener("click", function () { if (isOpen()) close(); else open(); });
@@ -263,8 +296,12 @@
       if (o && list.contains(o) && o.getAttribute("aria-disabled") !== "true") pick(o);
     });
     var initial = list.querySelector('[role="option"][aria-selected="true"]');
-    if (initial) setValue(initial.dataset.value, true);
-    return { open: open, close: close, get value() { return box.dataset.value; }, set: function (v) { setValue(v, true); } };
+    var start = (input && input.value) || (initial && initial.dataset.value) || "";
+    function restore() { if (start) setValue(start, true); else clear(); }
+    restore();
+    var form = box.closest("form");
+    if (form) form.addEventListener("reset", function () { setTimeout(restore); });
+    return { open: open, close: close, get value() { return box.dataset.value; }, set: function (v) { if (v === "" || v == null) clear(); else setValue(v, true); }, clear: clear };
   }
 
   function toggles(scope, opts) {

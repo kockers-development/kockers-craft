@@ -285,12 +285,14 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           name: "craft_audit",
           title: "Живой аудит страницы в браузере",
           description:
-            "Открывает страницу в системном Edge/Chrome (headless) на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: горизонтальный скролл и обрезку текста, нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, рамки и высоту карточек, концентричность радиусов, ошибки консоли, битые картинки и контраст. Возвращает FAIL с селектором и способом исправления и пути к скриншотам. Запусти перед сдачей UI до 0 ошибок.",
+            "Открывает страницу в системном Edge/Chrome (headless) на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: горизонтальный скролл и обрезку текста (с seed и clicks — ещё и в состояниях с данными и открытыми диалогами), нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, рамки и высоту карточек, концентричность радиусов, ошибки консоли, битые картинки и контраст. Возвращает FAIL с селектором и способом исправления и пути к скриншотам. Запусти перед сдачей UI до 0 ошибок.",
           inputSchema: {
             type: "object",
             properties: {
               url: { type: "string", description: "Адрес страницы (http://localhost:5173) или абсолютный путь к .html." },
               outDir: { type: "string", description: "Папка для скриншотов (по умолчанию временная)." },
+              seed: { type: "string", description: "Абсолютный путь к .js, который выполняется в странице до проверки (например, заполняет localStorage), после чего страница перезагружается." },
+              clicks: { type: "array", items: { type: "string" }, description: "Селекторы, которые нажимаются по очереди; после каждого клика проверяется новое состояние (карточки, открытые диалоги), во время перехода ловится горизонтальный скролл." },
             },
             required: ["url"],
             additionalProperties: false,
@@ -652,7 +654,13 @@ export function createKockersCraftServer(customRootDir?: string): Server {
         const raw = typeof args.url === "string" ? args.url.trim() : "";
         if (!raw) throw new Error("Укажи url страницы");
         const url = /^[a-z]+:\/\//i.test(raw) ? raw : pathToFileURL(path.resolve(raw)).href;
-        const result = await runAudit({ url, outDir: typeof args.outDir === "string" ? args.outDir : undefined });
+        const clicks = Array.isArray(args.clicks) ? args.clicks.filter((c): c is string => typeof c === "string" && c.trim() !== "") : [];
+        const result = await runAudit({
+          url,
+          outDir: typeof args.outDir === "string" ? args.outDir : undefined,
+          ...(typeof args.seed === "string" && args.seed.trim() ? { seed: fs.readFileSync(path.resolve(args.seed.trim()), "utf8") } : {}),
+          ...(clicks.length ? { clicks } : {}),
+        });
         return {
           content: [{ type: "text", text: formatAuditReport(result) }],
           structuredContent: result as unknown as Record<string, unknown>,

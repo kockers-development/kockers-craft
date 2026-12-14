@@ -18,7 +18,7 @@ Kockers — общий язык; каждый продукт подписыва�
 [data-theme="light"] { --accent: var(--acc-amber); --accent-ink: var(--acc-amber-ink); }
 ```
 
-Главная кнопка продукта может быть акцентной: `--p-bg: var(--accent); --p-ink: var(--accent-ink);`. Без этого главная — инверсия `fg`.
+Главная кнопка продукта может быть акцентной: `<html data-primary="accent">` (или вручную `--p-bg: var(--accent); --p-ink: var(--accent-ink);`). Без этого главная — инверсия `fg`.
 
 ## Контраст
 

@@ -16,7 +16,7 @@ description: >-
 craft brief --platform web --task new-app --cwd .
 ```
 
-MCP: `craft_brief({ platforms, taskType, cwd })`. `taskType`: `new-app`, `redesign`, `feature`, `bugfix`, `audit`, `copy`. Из брифа возьми режим проекта, стиль, рецепты экранов и 3-шаговый пайплайн.
+MCP: `craft_brief({ platforms, taskType, cwd })`. `taskType`: `new-app`, `redesign`, `feature`, `bugfix`, `audit`, `copy`. Из брифа возьми режим проекта, стиль, рецепты экранов и порядок работы.
 
 Режим проекта решает, что можно менять:
 - `preserve` или статус `frozen` — дизайн не трогать: только баги, производительность, тексты.
@@ -25,7 +25,7 @@ MCP: `craft_brief({ platforms, taskType, cwd })`. `taskType`: `new-app`, `redesi
 - `new-app`, `redesign` без стиля — покажи пользователю стили из брифа и дождись выбора.
 - Проекта нет в реестре и задача не `new-app` — спроси режим и сохрани: `craft projects set --id my-app --name "My App" --scope local --mode preserve --status approved --path "<папка проекта>"`.
 
-Если бриф пишет, что у папки проекта нет иконки, — один раз предложи сгенерировать её (скилл `folder-icon`). Отказ запиши: `craft projects set --id <id> --folder-icon declined` — тогда бриф больше не напомнит.
+Если в брифе есть блок «Иконка папки проекта» — до начала работы один раз предложи сгенерировать её (скилл `folder-icon`). Отказ запиши: `craft projects set --id <id> --folder-icon declined` — тогда бриф больше не напомнит.
 
 ## Шаг 2. Кирпичи до вёрстки — СТОП
 
@@ -54,7 +54,7 @@ craft check <изменённые файлы> --style kockers-soft-minimal
 craft audit http://127.0.0.1:5173/ --out .tmp/audit
 ```
 
-MCP: `craft_check({ files, styleId })`, `craft_audit({ url })`. Аудит гоняет 1440 и 390 px в тёмной и светлой темах и кладёт скриншоты.
+MCP: `craft_check({ files, styleId })`, `craft_audit({ url })`. Аудит гоняет 1440 и 390 px в тёмной и светлой темах и кладёт скриншоты. Пустая стартовая страница — не всё: прогони аудит ещё раз с данными и открытыми окнами — `--seed data.js` (скрипт заполняет хранилище, страница перезагружается) и `--click "#add | .card:first-child .edit"` (клики по очереди, каждое состояние проверяется, скролл во время перехода ловится). MCP: `seed`, `clicks`.
 
 - Ошибка — исправь по селектору и подсказке, прогони обе проверки снова.
 - Цель — 0 ошибок в обеих. Максимум 3 круга; после третьего остановись и покажи пользователю оставшийся список.
