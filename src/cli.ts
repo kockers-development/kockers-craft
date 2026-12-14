@@ -113,7 +113,8 @@ function printHelp(): void {
     "  craft style list | show <id> [--json]",
     "  craft projects list [--scope org|local] [--json]",
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
-    "  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes \"...\"] [--json]",
+    "  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes \"...\"] [--folder-icon declined] [--json]",
+    "  craft projects set --id <id> --folder-icon declined   # только пометить: иконку папки не предлагать",
     "  craft projects remove --id <id> --scope org|local [--json]",
     "  craft init --style <id> --stack html|react|android-compose [--dir ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
     "  craft component list --style <id> [--json]",
@@ -330,7 +331,7 @@ async function run(): Promise<void> {
         return;
       }
       process.stdout.write(
-        `${project.id} (${project.name})\n  scope: ${project.scope} | mode: ${project.designMode} | status: ${project.designStatus}${project.styleId ? ` | style: ${project.styleId}` : ""}\n  platforms: ${project.platforms.join(", ")}\n${project.notes ? `  notes: ${project.notes}\n` : ""}`,
+        `${project.id} (${project.name})\n  scope: ${project.scope} | mode: ${project.designMode} | status: ${project.designStatus}${project.styleId ? ` | style: ${project.styleId}` : ""}\n  platforms: ${project.platforms.join(", ")}\n${project.notes ? `  notes: ${project.notes}\n` : ""}${project.folderIcon ? `  folderIcon: ${project.folderIcon}\n` : ""}`,
       );
       return;
     }
@@ -350,8 +351,13 @@ async function run(): Promise<void> {
       const pathPrefix = getStringFlag(flags, "path", "path-prefix", "pathPrefix");
       const ignoreRaw = getStringFlag(flags, "ignore", "ignore-rules", "ignoreRules");
       const notes = getStringFlag(flags, "notes");
+      const folderIconFlag = getStringFlag(flags, "folder-icon", "folderIcon");
+      const existing = loadAllProjects(rootDir).find((p) => p.id === id.trim());
+      const folderIcon = (folderIconFlag ?? existing?.folderIcon) as "declined" | undefined;
 
-      const res = upsertProject(rootDir, {
+      const res = !name && existing && folderIconFlag
+        ? upsertProject(rootDir, { ...existing, folderIcon, updated: undefined })
+        : upsertProject(rootDir, {
         id,
         name,
         scope,
@@ -376,6 +382,7 @@ async function run(): Promise<void> {
             }
           : {}),
         ...(notes ? { notes } : {}),
+        ...(folderIcon ? { folderIcon } : {}),
       });
 
       if (asJson) {

@@ -374,6 +374,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
                     items: { type: "string" },
                   },
                   notes: { type: "string" },
+                  folderIcon: { type: "string", enum: ["declined"], description: "declined — пользователь отказался от иконки папки, больше не предлагать." },
                   updated: { type: "string" },
                 },
               },
@@ -747,6 +748,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           ];
           if (resolved.styleId) lines.push(`- styleId: \`${resolved.styleId}\``);
           if (resolved.notes) lines.push(`- notes: ${resolved.notes}`);
+          if (resolved.folderIcon) lines.push(`- folderIcon: ${resolved.folderIcon}`);
           return {
             content: [{ type: "text", text: lines.join("\n") }],
             structuredContent: {

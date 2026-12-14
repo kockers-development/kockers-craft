@@ -132,6 +132,7 @@ export interface ProjectProfile {
   match: ProjectMatch;
   ignoreRules?: string[];
   notes?: string;
+  folderIcon?: "declined";
   updated: string;
 }
 

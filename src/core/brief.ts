@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { resolveRootDir } from "./loader.js";
 import { resolveProject } from "./projects.js";
 import type {
@@ -456,6 +458,14 @@ export function buildBrief(
         "Перед сдачей — `craft_check` по изменённым файлам и `craft_audit` по живой странице, оба до 0 ошибок.",
       ];
 
+  const iconDir = options.cwd?.trim();
+  if (iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir)) {
+    const id = resolvedProject?.id ?? "<id>";
+    pipeline.push(
+      `У папки проекта нет иконки: предложи пользователю сгенерировать её (скилл \`folder-icon\`). Откажется — \`craft projects set --id ${id} --folder-icon declined\` и больше не предлагай.`,
+    );
+  }
+
   const data: BriefData = {
     platforms,
     taskType,
@@ -473,4 +483,12 @@ export function buildBrief(
 
   const markdown = fitBudget(data);
   return { ...data, markdown };
+}
+
+export function hasFolderIcon(dir: string): boolean {
+  const ini = path.join(dir, "desktop.ini");
+  if (!fs.existsSync(ini)) return false;
+  const buf = fs.readFileSync(ini);
+  const text = buf[0] === 0xff && buf[1] === 0xfe ? buf.toString("utf16le") : buf.toString("utf8");
+  return /^\s*Icon(?:Resource|File)\s*=/im.test(text);
 }

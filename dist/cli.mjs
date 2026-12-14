@@ -2,9 +2,13 @@
 import { createRequire as __kcCreateRequire } from "node:module"; const require = __kcCreateRequire(import.meta.url);
 
 // src/cli.ts
-import fs9 from "node:fs";
-import path9 from "node:path";
+import fs10 from "node:fs";
+import path10 from "node:path";
 import { pathToFileURL } from "node:url";
+
+// src/core/brief.ts
+import fs4 from "node:fs";
+import path4 from "node:path";
 
 // src/core/loader.ts
 import fs3 from "node:fs";
@@ -947,6 +951,9 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
   if (raw.notes !== void 0 && typeof raw.notes !== "string") {
     pushErr("\u041F\u043E\u043B\u0435 notes \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
+  if (raw.folderIcon !== void 0 && raw.folderIcon !== "declined") {
+    pushErr('\u041F\u043E\u043B\u0435 folderIcon \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0442\u043E\u043B\u044C\u043A\u043E "declined"');
+  }
   if (!isNonEmptyString(raw.updated) || !DATE_RE.test(raw.updated.trim())) {
     pushErr("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439 \u0434\u0430\u0442\u044B \u0444\u043E\u0440\u043C\u0430\u0442\u0430 YYYY-MM-DD");
   }
@@ -964,6 +971,7 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
     match: normalizedMatch,
     ...normalizedIgnoreRules ? { ignoreRules: normalizedIgnoreRules } : {},
     ...isNonEmptyString(raw.notes) ? { notes: raw.notes.trim() } : {},
+    ...raw.folderIcon === "declined" ? { folderIcon: "declined" } : {},
     updated: raw.updated.trim()
   };
   return { project, errors: [] };
@@ -1094,6 +1102,7 @@ function readProjectMarker(startDir) {
           match: isPlainObject2(parsed.match) ? parsed.match : { dirName: folderName, pathPrefix: dir },
           ...parsed.ignoreRules !== void 0 ? { ignoreRules: parsed.ignoreRules } : {},
           ...parsed.notes !== void 0 ? { notes: parsed.notes } : {},
+          ...parsed.folderIcon !== void 0 ? { folderIcon: parsed.folderIcon } : {},
           updated: isNonEmptyString(parsed.updated) ? parsed.updated.trim() : todayIsoDate2()
         };
         const validated = validateProjectRecord(candidate, markerPath, {
@@ -1379,6 +1388,9 @@ function upsertProject(rootDir, input) {
     throw new Error("\u041F\u043E\u043B\u0435 notes \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
   const notes = typeof input.notes === "string" && input.notes.trim() ? input.notes.trim() : void 0;
+  if (input.folderIcon !== void 0 && input.folderIcon !== "declined") {
+    throw new Error('\u041F\u043E\u043B\u0435 folderIcon \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0442\u043E\u043B\u044C\u043A\u043E "declined"');
+  }
   if (input.updated !== void 0 && typeof input.updated !== "string") {
     throw new Error("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
@@ -1397,6 +1409,7 @@ function upsertProject(rootDir, input) {
     match: normalizedMatch,
     ...ignoreRules ? { ignoreRules } : {},
     ...notes ? { notes } : {},
+    ...input.folderIcon ? { folderIcon: input.folderIcon } : {},
     updated
   };
   const resolvedRoot = resolveRootDir(rootDir);
@@ -2518,6 +2531,13 @@ function buildBrief(index, options = {}) {
     "\u0421\u043E\u0431\u0438\u0440\u0430\u0439 \u044D\u043A\u0440\u0430\u043D \u043F\u043E \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0435\u043C\u0443 \u0440\u0435\u0446\u0435\u043F\u0442\u0443 \u0442\u043E\u043B\u044C\u043A\u043E \u0438\u0437 \u043A\u043B\u0430\u0441\u0441\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u043D\u0430\u0431\u043E\u0440\u0430: \u043D\u0438\u043A\u0430\u043A\u0438\u0445 \u0441\u0432\u043E\u0438\u0445 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043E\u0432, \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0445 select \u0438 \u0434\u0430\u0442, \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0445 \u043E\u0442\u0441\u0442\u0443\u043F\u043E\u0432 \u0438 \u0446\u0432\u0435\u0442\u043E\u0432.",
     "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0438 `craft_audit` \u043F\u043E \u0436\u0438\u0432\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u043E\u0431\u0430 \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
   ];
+  const iconDir = options.cwd?.trim();
+  if (iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir)) {
+    const id = resolvedProject?.id ?? "<id>";
+    pipeline.push(
+      `\u0423 \u043F\u0430\u043F\u043A\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u043D\u0435\u0442 \u0438\u043A\u043E\u043D\u043A\u0438: \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0441\u0433\u0435\u043D\u0435\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0435\u0451 (\u0441\u043A\u0438\u043B\u043B \`folder-icon\`). \u041E\u0442\u043A\u0430\u0436\u0435\u0442\u0441\u044F \u2014 \`craft projects set --id ${id} --folder-icon declined\` \u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0439.`
+    );
+  }
   const data = {
     platforms,
     taskType,
@@ -2535,11 +2555,18 @@ function buildBrief(index, options = {}) {
   const markdown = fitBudget(data);
   return { ...data, markdown };
 }
+function hasFolderIcon(dir) {
+  const ini = path4.join(dir, "desktop.ini");
+  if (!fs4.existsSync(ini)) return false;
+  const buf = fs4.readFileSync(ini);
+  const text = buf[0] === 255 && buf[1] === 254 ? buf.toString("utf16le") : buf.toString("utf8");
+  return /^\s*Icon(?:Resource|File)\s*=/im.test(text);
+}
 
 // src/core/adapters.ts
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import os2 from "node:os";
-import path4 from "node:path";
+import path5 from "node:path";
 var SERVER_ID = "kockers-craft";
 function agentsSnippet(styleId = "kockers-soft-minimal") {
   return [
@@ -2550,9 +2577,9 @@ function agentsSnippet(styleId = "kockers-soft-minimal") {
     "- \u0412 \u043E\u0442\u0447\u0451\u0442\u0435 \u2014 \u0438\u0442\u043E\u0433 \u043E\u0431\u0435\u0438\u0445 \u043F\u0440\u043E\u0432\u0435\u0440\u043E\u043A \u0438 \u0447\u0442\u043E \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u043E."
   ].join("\n");
 }
-var slash = (p) => p.split(path4.sep).join("/");
+var slash = (p) => p.split(path5.sep).join("/");
 function readText(file) {
-  return fs4.existsSync(file) ? fs4.readFileSync(file, "utf8") : null;
+  return fs5.existsSync(file) ? fs5.readFileSync(file, "utf8") : null;
 }
 function parseJson(raw) {
   return JSON.parse(raw.charCodeAt(0) === 65279 ? raw.slice(1) : raw);
@@ -2568,12 +2595,12 @@ ${utf8}node "${rel}" %*\r
 }
 function writeText(file, content, apply, mode) {
   if (!apply) return;
-  fs4.mkdirSync(path4.dirname(file), { recursive: true });
+  fs5.mkdirSync(path5.dirname(file), { recursive: true });
   const prev = readText(file);
-  if (prev !== null && !fs4.existsSync(`${file}.kockers.bak`)) {
-    fs4.writeFileSync(`${file}.kockers.bak`, prev);
+  if (prev !== null && !fs5.existsSync(`${file}.kockers.bak`)) {
+    fs5.writeFileSync(`${file}.kockers.bak`, prev);
   }
-  fs4.writeFileSync(file, content, mode ? { mode } : void 0);
+  fs5.writeFileSync(file, content, mode ? { mode } : void 0);
 }
 function syncFile(agent, file, content, apply, mode) {
   if (readText(file) === content) return { agent, target: file, status: "ok" };
@@ -2607,17 +2634,17 @@ function setServer(data, key, value) {
   return true;
 }
 function syncSkillDir(agent, srcDir, destDir, apply) {
-  const files = fs4.readdirSync(srcDir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile());
+  const files = fs5.readdirSync(srcDir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile());
   let changed = false;
   for (const d of files) {
-    const src = path4.join(d.parentPath, d.name);
-    const dest = path4.join(destDir, path4.relative(srcDir, src));
-    const content = fs4.readFileSync(src, "utf8");
+    const src = path5.join(d.parentPath, d.name);
+    const dest = path5.join(destDir, path5.relative(srcDir, src));
+    const content = fs5.readFileSync(src, "utf8");
     if (readText(dest) === content) continue;
     changed = true;
     if (apply) {
-      fs4.mkdirSync(path4.dirname(dest), { recursive: true });
-      fs4.writeFileSync(dest, content);
+      fs5.mkdirSync(path5.dirname(dest), { recursive: true });
+      fs5.writeFileSync(dest, content);
     }
   }
   return { agent, target: destDir, status: changed ? "update" : "ok" };
@@ -2626,18 +2653,18 @@ function setupAgents(options) {
   const home = options.home ?? os2.homedir();
   const apply = Boolean(options.apply);
   const isWin = (options.platform ?? process.platform) === "win32";
-  const serverPath = slash(path4.join(options.rootDir, "dist", "server.mjs"));
-  const cliPath = slash(path4.join(options.rootDir, "dist", "cli.mjs"));
-  const skillSrc = path4.join(options.rootDir, "skills", "kockers-craft");
-  const binDir = path4.join(home, ".local", "bin");
-  const at = (...parts) => path4.join(home, ...parts);
-  const has = (...parts) => fs4.existsSync(at(...parts));
+  const serverPath = slash(path5.join(options.rootDir, "dist", "server.mjs"));
+  const cliPath = slash(path5.join(options.rootDir, "dist", "cli.mjs"));
+  const skillSrc = path5.join(options.rootDir, "skills", "kockers-craft");
+  const binDir = path5.join(home, ".local", "bin");
+  const at = (...parts) => path5.join(home, ...parts);
+  const has = (...parts) => fs5.existsSync(at(...parts));
   const actions = [];
-  actions.push(syncFile("craft", path4.join(binDir, "craft"), `#!/bin/sh
+  actions.push(syncFile("craft", path5.join(binDir, "craft"), `#!/bin/sh
 exec node "${cliPath}" "$@"
 `, apply, 493));
   if (isWin) {
-    actions.push(syncFile("craft", path4.join(binDir, "craft.cmd"), cmdShim(path4.join(options.rootDir, "dist", "cli.mjs"), home), apply));
+    actions.push(syncFile("craft", path5.join(binDir, "craft.cmd"), cmdShim(path5.join(options.rootDir, "dist", "cli.mjs"), home), apply));
   }
   actions.push(syncSkillDir("agents", skillSrc, at(".agents", "skills", SERVER_ID), apply));
   if (has(".claude")) {
@@ -2726,9 +2753,9 @@ function formatSetupReport(result) {
 
 // src/core/auditor.ts
 import { spawn, spawnSync } from "node:child_process";
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 import os3 from "node:os";
-import path5 from "node:path";
+import path6 from "node:path";
 var AUDIT_VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 }
@@ -2911,18 +2938,18 @@ var MAC_BROWSERS = [
 var LINUX_BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable"];
 function findBrowser() {
   const env = process.env.KOCKERS_BROWSER?.trim();
-  if (env && fs5.existsSync(env)) return env;
+  if (env && fs6.existsSync(env)) return env;
   if (process.platform === "win32") {
     const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
     for (const root of roots) {
       for (const rel of ["Microsoft\\Edge\\Application\\msedge.exe", "Google\\Chrome\\Application\\chrome.exe"]) {
-        const p = path5.join(root, rel);
-        if (fs5.existsSync(p)) return p;
+        const p = path6.join(root, rel);
+        if (fs6.existsSync(p)) return p;
       }
     }
     return null;
   }
-  if (process.platform === "darwin") return MAC_BROWSERS.find((p) => fs5.existsSync(p)) ?? null;
+  if (process.platform === "darwin") return MAC_BROWSERS.find((p) => fs6.existsSync(p)) ?? null;
   for (const name of LINUX_BROWSERS) {
     const r = spawnSync("which", [name], { encoding: "utf8" });
     if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
@@ -3025,7 +3052,7 @@ async function killTree(proc) {
 async function removeDir(dir) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      fs5.rmSync(dir, { recursive: true, force: true });
+      fs6.rmSync(dir, { recursive: true, force: true });
       return;
     } catch {
       await new Promise((r) => setTimeout(r, 250));
@@ -3040,8 +3067,8 @@ async function runAudit(options) {
   const viewports = options.viewports ?? AUDIT_VIEWPORTS;
   const themes = options.themes ?? ["dark", "light"];
   const timeoutMs = options.timeoutMs ?? 2e4;
-  const outDir = path5.resolve(options.outDir ?? path5.join(os3.tmpdir(), `kockers-audit-${Date.now()}`));
-  const profileDir = fs5.mkdtempSync(path5.join(os3.tmpdir(), "kockers-audit-profile-"));
+  const outDir = path6.resolve(options.outDir ?? path6.join(os3.tmpdir(), `kockers-audit-${Date.now()}`));
+  const profileDir = fs6.mkdtempSync(path6.join(os3.tmpdir(), "kockers-audit-profile-"));
   let proc = null;
   let cdp = null;
   const merged = /* @__PURE__ */ new Map();
@@ -3070,7 +3097,7 @@ async function runAudit(options) {
     await s("Page.enable");
     await s("Runtime.enable");
     await s("Log.enable");
-    fs5.mkdirSync(outDir, { recursive: true });
+    fs6.mkdirSync(outDir, { recursive: true });
     for (const vp of viewports) {
       for (const theme of themes) {
         const ctx = `${vp.width} ${theme}`;
@@ -3096,8 +3123,8 @@ async function runAudit(options) {
           else merged.set(key, { ...f, contexts: [ctx] });
         }
         const shot = await s("Page.captureScreenshot", { format: "png" });
-        const file = path5.join(outDir, vp === viewports[0] ? `${theme}.png` : `${theme}-${vp.width}.png`);
-        fs5.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
+        const file = path6.join(outDir, vp === viewports[0] ? `${theme}.png` : `${theme}-${vp.width}.png`);
+        fs6.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
         screenshots.push(file);
       }
     }
@@ -3128,8 +3155,8 @@ function formatAuditReport(result) {
 }
 
 // src/core/kit.ts
-import fs6 from "node:fs";
-import path6 from "node:path";
+import fs7 from "node:fs";
+import path7 from "node:path";
 
 // src/core/kit-tokens.ts
 var KIT_ACCENTS = ["amber", "sand", "cobalt", "gold"];
@@ -3214,22 +3241,22 @@ var DEFAULT_PACKAGE = "ui.kockers";
 var STYLE_ID_RE2 = /^[a-z0-9][a-z0-9-]*$/;
 function kitRoot(rootDir, styleId) {
   if (!STYLE_ID_RE2.test(styleId)) throw new Error(`\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: "${styleId}".`);
-  const dir = path6.join(rootDir, "knowledge", "styles", styleId, "kit");
-  if (!fs6.existsSync(path6.join(dir, "registry.json"))) {
+  const dir = path7.join(rootDir, "knowledge", "styles", styleId, "kit");
+  if (!fs7.existsSync(path7.join(dir, "registry.json"))) {
     throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${styleId}" \u043D\u0435\u0442 \u0433\u043E\u0442\u043E\u0432\u043E\u0433\u043E \u043D\u0430\u0431\u043E\u0440\u0430 kit/registry.json.`);
   }
   return dir;
 }
 function insideOf(base, rel) {
-  const abs = path6.resolve(base, rel);
-  const relBack = path6.relative(base, abs);
-  if (relBack.startsWith("..") || path6.isAbsolute(relBack)) {
+  const abs = path7.resolve(base, rel);
+  const relBack = path7.relative(base, abs);
+  if (relBack.startsWith("..") || path7.isAbsolute(relBack)) {
     throw new Error(`\u041F\u0443\u0442\u044C "${rel}" \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u044B "${base}".`);
   }
   return abs;
 }
 function loadKitRegistry(rootDir, styleId) {
-  return JSON.parse(fs6.readFileSync(path6.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
+  return JSON.parse(fs7.readFileSync(path7.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
 }
 function listKitComponents(rootDir, styleId) {
   return loadKitRegistry(rootDir, styleId).components.map((c) => ({
@@ -3277,20 +3304,20 @@ function composeDir(pkg) {
   return `app/src/main/java/${pkg.replaceAll(".", "/")}`;
 }
 function readKitFile(abs, pkg) {
-  return pkg === null ? fs6.readFileSync(abs) : fs6.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
+  return pkg === null ? fs7.readFileSync(abs) : fs7.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
 }
 function writeFile(target, content, force, results, cwd) {
-  const rel = path6.relative(cwd, target).split(path6.sep).join("/");
-  if (fs6.existsSync(target) && !force) {
+  const rel = path7.relative(cwd, target).split(path7.sep).join("/");
+  if (fs7.existsSync(target) && !force) {
     results.push({ path: rel, status: "skipped" });
     return;
   }
-  fs6.mkdirSync(path6.dirname(target), { recursive: true });
-  fs6.writeFileSync(target, content);
+  fs7.mkdirSync(path7.dirname(target), { recursive: true });
+  fs7.writeFileSync(target, content);
   results.push({ path: rel, status: "written" });
 }
 function importDir(cwd, abs) {
-  const rel = path6.relative(cwd, abs).split(path6.sep).join("/");
+  const rel = path7.relative(cwd, abs).split(path7.sep).join("/");
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 function initKit(rootDir, opts) {
@@ -3306,17 +3333,17 @@ function initKit(rootDir, opts) {
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results = [];
   for (const rel of registry.core.files) {
-    let content = fs6.readFileSync(insideOf(base, rel));
+    let content = fs7.readFileSync(insideOf(base, rel));
     if (rel === "tokens.css" && opts.accent) {
-      const tokens = JSON.parse(fs6.readFileSync(path6.join(base, "..", "tokens.json"), "utf8"));
+      const tokens = JSON.parse(fs7.readFileSync(path7.join(base, "..", "tokens.json"), "utf8"));
       content = renderKitCss(withAccent(tokens, opts.accent)).tokensCss;
     }
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);
   }
   if (opts.icons) {
-    const iconsDir = path6.join(base, "icons");
-    for (const f of fs6.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
-      writeFile(insideOf(target, `icons/${f}`), fs6.readFileSync(path6.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
+    const iconsDir = path7.join(base, "icons");
+    for (const f of fs7.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
+      writeFile(insideOf(target, `icons/${f}`), fs7.readFileSync(path7.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
     }
   }
   const dir = importDir(opts.cwd, target);
@@ -3339,7 +3366,7 @@ function initComposeKit(base, registry, opts) {
   const target = insideOf(opts.cwd, opts.dir ?? composeDir(pkg));
   const results = [];
   for (const rel of core.files) {
-    writeFile(insideOf(target, path6.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+    writeFile(insideOf(target, path7.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
   }
   return {
     style: opts.style,
@@ -3367,7 +3394,7 @@ function addKitComponents(rootDir, opts) {
     for (const rel of componentFiles(comp, opts.stack)) {
       if (done.has(rel)) continue;
       done.add(rel);
-      writeFile(insideOf(target, path6.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+      writeFile(insideOf(target, path7.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
     }
   }
   const requested = new Set(opts.names.map((n) => n.trim().toLowerCase()));
@@ -3383,8 +3410,8 @@ function addKitComponents(rootDir, opts) {
 }
 
 // src/core/checker.ts
-import fs7 from "node:fs";
-import path7 from "node:path";
+import fs8 from "node:fs";
+import path8 from "node:path";
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([
   ".css",
   ".scss",
@@ -3503,11 +3530,11 @@ var AI_COMMIT_RULES = [
 var SKIP_TEXT_LINE_RE = /(^|[^\w.])(assert\w*!?|expect|describe|it|test)\s*\(|console\.(log|debug|info|warn|error|trace)|tracing::|println!|eprintln!|^\s*RegExp\(|new\s+RegExp\(/;
 function isUiFile(filePath) {
   if (!filePath) return false;
-  return UI_EXTENSIONS.has(path7.extname(filePath).toLowerCase());
+  return UI_EXTENSIONS.has(path8.extname(filePath).toLowerCase());
 }
 function isTextCheckableFile(filePath) {
   if (!filePath) return false;
-  return TEXT_EXTENSIONS.has(path7.extname(filePath).toLowerCase());
+  return TEXT_EXTENSIONS.has(path8.extname(filePath).toLowerCase());
 }
 function stripLineComments(line) {
   let quote = null;
@@ -4154,7 +4181,7 @@ function checkComposeLines(stripped, fileLabel, issues) {
 function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
-  const ext = filePath ? path7.extname(filePath).toLowerCase() : "";
+  const ext = filePath ? path8.extname(filePath).toLowerCase() : "";
   const isCssLike = ext === ".css" || ext === ".scss" || ext === ".sass" || ext === ".less";
   const isMarkupUi = ext === ".tsx" || ext === ".jsx" || ext === ".html" || ext === ".htm" || ext === ".vue" || ext === ".svelte";
   const isUnknownFile = !filePath || !ext;
@@ -4200,9 +4227,9 @@ function checkCommitMessage(msg) {
 function expandFileTargets(targets) {
   const files = [];
   for (const target of targets) {
-    const abs = path7.resolve(target);
-    if (!fs7.existsSync(abs)) continue;
-    const stat = fs7.statSync(abs);
+    const abs = path8.resolve(target);
+    if (!fs8.existsSync(abs)) continue;
+    const stat = fs8.statSync(abs);
     if (stat.isFile()) {
       files.push(abs);
       continue;
@@ -4213,17 +4240,17 @@ function expandFileTargets(targets) {
         const dir = stack.pop();
         let entries;
         try {
-          entries = fs7.readdirSync(dir, { withFileTypes: true });
+          entries = fs8.readdirSync(dir, { withFileTypes: true });
         } catch {
           continue;
         }
         for (const item of entries) {
           if (item.isDirectory()) {
             if (!IGNORED_DIRS.has(item.name)) {
-              stack.push(path7.join(dir, item.name));
+              stack.push(path8.join(dir, item.name));
             }
           } else if (item.isFile() && (isUiFile(item.name) || isTextCheckableFile(item.name))) {
-            files.push(path7.join(dir, item.name));
+            files.push(path8.join(dir, item.name));
           }
         }
       }
@@ -4256,8 +4283,8 @@ function checkFiles(filePaths, options = {}) {
   let hasStyles = false;
   let hasScrollbar = false;
   for (const absPath of expanded) {
-    const content = fs7.readFileSync(absPath, "utf8");
-    const rel = path7.relative(process.cwd(), absPath) || absPath;
+    const content = fs8.readFileSync(absPath, "utf8");
+    const rel = path8.relative(process.cwd(), absPath) || absPath;
     allIssues.push(...checkContent(content, rel, options));
     if (/\.(?:css|scss|sass|less)$/i.test(absPath) || /<style\b/i.test(content)) hasStyles = true;
     if (/::-webkit-scrollbar|kockers\.css/.test(content)) hasScrollbar = true;
@@ -4483,9 +4510,9 @@ function searchEntries(index, filter = {}) {
 
 // src/ui-server.ts
 import { execFileSync } from "node:child_process";
-import fs8 from "node:fs";
+import fs9 from "node:fs";
 import http from "node:http";
-import path8 from "node:path";
+import path9 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var DEFAULT_PORT = 4177;
 var MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -4663,7 +4690,7 @@ function withMergedProjects(rootDir, baseIndex) {
   };
 }
 function loadMergedUiIndex(rootDir) {
-  const writable = fs8.existsSync(path8.join(rootDir, "knowledge"));
+  const writable = fs9.existsSync(path9.join(rootDir, "knowledge"));
   const rawIndex = writable ? loadKnowledge(rootDir, { strict: false }).index : loadIndexFromDiskOrDist(rootDir);
   return {
     writable,
@@ -4672,7 +4699,7 @@ function loadMergedUiIndex(rootDir) {
 }
 function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
   const agentationEnabled = Boolean(options.agentation) || process.env.KOCKERS_CRAFT_AGENTATION === "1";
-  const agentationBundlePath = path8.join(rootDir, ".tmp", "agentation-overlay.js");
+  const agentationBundlePath = path9.join(rootDir, ".tmp", "agentation-overlay.js");
   return async (req, res) => {
     const boundPort = resolveBoundPort(req, getBoundPort);
     if (!isHostAllowed(req, boundPort)) {
@@ -4690,16 +4717,16 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
     }
     try {
       if (method === "GET" && (pathname === "/" || pathname === "/index.html")) {
-        const htmlPath = path8.join(rootDir, "dist", "app.html");
-        if (!fs8.existsSync(htmlPath)) {
+        const htmlPath = path9.join(rootDir, "dist", "app.html");
+        if (!fs9.existsSync(htmlPath)) {
           res.writeHead(503, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           res.end(
             '<!doctype html><meta charset="utf-8"><title>Kockers Craft</title><body><h1>UI \u043D\u0435 \u0441\u043E\u0431\u0440\u0430\u043D</h1><p>\u0417\u0430\u043F\u0443\u0441\u0442\u0438 <code>pnpm run build:ui</code> \u0432 \u043A\u043E\u0440\u043D\u0435 \u0440\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u044F.</p></body>'
           );
           return;
         }
-        let html = fs8.readFileSync(htmlPath, "utf8");
-        if (agentationEnabled && fs8.existsSync(agentationBundlePath)) {
+        let html = fs9.readFileSync(htmlPath, "utf8");
+        if (agentationEnabled && fs9.existsSync(agentationBundlePath)) {
           html = html.replace(
             "</body>",
             '<script src="/__dev/agentation.js"></script></body>'
@@ -4713,7 +4740,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
         return;
       }
       if (method === "GET" && pathname === "/__dev/agentation.js") {
-        if (!agentationEnabled || !fs8.existsSync(agentationBundlePath)) {
+        if (!agentationEnabled || !fs9.existsSync(agentationBundlePath)) {
           sendError(res, 404, "Agentation dev-\u043E\u0432\u0435\u0440\u043B\u0435\u0439 \u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D");
           return;
         }
@@ -4721,7 +4748,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           "Content-Type": "application/javascript; charset=utf-8",
           "Cache-Control": "no-store"
         });
-        res.end(fs8.readFileSync(agentationBundlePath));
+        res.end(fs9.readFileSync(agentationBundlePath));
         return;
       }
       if (method === "GET" && pathname.startsWith("/fonts/")) {
@@ -4730,12 +4757,12 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           sendError(res, 400, "\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u043E\u0435 \u0438\u043C\u044F \u0448\u0440\u0438\u0444\u0442\u0430");
           return;
         }
-        const fontPath = path8.join(rootDir, "assets", "fonts", fontName);
-        if (!fs8.existsSync(fontPath)) {
+        const fontPath = path9.join(rootDir, "assets", "fonts", fontName);
+        if (!fs9.existsSync(fontPath)) {
           sendError(res, 404, "\u0428\u0440\u0438\u0444\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
           return;
         }
-        const buf = fs8.readFileSync(fontPath);
+        const buf = fs9.readFileSync(fontPath);
         res.writeHead(200, {
           "Content-Type": "font/woff2",
           "Cache-Control": "public, max-age=86400"
@@ -4744,8 +4771,8 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
         return;
       }
       if (method === "GET" && pathname === "/assets/logo.svg") {
-        const logoPath = path8.join(rootDir, "assets", "logo.svg");
-        if (!fs8.existsSync(logoPath)) {
+        const logoPath = path9.join(rootDir, "assets", "logo.svg");
+        if (!fs9.existsSync(logoPath)) {
           sendError(res, 404, "\u041B\u043E\u0433\u043E\u0442\u0438\u043F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
           return;
         }
@@ -4753,7 +4780,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           "Content-Type": "image/svg+xml; charset=utf-8",
           "Cache-Control": "public, max-age=3600"
         });
-        res.end(fs8.readFileSync(logoPath));
+        res.end(fs9.readFileSync(logoPath));
         return;
       }
       if (method === "GET" && pathname === "/api/data") {
@@ -4763,7 +4790,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           localProjectsHint: LOCAL_PROJECTS_HINT,
           mode: "local",
           writable,
-          repoName: path8.basename(rootDir)
+          repoName: path9.basename(rootDir)
         });
         return;
       }
@@ -4884,10 +4911,10 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           return;
         }
         const stageTargets = [];
-        if (fs8.existsSync(path8.join(rootDir, "knowledge"))) {
+        if (fs9.existsSync(path9.join(rootDir, "knowledge"))) {
           stageTargets.push("knowledge");
         }
-        if (fs8.existsSync(path8.join(rootDir, "dist", "index.json"))) {
+        if (fs9.existsSync(path9.join(rootDir, "dist", "index.json"))) {
           stageTargets.push("dist/index.json");
         }
         if (stageTargets.length === 0) {
@@ -5005,11 +5032,11 @@ async function startUiServer(options = {}) {
 function isExecutedDirectly() {
   const entry = process.argv[1];
   if (!entry) return false;
-  if (!/^ui-server\.(?:ts|js|mjs)$/i.test(path8.basename(entry))) return false;
+  if (!/^ui-server\.(?:ts|js|mjs)$/i.test(path9.basename(entry))) return false;
   try {
-    return fs8.realpathSync(entry) === fs8.realpathSync(fileURLToPath2(import.meta.url));
+    return fs9.realpathSync(entry) === fs9.realpathSync(fileURLToPath2(import.meta.url));
   } catch {
-    return path8.resolve(entry) === path8.resolve(fileURLToPath2(import.meta.url));
+    return path9.resolve(entry) === path9.resolve(fileURLToPath2(import.meta.url));
   }
 }
 if (isExecutedDirectly()) {
@@ -5093,7 +5120,8 @@ function printHelp() {
     "  craft style list | show <id> [--json]",
     "  craft projects list [--scope org|local] [--json]",
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
-    '  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes "..."] [--json]',
+    '  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes "..."] [--folder-icon declined] [--json]',
+    "  craft projects set --id <id> --folder-icon declined   # \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u043C\u0435\u0442\u0438\u0442\u044C: \u0438\u043A\u043E\u043D\u043A\u0443 \u043F\u0430\u043F\u043A\u0438 \u043D\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0442\u044C",
     "  craft projects remove --id <id> --scope org|local [--json]",
     "  craft init --style <id> --stack html|react|android-compose [--dir ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
     "  craft component list --style <id> [--json]",
@@ -5318,6 +5346,7 @@ ${style.tokensCss}
   scope: ${project.scope} | mode: ${project.designMode} | status: ${project.designStatus}${project.styleId ? ` | style: ${project.styleId}` : ""}
   platforms: ${project.platforms.join(", ")}
 ${project.notes ? `  notes: ${project.notes}
+` : ""}${project.folderIcon ? `  folderIcon: ${project.folderIcon}
 ` : ""}`
       );
       return;
@@ -5335,7 +5364,10 @@ ${project.notes ? `  notes: ${project.notes}
       const pathPrefix = getStringFlag(flags, "path", "path-prefix", "pathPrefix");
       const ignoreRaw = getStringFlag(flags, "ignore", "ignore-rules", "ignoreRules");
       const notes = getStringFlag(flags, "notes");
-      const res = upsertProject(rootDir, {
+      const folderIconFlag = getStringFlag(flags, "folder-icon", "folderIcon");
+      const existing = loadAllProjects(rootDir).find((p) => p.id === id.trim());
+      const folderIcon = folderIconFlag ?? existing?.folderIcon;
+      const res = !name && existing && folderIconFlag ? upsertProject(rootDir, { ...existing, folderIcon, updated: void 0 }) : upsertProject(rootDir, {
         id,
         name,
         scope,
@@ -5351,7 +5383,8 @@ ${project.notes ? `  notes: ${project.notes}
         ...ignoreRaw ? {
           ignoreRules: ignoreRaw.split(",").map((r) => r.trim()).filter(Boolean)
         } : {},
-        ...notes ? { notes } : {}
+        ...notes ? { notes } : {},
+        ...folderIcon ? { folderIcon } : {}
       });
       if (asJson) {
         printJson(res);
@@ -5381,7 +5414,7 @@ ${project.notes ? `  notes: ${project.notes}
   }
   if (command === "init" || command === "component" || command === "components") {
     const style = getStringFlag(flags, "style") ?? "kockers-soft-minimal";
-    const htmlKit = fs9.existsSync(path9.join(process.cwd(), "kockers", "tokens.css")) && !fs9.existsSync(path9.join(process.cwd(), "src", "kockers", "tokens.css"));
+    const htmlKit = fs10.existsSync(path10.join(process.cwd(), "kockers", "tokens.css")) && !fs10.existsSync(path10.join(process.cwd(), "src", "kockers", "tokens.css"));
     const stackRaw = getStringFlag(flags, "stack") ?? (command === "init" ? void 0 : htmlKit ? "html" : "react");
     if (!KIT_STACKS.includes(stackRaw ?? "")) {
       throw new Error("\u0423\u043A\u0430\u0436\u0438 --stack html, react \u0438\u043B\u0438 android-compose.");
@@ -5465,7 +5498,7 @@ ${u.usage.split("\n").map((l) => `  ${l}`).join("\n")}
   if (command === "audit") {
     const target = positionals[1];
     if (!target) throw new Error("\u0423\u043A\u0430\u0436\u0438 \u0430\u0434\u0440\u0435\u0441 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B: craft audit http://localhost:5173");
-    const url = /^[a-z]+:\/\//i.test(target) ? target : pathToFileURL(path9.resolve(target)).href;
+    const url = /^[a-z]+:\/\//i.test(target) ? target : pathToFileURL(path10.resolve(target)).href;
     const result = await runAudit({ url, outDir: getStringFlag(flags, "out") });
     if (asJson) printJson(result);
     else process.stdout.write(`${formatAuditReport(result)}
@@ -5488,7 +5521,7 @@ ${u.usage.split("\n").map((l) => `  ${l}`).join("\n")}
     }
     const fileTargets = targets.filter((t) => t !== "-");
     if (targets.includes("-")) {
-      const stdinText = fs9.readFileSync(0, "utf8");
+      const stdinText = fs10.readFileSync(0, "utf8");
       filesChecked += 1;
       issues.push(...checkContent(stdinText, void 0, { styleId }));
     }

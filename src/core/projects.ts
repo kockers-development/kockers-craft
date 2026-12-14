@@ -51,6 +51,7 @@ export interface ProjectUpsertInput {
   match?: ProjectMatch;
   ignoreRules?: string[];
   notes?: string;
+  folderIcon?: "declined";
   updated?: string;
 }
 
@@ -245,6 +246,10 @@ export function validateProjectRecord(
     pushErr("Поле notes должно быть строкой");
   }
 
+  if (raw.folderIcon !== undefined && raw.folderIcon !== "declined") {
+    pushErr("Поле folderIcon может быть только \"declined\"");
+  }
+
   if (!isNonEmptyString(raw.updated) || !DATE_RE.test(raw.updated.trim())) {
     pushErr("Поле updated должно быть строкой даты формата YYYY-MM-DD");
   }
@@ -264,6 +269,7 @@ export function validateProjectRecord(
     match: normalizedMatch,
     ...(normalizedIgnoreRules ? { ignoreRules: normalizedIgnoreRules } : {}),
     ...(isNonEmptyString(raw.notes) ? { notes: raw.notes.trim() } : {}),
+    ...(raw.folderIcon === "declined" ? { folderIcon: "declined" as const } : {}),
     updated: (raw.updated as string).trim(),
   };
 
@@ -430,6 +436,7 @@ export function readProjectMarker(startDir: string): ProjectProfile | null {
             : { dirName: folderName, pathPrefix: dir },
           ...(parsed.ignoreRules !== undefined ? { ignoreRules: parsed.ignoreRules } : {}),
           ...(parsed.notes !== undefined ? { notes: parsed.notes } : {}),
+          ...(parsed.folderIcon !== undefined ? { folderIcon: parsed.folderIcon } : {}),
           updated: isNonEmptyString(parsed.updated) ? parsed.updated.trim() : todayIsoDate(),
         };
         const validated = validateProjectRecord(candidate, markerPath, {
@@ -783,6 +790,9 @@ export function upsertProject(
     throw new Error("Поле notes должно быть строкой");
   }
   const notes = typeof input.notes === "string" && input.notes.trim() ? input.notes.trim() : undefined;
+  if (input.folderIcon !== undefined && input.folderIcon !== "declined") {
+    throw new Error("Поле folderIcon может быть только \"declined\"");
+  }
 
   if (input.updated !== undefined && typeof input.updated !== "string") {
     throw new Error("Поле updated должно быть строкой");
@@ -804,6 +814,7 @@ export function upsertProject(
     match: normalizedMatch,
     ...(ignoreRules ? { ignoreRules } : {}),
     ...(notes ? { notes } : {}),
+    ...(input.folderIcon ? { folderIcon: input.folderIcon } : {}),
     updated,
   };
 

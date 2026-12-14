@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path8) {
-      let input = path8;
+    function removeDotSegments(path9) {
+      let input = path9;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path8) {
-      if (path8 === "" || path8[0] === "/") {
-        return removeDotSegments(path8);
+    function removeDotSegmentsRelative(path9) {
+      if (path9 === "" || path9[0] === "/") {
+        return removeDotSegments(path9);
       }
-      const segments = path8.split("/");
+      const segments = path9.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path8 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path8 && path8 !== "/" ? path8 : void 0;
+        const path9 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path9 && path9 !== "/" ? path9 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs8, exportName) {
+    function addFormats(ajv, list, fs9, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs8[f]);
+        ajv.addFormat(f, fs9[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7252,8 +7252,8 @@ var require_dist = __commonJS({
 });
 
 // src/server.ts
-import fs7 from "node:fs";
-import path7 from "node:path";
+import fs8 from "node:fs";
+import path8 from "node:path";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
 
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js
@@ -7493,10 +7493,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path8) {
-  if (!path8)
+function getElementAtPath(obj, path9) {
+  if (!path9)
     return obj;
-  return path8.reduce((acc, key) => acc?.[key], obj);
+  return path9.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -7836,11 +7836,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path8, issues) {
+function prefixIssues(path9, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path8);
+    iss.path.unshift(path9);
     return iss;
   });
 }
@@ -8298,16 +8298,16 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
 }
 function formatError(error2, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error3, path8 = []) => {
+  const processError = (error3, path9 = []) => {
     for (const issue2 of error3.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path8, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path9, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path8, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path9, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path8, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path9, ...issue2.path]);
       } else {
-        const fullpath = [...path8, ...issue2.path];
+        const fullpath = [...path9, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -17446,6 +17446,10 @@ function formatAuditReport(result) {
   return lines.join("\n");
 }
 
+// src/core/brief.ts
+import fs5 from "node:fs";
+import path5 from "node:path";
+
 // src/core/loader.ts
 import fs4 from "node:fs";
 import path4 from "node:path";
@@ -18182,6 +18186,9 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
   if (raw.notes !== void 0 && typeof raw.notes !== "string") {
     pushErr("\u041F\u043E\u043B\u0435 notes \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
+  if (raw.folderIcon !== void 0 && raw.folderIcon !== "declined") {
+    pushErr('\u041F\u043E\u043B\u0435 folderIcon \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0442\u043E\u043B\u044C\u043A\u043E "declined"');
+  }
   if (!isNonEmptyString(raw.updated) || !DATE_RE.test(raw.updated.trim())) {
     pushErr("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439 \u0434\u0430\u0442\u044B \u0444\u043E\u0440\u043C\u0430\u0442\u0430 YYYY-MM-DD");
   }
@@ -18199,6 +18206,7 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
     match: normalizedMatch,
     ...normalizedIgnoreRules ? { ignoreRules: normalizedIgnoreRules } : {},
     ...isNonEmptyString(raw.notes) ? { notes: raw.notes.trim() } : {},
+    ...raw.folderIcon === "declined" ? { folderIcon: "declined" } : {},
     updated: raw.updated.trim()
   };
   return { project, errors: [] };
@@ -18329,6 +18337,7 @@ function readProjectMarker(startDir) {
           match: isPlainObject4(parsed.match) ? parsed.match : { dirName: folderName, pathPrefix: dir },
           ...parsed.ignoreRules !== void 0 ? { ignoreRules: parsed.ignoreRules } : {},
           ...parsed.notes !== void 0 ? { notes: parsed.notes } : {},
+          ...parsed.folderIcon !== void 0 ? { folderIcon: parsed.folderIcon } : {},
           updated: isNonEmptyString(parsed.updated) ? parsed.updated.trim() : todayIsoDate2()
         };
         const validated = validateProjectRecord(candidate, markerPath, {
@@ -18614,6 +18623,9 @@ function upsertProject(rootDir, input) {
     throw new Error("\u041F\u043E\u043B\u0435 notes \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
   const notes = typeof input.notes === "string" && input.notes.trim() ? input.notes.trim() : void 0;
+  if (input.folderIcon !== void 0 && input.folderIcon !== "declined") {
+    throw new Error('\u041F\u043E\u043B\u0435 folderIcon \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0442\u043E\u043B\u044C\u043A\u043E "declined"');
+  }
   if (input.updated !== void 0 && typeof input.updated !== "string") {
     throw new Error("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
@@ -18632,6 +18644,7 @@ function upsertProject(rootDir, input) {
     match: normalizedMatch,
     ...ignoreRules ? { ignoreRules } : {},
     ...notes ? { notes } : {},
+    ...input.folderIcon ? { folderIcon: input.folderIcon } : {},
     updated
   };
   const resolvedRoot = resolveRootDir(rootDir);
@@ -19753,6 +19766,13 @@ function buildBrief(index, options = {}) {
     "\u0421\u043E\u0431\u0438\u0440\u0430\u0439 \u044D\u043A\u0440\u0430\u043D \u043F\u043E \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0435\u043C\u0443 \u0440\u0435\u0446\u0435\u043F\u0442\u0443 \u0442\u043E\u043B\u044C\u043A\u043E \u0438\u0437 \u043A\u043B\u0430\u0441\u0441\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u043D\u0430\u0431\u043E\u0440\u0430: \u043D\u0438\u043A\u0430\u043A\u0438\u0445 \u0441\u0432\u043E\u0438\u0445 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043E\u0432, \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0445 select \u0438 \u0434\u0430\u0442, \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0445 \u043E\u0442\u0441\u0442\u0443\u043F\u043E\u0432 \u0438 \u0446\u0432\u0435\u0442\u043E\u0432.",
     "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0438 `craft_audit` \u043F\u043E \u0436\u0438\u0432\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u043E\u0431\u0430 \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
   ];
+  const iconDir = options.cwd?.trim();
+  if (iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir)) {
+    const id = resolvedProject?.id ?? "<id>";
+    pipeline.push(
+      `\u0423 \u043F\u0430\u043F\u043A\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u043D\u0435\u0442 \u0438\u043A\u043E\u043D\u043A\u0438: \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0441\u0433\u0435\u043D\u0435\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0435\u0451 (\u0441\u043A\u0438\u043B\u043B \`folder-icon\`). \u041E\u0442\u043A\u0430\u0436\u0435\u0442\u0441\u044F \u2014 \`craft projects set --id ${id} --folder-icon declined\` \u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0439.`
+    );
+  }
   const data = {
     platforms,
     taskType,
@@ -19770,10 +19790,17 @@ function buildBrief(index, options = {}) {
   const markdown = fitBudget(data);
   return { ...data, markdown };
 }
+function hasFolderIcon(dir) {
+  const ini = path5.join(dir, "desktop.ini");
+  if (!fs5.existsSync(ini)) return false;
+  const buf = fs5.readFileSync(ini);
+  const text = buf[0] === 255 && buf[1] === 254 ? buf.toString("utf16le") : buf.toString("utf8");
+  return /^\s*Icon(?:Resource|File)\s*=/im.test(text);
+}
 
 // src/core/kit.ts
-import fs5 from "node:fs";
-import path5 from "node:path";
+import fs6 from "node:fs";
+import path6 from "node:path";
 
 // src/core/kit-tokens.ts
 var KIT_ACCENTS = ["amber", "sand", "cobalt", "gold"];
@@ -19858,27 +19885,27 @@ var DEFAULT_PACKAGE = "ui.kockers";
 var STYLE_ID_RE2 = /^[a-z0-9][a-z0-9-]*$/;
 function kitRoot(rootDir, styleId) {
   if (!STYLE_ID_RE2.test(styleId)) throw new Error(`\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: "${styleId}".`);
-  const dir = path5.join(rootDir, "knowledge", "styles", styleId, "kit");
-  if (!fs5.existsSync(path5.join(dir, "registry.json"))) {
+  const dir = path6.join(rootDir, "knowledge", "styles", styleId, "kit");
+  if (!fs6.existsSync(path6.join(dir, "registry.json"))) {
     throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${styleId}" \u043D\u0435\u0442 \u0433\u043E\u0442\u043E\u0432\u043E\u0433\u043E \u043D\u0430\u0431\u043E\u0440\u0430 kit/registry.json.`);
   }
   return dir;
 }
 function insideOf(base, rel) {
-  const abs = path5.resolve(base, rel);
-  const relBack = path5.relative(base, abs);
-  if (relBack.startsWith("..") || path5.isAbsolute(relBack)) {
+  const abs = path6.resolve(base, rel);
+  const relBack = path6.relative(base, abs);
+  if (relBack.startsWith("..") || path6.isAbsolute(relBack)) {
     throw new Error(`\u041F\u0443\u0442\u044C "${rel}" \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u044B "${base}".`);
   }
   return abs;
 }
 function loadKitRegistry(rootDir, styleId) {
-  return JSON.parse(fs5.readFileSync(path5.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
+  return JSON.parse(fs6.readFileSync(path6.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
 }
 function listKitStyles(rootDir) {
-  const stylesDir = path5.join(rootDir, "knowledge", "styles");
-  if (!fs5.existsSync(stylesDir)) return [];
-  return fs5.readdirSync(stylesDir).filter((id) => fs5.existsSync(path5.join(stylesDir, id, "kit", "registry.json"))).sort();
+  const stylesDir = path6.join(rootDir, "knowledge", "styles");
+  if (!fs6.existsSync(stylesDir)) return [];
+  return fs6.readdirSync(stylesDir).filter((id) => fs6.existsSync(path6.join(stylesDir, id, "kit", "registry.json"))).sort();
 }
 function listKitComponents(rootDir, styleId) {
   return loadKitRegistry(rootDir, styleId).components.map((c) => ({
@@ -19926,13 +19953,13 @@ function composeDir(pkg) {
   return `app/src/main/java/${pkg.replaceAll(".", "/")}`;
 }
 function readKitFile(abs, pkg) {
-  return pkg === null ? fs5.readFileSync(abs) : fs5.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
+  return pkg === null ? fs6.readFileSync(abs) : fs6.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
 }
 function getKitComponent(rootDir, styleId, name, stack) {
   const base = kitRoot(rootDir, styleId);
   const registry2 = loadKitRegistry(rootDir, styleId);
   const [comp] = resolveComponents(registry2, [name], stack).slice(-1);
-  const read = (rel) => ({ path: rel, content: fs5.readFileSync(insideOf(base, rel), "utf8") });
+  const read = (rel) => ({ path: rel, content: fs6.readFileSync(insideOf(base, rel), "utf8") });
   return {
     name: comp.name,
     title: comp.title,
@@ -19945,17 +19972,17 @@ function getKitComponent(rootDir, styleId, name, stack) {
   };
 }
 function writeFile(target, content, force, results, cwd) {
-  const rel = path5.relative(cwd, target).split(path5.sep).join("/");
-  if (fs5.existsSync(target) && !force) {
+  const rel = path6.relative(cwd, target).split(path6.sep).join("/");
+  if (fs6.existsSync(target) && !force) {
     results.push({ path: rel, status: "skipped" });
     return;
   }
-  fs5.mkdirSync(path5.dirname(target), { recursive: true });
-  fs5.writeFileSync(target, content);
+  fs6.mkdirSync(path6.dirname(target), { recursive: true });
+  fs6.writeFileSync(target, content);
   results.push({ path: rel, status: "written" });
 }
 function importDir(cwd, abs) {
-  const rel = path5.relative(cwd, abs).split(path5.sep).join("/");
+  const rel = path6.relative(cwd, abs).split(path6.sep).join("/");
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 function initKit(rootDir, opts) {
@@ -19971,17 +19998,17 @@ function initKit(rootDir, opts) {
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results = [];
   for (const rel of registry2.core.files) {
-    let content = fs5.readFileSync(insideOf(base, rel));
+    let content = fs6.readFileSync(insideOf(base, rel));
     if (rel === "tokens.css" && opts.accent) {
-      const tokens = JSON.parse(fs5.readFileSync(path5.join(base, "..", "tokens.json"), "utf8"));
+      const tokens = JSON.parse(fs6.readFileSync(path6.join(base, "..", "tokens.json"), "utf8"));
       content = renderKitCss(withAccent(tokens, opts.accent)).tokensCss;
     }
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);
   }
   if (opts.icons) {
-    const iconsDir = path5.join(base, "icons");
-    for (const f of fs5.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
-      writeFile(insideOf(target, `icons/${f}`), fs5.readFileSync(path5.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
+    const iconsDir = path6.join(base, "icons");
+    for (const f of fs6.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
+      writeFile(insideOf(target, `icons/${f}`), fs6.readFileSync(path6.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
     }
   }
   const dir = importDir(opts.cwd, target);
@@ -20004,7 +20031,7 @@ function initComposeKit(base, registry2, opts) {
   const target = insideOf(opts.cwd, opts.dir ?? composeDir(pkg));
   const results = [];
   for (const rel of core.files) {
-    writeFile(insideOf(target, path5.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+    writeFile(insideOf(target, path6.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
   }
   return {
     style: opts.style,
@@ -20032,7 +20059,7 @@ function addKitComponents(rootDir, opts) {
     for (const rel of componentFiles(comp, opts.stack)) {
       if (done.has(rel)) continue;
       done.add(rel);
-      writeFile(insideOf(target, path5.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+      writeFile(insideOf(target, path6.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
     }
   }
   const requested = new Set(opts.names.map((n) => n.trim().toLowerCase()));
@@ -20048,8 +20075,8 @@ function addKitComponents(rootDir, opts) {
 }
 
 // src/core/checker.ts
-import fs6 from "node:fs";
-import path6 from "node:path";
+import fs7 from "node:fs";
+import path7 from "node:path";
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([
   ".css",
   ".scss",
@@ -20168,11 +20195,11 @@ var AI_COMMIT_RULES = [
 var SKIP_TEXT_LINE_RE = /(^|[^\w.])(assert\w*!?|expect|describe|it|test)\s*\(|console\.(log|debug|info|warn|error|trace)|tracing::|println!|eprintln!|^\s*RegExp\(|new\s+RegExp\(/;
 function isUiFile(filePath) {
   if (!filePath) return false;
-  return UI_EXTENSIONS.has(path6.extname(filePath).toLowerCase());
+  return UI_EXTENSIONS.has(path7.extname(filePath).toLowerCase());
 }
 function isTextCheckableFile(filePath) {
   if (!filePath) return false;
-  return TEXT_EXTENSIONS.has(path6.extname(filePath).toLowerCase());
+  return TEXT_EXTENSIONS.has(path7.extname(filePath).toLowerCase());
 }
 function stripLineComments(line) {
   let quote = null;
@@ -20819,7 +20846,7 @@ function checkComposeLines(stripped, fileLabel, issues) {
 function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
-  const ext = filePath ? path6.extname(filePath).toLowerCase() : "";
+  const ext = filePath ? path7.extname(filePath).toLowerCase() : "";
   const isCssLike = ext === ".css" || ext === ".scss" || ext === ".sass" || ext === ".less";
   const isMarkupUi = ext === ".tsx" || ext === ".jsx" || ext === ".html" || ext === ".htm" || ext === ".vue" || ext === ".svelte";
   const isUnknownFile = !filePath || !ext;
@@ -20865,9 +20892,9 @@ function checkCommitMessage(msg) {
 function expandFileTargets(targets) {
   const files = [];
   for (const target of targets) {
-    const abs = path6.resolve(target);
-    if (!fs6.existsSync(abs)) continue;
-    const stat = fs6.statSync(abs);
+    const abs = path7.resolve(target);
+    if (!fs7.existsSync(abs)) continue;
+    const stat = fs7.statSync(abs);
     if (stat.isFile()) {
       files.push(abs);
       continue;
@@ -20878,17 +20905,17 @@ function expandFileTargets(targets) {
         const dir = stack.pop();
         let entries;
         try {
-          entries = fs6.readdirSync(dir, { withFileTypes: true });
+          entries = fs7.readdirSync(dir, { withFileTypes: true });
         } catch {
           continue;
         }
         for (const item of entries) {
           if (item.isDirectory()) {
             if (!IGNORED_DIRS.has(item.name)) {
-              stack.push(path6.join(dir, item.name));
+              stack.push(path7.join(dir, item.name));
             }
           } else if (item.isFile() && (isUiFile(item.name) || isTextCheckableFile(item.name))) {
-            files.push(path6.join(dir, item.name));
+            files.push(path7.join(dir, item.name));
           }
         }
       }
@@ -20921,8 +20948,8 @@ function checkFiles(filePaths, options = {}) {
   let hasStyles = false;
   let hasScrollbar = false;
   for (const absPath of expanded) {
-    const content = fs6.readFileSync(absPath, "utf8");
-    const rel = path6.relative(process.cwd(), absPath) || absPath;
+    const content = fs7.readFileSync(absPath, "utf8");
+    const rel = path7.relative(process.cwd(), absPath) || absPath;
     allIssues.push(...checkContent(content, rel, options));
     if (/\.(?:css|scss|sass|less)$/i.test(absPath) || /<style\b/i.test(content)) hasStyles = true;
     if (/::-webkit-scrollbar|kockers\.css/.test(content)) hasScrollbar = true;
@@ -21150,23 +21177,23 @@ function searchEntries(index, filter = {}) {
 var APP_RESOURCE_URI = "ui://kockers-craft/app.html";
 var APP_MIME_TYPE = "text/html;profile=mcp-app";
 var __filename = fileURLToPath2(import.meta.url);
-var __dirname = path7.dirname(__filename);
+var __dirname = path8.dirname(__filename);
 function resolveAppHtmlPath(rootDir) {
   if (process.env.KOCKERS_CRAFT_APP_HTML && process.env.KOCKERS_CRAFT_APP_HTML.trim()) {
-    return path7.resolve(process.env.KOCKERS_CRAFT_APP_HTML.trim());
+    return path8.resolve(process.env.KOCKERS_CRAFT_APP_HTML.trim());
   }
-  const sibling = path7.resolve(__dirname, "app.html");
-  if (fs7.existsSync(sibling)) {
+  const sibling = path8.resolve(__dirname, "app.html");
+  if (fs8.existsSync(sibling)) {
     return sibling;
   }
-  return path7.resolve(rootDir, "dist", "app.html");
+  return path8.resolve(rootDir, "dist", "app.html");
 }
 function readBundledAppHtml(rootDir) {
   const htmlPath = resolveAppHtmlPath(rootDir);
-  if (!fs7.existsSync(htmlPath)) {
+  if (!fs8.existsSync(htmlPath)) {
     throw new Error(`\u0424\u0430\u0439\u043B UI ${htmlPath} \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D. \u0417\u0430\u043F\u0443\u0441\u0442\u0438 "pnpm run build:ui".`);
   }
-  return fs7.readFileSync(htmlPath, "utf8");
+  return fs8.readFileSync(htmlPath, "utf8");
 }
 function formatEntryMarkdown(entry) {
   const meta2 = [
@@ -21455,6 +21482,7 @@ function createKockersCraftServer(customRootDir) {
                     items: { type: "string" }
                   },
                   notes: { type: "string" },
+                  folderIcon: { type: "string", enum: ["declined"], description: "declined \u2014 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C \u043E\u0442\u043A\u0430\u0437\u0430\u043B\u0441\u044F \u043E\u0442 \u0438\u043A\u043E\u043D\u043A\u0438 \u043F\u0430\u043F\u043A\u0438, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0442\u044C." },
                   updated: { type: "string" }
                 }
               }
@@ -21690,7 +21718,7 @@ function createKockersCraftServer(customRootDir) {
       if (toolName === "craft_audit") {
         const raw = typeof args.url === "string" ? args.url.trim() : "";
         if (!raw) throw new Error("\u0423\u043A\u0430\u0436\u0438 url \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B");
-        const url = /^[a-z]+:\/\//i.test(raw) ? raw : pathToFileURL(path7.resolve(raw)).href;
+        const url = /^[a-z]+:\/\//i.test(raw) ? raw : pathToFileURL(path8.resolve(raw)).href;
         const result = await runAudit({ url, outDir: typeof args.outDir === "string" ? args.outDir : void 0 });
         return {
           content: [{ type: "text", text: formatAuditReport(result) }],
@@ -21772,6 +21800,7 @@ function createKockersCraftServer(customRootDir) {
           ];
           if (resolved.styleId) lines.push(`- styleId: \`${resolved.styleId}\``);
           if (resolved.notes) lines.push(`- notes: ${resolved.notes}`);
+          if (resolved.folderIcon) lines.push(`- folderIcon: ${resolved.folderIcon}`);
           return {
             content: [{ type: "text", text: lines.join("\n") }],
             structuredContent: {
@@ -21860,7 +21889,7 @@ function createKockersCraftServer(customRootDir) {
         const dir = typeof args.dir === "string" && args.dir.trim() ? args.dir.trim() : void 0;
         const requireCwd = () => {
           const cwd = typeof args.cwd === "string" ? args.cwd.trim() : "";
-          if (!cwd || !path7.isAbsolute(cwd) || !fs7.existsSync(cwd) || !fs7.statSync(cwd).isDirectory()) {
+          if (!cwd || !path8.isAbsolute(cwd) || !fs8.existsSync(cwd) || !fs8.statSync(cwd).isDirectory()) {
             throw new Error("\u0414\u043B\u044F init \u0438 add \u0443\u043A\u0430\u0436\u0438 cwd \u2014 \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u043A \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u0439 \u043F\u0430\u043F\u043A\u0435 \u043F\u0440\u043E\u0435\u043A\u0442\u0430.");
           }
           return cwd;
@@ -21910,7 +21939,7 @@ ${res.imports.join("\n")}${tailwind}`;
       if (toolName === "open_kockers_craft") {
         const index = loadIndexFromDiskOrDist(rootDir);
         const projects = loadAllProjects(rootDir);
-        const writable = fs7.existsSync(path7.join(rootDir, "knowledge"));
+        const writable = fs8.existsSync(path8.join(rootDir, "knowledge"));
         const summary = `Kockers Craft: ${index.counts.total} \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A, ${index.counts.styles} \u0441\u0442\u0438\u043B\u0435\u0439 \u0434\u0438\u0437\u0430\u0439\u043D\u0430, ${projects.length} \u043F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 (v${index.version}).`;
         return {
           content: [{ type: "text", text: summary }],
@@ -21947,11 +21976,11 @@ ${res.imports.join("\n")}${tailwind}`;
 function isExecutedDirectly() {
   const entry = process.argv[1];
   if (!entry) return false;
-  if (!/^server\.(?:ts|js|mjs)$/i.test(path7.basename(entry))) return false;
+  if (!/^server\.(?:ts|js|mjs)$/i.test(path8.basename(entry))) return false;
   try {
-    return fs7.realpathSync(entry) === fs7.realpathSync(__filename);
+    return fs8.realpathSync(entry) === fs8.realpathSync(__filename);
   } catch {
-    return path7.resolve(entry) === path7.resolve(__filename);
+    return path8.resolve(entry) === path8.resolve(__filename);
   }
 }
 async function main() {

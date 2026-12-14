@@ -25,6 +25,8 @@ MCP: `craft_brief({ platforms, taskType, cwd })`. `taskType`: `new-app`, `redesi
 - `new-app`, `redesign` без стиля — покажи пользователю стили из брифа и дождись выбора.
 - Проекта нет в реестре и задача не `new-app` — спроси режим и сохрани: `craft projects set --id my-app --name "My App" --scope local --mode preserve --status approved --path "<папка проекта>"`.
 
+Если бриф пишет, что у папки проекта нет иконки, — один раз предложи сгенерировать её (скилл `folder-icon`). Отказ запиши: `craft projects set --id <id> --folder-icon declined` — тогда бриф больше не напомнит.
+
 ## Шаг 2. Кирпичи до вёрстки — СТОП
 
 Для `new-app` и `adopt-style` сначала kit, потом экран:

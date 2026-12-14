@@ -3019,6 +3019,7 @@ export function renderProjectEditorModal(
       match,
       ...(ignoreRules.length > 0 ? { ignoreRules } : {}),
       ...(notesInput.value.trim() ? { notes: notesInput.value.trim() } : {}),
+      ...(existing?.folderIcon ? { folderIcon: existing.folderIcon } : {}),
     };
 
     saveBtn.classList.add("is-busy");
