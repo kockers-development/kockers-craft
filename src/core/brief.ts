@@ -49,6 +49,7 @@ export interface BriefSelectedStyle {
   name: string;
   tagline: string;
   kit: boolean;
+  kitStacks: string[];
   card: string[];
 }
 
@@ -423,19 +424,31 @@ export function buildBrief(
       name: found.name,
       tagline: found.tagline,
       kit: Boolean(found.kit),
+      kitStacks: found.kitStacks ?? [],
       card: buildStyleCard(found),
     };
   }
 
   const styleFrozen = suppressStyleSelection && !selectedStyle;
+  const kitStacks = selectedStyle?.kitStacks ?? [];
+  const composeKit = platforms.includes("android-compose") && kitStacks.includes("android-compose");
+  const webStacks = kitStacks.filter((s) => s !== "android-compose").join("|");
+  const kitInit = composeKit
+    ? `craft init --style ${selectedStyle?.id} --stack android-compose --package <пакет>`
+    : webStacks
+      ? `craft init --style ${selectedStyle?.id} --stack ${webStacks}`
+      : "";
+  const kitAdd = composeKit
+    ? "craft component add button card field --stack android-compose --package <пакет>"
+    : "craft component add select dialog card";
   const pipeline = styleFrozen
     ? [
         "Сохраняй дизайн проекта: правь только то, что просит задача, и устраняй анти-паттерны ниже.",
         "Перед сдачей — `craft_check` по изменённым файлам до 0 ошибок.",
       ]
     : [
-        selectedStyle?.kit
-          ? `Подключи набор: \`craft init --style ${selectedStyle.id} --stack react|html\` (MCP: \`craft_kit\` action init), компоненты — \`craft component add select dialog card\`.`
+        selectedStyle?.kit && kitInit
+          ? `Подключи набор: \`${kitInit}\` (MCP: \`craft_kit\` action init), компоненты — \`${kitAdd}\`.`
           : selectedStyle
             ? `Возьми токены и гайд: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.`
             : "Согласуй стиль с пользователем (выбор выше), затем подключи его набор через `craft init`.",

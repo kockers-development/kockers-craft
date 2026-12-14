@@ -746,7 +746,15 @@ export function loadKnowledge(
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
-          if (fs.existsSync(path.join(styleAbsDir, "kit", "registry.json"))) validatedStyle.style.kit = true;
+          const registryPath = path.join(styleAbsDir, "kit", "registry.json");
+          if (fs.existsSync(registryPath)) {
+            const core = (JSON.parse(fs.readFileSync(registryPath, "utf8")) as { core?: { files?: string[]; compose?: unknown } }).core;
+            validatedStyle.style.kit = true;
+            validatedStyle.style.kitStacks = [
+              ...(core?.files?.length ? ["react", "html"] : []),
+              ...(core?.compose ? ["android-compose"] : []),
+            ];
+          }
           styles.push(validatedStyle.style);
         }
       }

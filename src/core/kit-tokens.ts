@@ -152,7 +152,10 @@ export function buildStyleKits(rootDir: string): string[] {
   for (const id of fs.readdirSync(stylesDir)) {
     const kitDir = path.join(stylesDir, id, "kit");
     const tokensPath = path.join(stylesDir, id, "tokens.json");
-    if (!fs.existsSync(kitDir) || !fs.existsSync(tokensPath)) continue;
+    const registryPath = path.join(kitDir, "registry.json");
+    if (!fs.existsSync(registryPath) || !fs.existsSync(tokensPath)) continue;
+    const registry = JSON.parse(fs.readFileSync(registryPath, "utf8")) as { core?: { files?: string[] } };
+    if (!registry.core?.files?.includes("tokens.css")) continue;
     const tokens = JSON.parse(fs.readFileSync(tokensPath, "utf8")) as KitTokens;
     if (!Array.isArray(tokens.color?.themes)) continue;
     const { tokensCss, tailwindCss } = renderKitCss(tokens);

@@ -19352,7 +19352,15 @@ function loadKnowledge(rootDir, options = {}) {
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
-          if (fs4.existsSync(path4.join(styleAbsDir, "kit", "registry.json"))) validatedStyle.style.kit = true;
+          const registryPath = path4.join(styleAbsDir, "kit", "registry.json");
+          if (fs4.existsSync(registryPath)) {
+            const core = JSON.parse(fs4.readFileSync(registryPath, "utf8")).core;
+            validatedStyle.style.kit = true;
+            validatedStyle.style.kitStacks = [
+              ...core?.files?.length ? ["react", "html"] : [],
+              ...core?.compose ? ["android-compose"] : []
+            ];
+          }
           styles.push(validatedStyle.style);
         }
       }
@@ -19727,15 +19735,21 @@ function buildBrief(index, options = {}) {
       name: found.name,
       tagline: found.tagline,
       kit: Boolean(found.kit),
+      kitStacks: found.kitStacks ?? [],
       card: buildStyleCard(found)
     };
   }
   const styleFrozen = suppressStyleSelection && !selectedStyle;
+  const kitStacks = selectedStyle?.kitStacks ?? [];
+  const composeKit = platforms.includes("android-compose") && kitStacks.includes("android-compose");
+  const webStacks = kitStacks.filter((s) => s !== "android-compose").join("|");
+  const kitInit = composeKit ? `craft init --style ${selectedStyle?.id} --stack android-compose --package <\u043F\u0430\u043A\u0435\u0442>` : webStacks ? `craft init --style ${selectedStyle?.id} --stack ${webStacks}` : "";
+  const kitAdd = composeKit ? "craft component add button card field --stack android-compose --package <\u043F\u0430\u043A\u0435\u0442>" : "craft component add select dialog card";
   const pipeline = styleFrozen ? [
     "\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0439 \u0434\u0438\u0437\u0430\u0439\u043D \u043F\u0440\u043E\u0435\u043A\u0442\u0430: \u043F\u0440\u0430\u0432\u044C \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u043E, \u0447\u0442\u043E \u043F\u0440\u043E\u0441\u0438\u0442 \u0437\u0430\u0434\u0430\u0447\u0430, \u0438 \u0443\u0441\u0442\u0440\u0430\u043D\u044F\u0439 \u0430\u043D\u0442\u0438-\u043F\u0430\u0442\u0442\u0435\u0440\u043D\u044B \u043D\u0438\u0436\u0435.",
     "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
   ] : [
-    selectedStyle?.kit ? `\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u043D\u0430\u0431\u043E\u0440: \`craft init --style ${selectedStyle.id} --stack react|html\` (MCP: \`craft_kit\` action init), \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B \u2014 \`craft component add select dialog card\`.` : selectedStyle ? `\u0412\u043E\u0437\u044C\u043C\u0438 \u0442\u043E\u043A\u0435\u043D\u044B \u0438 \u0433\u0430\u0439\u0434: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.` : "\u0421\u043E\u0433\u043B\u0430\u0441\u0443\u0439 \u0441\u0442\u0438\u043B\u044C \u0441 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C (\u0432\u044B\u0431\u043E\u0440 \u0432\u044B\u0448\u0435), \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u0435\u0433\u043E \u043D\u0430\u0431\u043E\u0440 \u0447\u0435\u0440\u0435\u0437 `craft init`.",
+    selectedStyle?.kit && kitInit ? `\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u043D\u0430\u0431\u043E\u0440: \`${kitInit}\` (MCP: \`craft_kit\` action init), \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B \u2014 \`${kitAdd}\`.` : selectedStyle ? `\u0412\u043E\u0437\u044C\u043C\u0438 \u0442\u043E\u043A\u0435\u043D\u044B \u0438 \u0433\u0430\u0439\u0434: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.` : "\u0421\u043E\u0433\u043B\u0430\u0441\u0443\u0439 \u0441\u0442\u0438\u043B\u044C \u0441 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C (\u0432\u044B\u0431\u043E\u0440 \u0432\u044B\u0448\u0435), \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u0435\u0433\u043E \u043D\u0430\u0431\u043E\u0440 \u0447\u0435\u0440\u0435\u0437 `craft init`.",
     "\u0421\u043E\u0431\u0438\u0440\u0430\u0439 \u044D\u043A\u0440\u0430\u043D \u043F\u043E \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0435\u043C\u0443 \u0440\u0435\u0446\u0435\u043F\u0442\u0443 \u0442\u043E\u043B\u044C\u043A\u043E \u0438\u0437 \u043A\u043B\u0430\u0441\u0441\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u043D\u0430\u0431\u043E\u0440\u0430: \u043D\u0438\u043A\u0430\u043A\u0438\u0445 \u0441\u0432\u043E\u0438\u0445 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043E\u0432, \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0445 select \u0438 \u0434\u0430\u0442, \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0445 \u043E\u0442\u0441\u0442\u0443\u043F\u043E\u0432 \u0438 \u0446\u0432\u0435\u0442\u043E\u0432.",
     "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0438 `craft_audit` \u043F\u043E \u0436\u0438\u0432\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u043E\u0431\u0430 \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
   ];
@@ -19838,6 +19852,9 @@ ${themeBlock(`:root:not([data-theme="${first}"])`, second, "  ")}
 }
 
 // src/core/kit.ts
+var KIT_STACKS = ["html", "react", "android-compose"];
+var PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+var DEFAULT_PACKAGE = "ui.kockers";
 var STYLE_ID_RE2 = /^[a-z0-9][a-z0-9-]*$/;
 function kitRoot(rootDir, styleId) {
   if (!STYLE_ID_RE2.test(styleId)) throw new Error(`\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: "${styleId}".`);
@@ -19867,7 +19884,7 @@ function listKitComponents(rootDir, styleId) {
   return loadKitRegistry(rootDir, styleId).components.map((c) => ({
     name: c.name,
     title: c.title,
-    stacks: [c.html ? "html" : null, c.react ? "react" : null].filter((s) => s !== null),
+    stacks: KIT_STACKS.filter((s) => componentFiles(c, s).length > 0),
     peerDependencies: c.react?.peerDependencies ?? []
   }));
 }
@@ -19884,19 +19901,32 @@ function resolveComponents(registry2, names, stack) {
     }
     if (seen.has(comp.name)) return;
     seen.add(comp.name);
-    if (stack === "react") {
-      if (!comp.react) throw new Error(`\u0423 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 "${comp.name}" \u043D\u0435\u0442 React-\u0432\u0435\u0440\u0441\u0438\u0438, \u0432\u043E\u0437\u044C\u043C\u0438 --stack html.`);
-      for (const dep of comp.react.registryDeps) visit(dep, comp.name);
-    } else if (!comp.html) {
-      throw new Error(`\u0423 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 "${comp.name}" \u043D\u0435\u0442 HTML-\u0441\u043D\u0438\u043F\u043F\u0435\u0442\u0430, \u0432\u043E\u0437\u044C\u043C\u0438 --stack react.`);
+    if (componentFiles(comp, stack).length === 0) {
+      const other = KIT_STACKS.filter((s) => componentFiles(comp, s).length > 0).join(" \u0438\u043B\u0438 ");
+      throw new Error(`\u0423 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 "${comp.name}" \u043D\u0435\u0442 \u0432\u0435\u0440\u0441\u0438\u0438 \u0434\u043B\u044F ${stack}${other ? `, \u0432\u043E\u0437\u044C\u043C\u0438 --stack ${other}` : ""}.`);
     }
+    const deps = stack === "react" ? comp.react?.registryDeps : stack === "android-compose" ? comp.compose?.registryDeps : [];
+    for (const dep of deps ?? []) visit(dep, comp.name);
     ordered.push(comp);
   };
   for (const n of names) visit(n);
   return ordered;
 }
 function componentFiles(comp, stack) {
-  return stack === "react" ? comp.react?.files ?? [] : comp.html ? [comp.html] : [];
+  if (stack === "react") return comp.react?.files ?? [];
+  if (stack === "android-compose") return comp.compose?.files ?? [];
+  return comp.html ? [comp.html] : [];
+}
+function composePackage(pkg) {
+  const value = pkg?.trim() || DEFAULT_PACKAGE;
+  if (!PACKAGE_RE.test(value)) throw new Error(`\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u043F\u0430\u043A\u0435\u0442 Kotlin: "${value}" (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, com.example.app.ui.kockers).`);
+  return value;
+}
+function composeDir(pkg) {
+  return `app/src/main/java/${pkg.replaceAll(".", "/")}`;
+}
+function readKitFile(abs, pkg) {
+  return pkg === null ? fs5.readFileSync(abs) : fs5.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
 }
 function getKitComponent(rootDir, styleId, name, stack) {
   const base = kitRoot(rootDir, styleId);
@@ -19907,9 +19937,9 @@ function getKitComponent(rootDir, styleId, name, stack) {
     name: comp.name,
     title: comp.title,
     stack,
-    usage: comp.usage,
-    registryDeps: comp.react?.registryDeps ?? [],
-    peerDependencies: comp.react?.peerDependencies ?? [],
+    usage: stack === "android-compose" ? comp.compose?.usage ?? comp.usage : comp.usage,
+    registryDeps: (stack === "android-compose" ? comp.compose?.registryDeps : comp.react?.registryDeps) ?? [],
+    peerDependencies: stack === "react" ? comp.react?.peerDependencies ?? [] : [],
     files: componentFiles(comp, stack).map(read),
     docs: comp.docs ? read(comp.docs).content : void 0
   };
@@ -19933,6 +19963,10 @@ function initKit(rootDir, opts) {
   const registry2 = loadKitRegistry(rootDir, opts.style);
   if (opts.accent !== void 0 && !KIT_ACCENTS.includes(opts.accent)) {
     throw new Error(`\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u0430\u043A\u0446\u0435\u043D\u0442 "${opts.accent}". \u0414\u043E\u0441\u0442\u0443\u043F\u043D\u044B: ${KIT_ACCENTS.join(", ")}.`);
+  }
+  if (opts.stack === "android-compose") return initComposeKit(base, registry2, opts);
+  if (registry2.core.files.length === 0) {
+    throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${opts.style}" \u043D\u0435\u0442 \u0432\u0435\u0431-\u043D\u0430\u0431\u043E\u0440\u0430, \u0432\u043E\u0437\u044C\u043C\u0438 --stack android-compose.`);
   }
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results = [];
@@ -19962,19 +19996,43 @@ function initKit(rootDir, opts) {
     tailwind: fill(registry2.core.tailwind)
   };
 }
+function initComposeKit(base, registry2, opts) {
+  const core = registry2.core.compose;
+  if (!core) throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${opts.style}" \u043D\u0435\u0442 \u043D\u0430\u0431\u043E\u0440\u0430 \u0434\u043B\u044F android-compose.`);
+  if (opts.accent !== void 0) throw new Error("\u0410\u043A\u0446\u0435\u043D\u0442 \u0434\u043B\u044F android-compose \u0437\u0430\u0434\u0430\u0451\u0442\u0441\u044F \u0432 Tokens.kt \u043F\u043E\u0441\u043B\u0435 init.");
+  const pkg = composePackage(opts.package);
+  const target = insideOf(opts.cwd, opts.dir ?? composeDir(pkg));
+  const results = [];
+  for (const rel of core.files) {
+    writeFile(insideOf(target, path5.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+  }
+  return {
+    style: opts.style,
+    stack: opts.stack,
+    dir: importDir(opts.cwd, target),
+    package: pkg,
+    accent: null,
+    files: results,
+    imports: core.setup.map((l) => l.replaceAll("{package}", pkg)),
+    tailwind: []
+  };
+}
 function addKitComponents(rootDir, opts) {
   if (opts.names.length === 0) throw new Error("\u0423\u043A\u0430\u0436\u0438 \u0445\u043E\u0442\u044F \u0431\u044B \u043E\u0434\u0438\u043D \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442.");
   const base = kitRoot(rootDir, opts.style);
   const registry2 = loadKitRegistry(rootDir, opts.style);
   const comps = resolveComponents(registry2, opts.names, opts.stack);
-  const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/components/ui" : "kockers/components"));
+  const compose = opts.stack === "android-compose";
+  const pkg = compose ? composePackage(opts.package) : null;
+  const defaultDir = pkg !== null ? composeDir(pkg) : opts.stack === "react" ? "src/components/ui" : "kockers/components";
+  const target = insideOf(opts.cwd, opts.dir ?? defaultDir);
   const results = [];
   const done = /* @__PURE__ */ new Set();
   for (const comp of comps) {
     for (const rel of componentFiles(comp, opts.stack)) {
       if (done.has(rel)) continue;
       done.add(rel);
-      writeFile(insideOf(target, path5.basename(rel)), fs5.readFileSync(insideOf(base, rel)), Boolean(opts.force), results, opts.cwd);
+      writeFile(insideOf(target, path5.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
     }
   }
   const requested = new Set(opts.names.map((n) => n.trim().toLowerCase()));
@@ -19984,8 +20042,8 @@ function addKitComponents(rootDir, opts) {
     dir: importDir(opts.cwd, target),
     components: comps.map((c) => c.name),
     files: results,
-    peerDependencies: [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
-    usage: comps.filter((c) => requested.has(c.name)).map((c) => ({ name: c.name, usage: c.usage }))
+    peerDependencies: compose ? [] : [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
+    usage: comps.filter((c) => requested.has(c.name)).map((c) => ({ name: c.name, usage: compose ? c.compose?.usage ?? c.usage : c.usage }))
   };
 }
 
@@ -20632,7 +20690,8 @@ var STRICT_STYLE_RULES = /* @__PURE__ */ new Set([
   "card-colored-border",
   "input-not-pill",
   "light-weight-control",
-  "missing-custom-scrollbar"
+  "missing-custom-scrollbar",
+  "compose-side-stripe"
 ]);
 var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
 var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, card: 28, control: 999, full: 999 };
@@ -20724,6 +20783,39 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
     }
   }
 }
+var COMPOSE_STRIPE_RE = /\.width\(\s*[1-6](?:\.\d+)?\.dp\s*\)[^\n]*(?:\n[^\n]*){0,2}?\.fillMaxHeight\(\)|\.fillMaxHeight\(\)[^\n]*(?:\n[^\n]*){0,2}?\.width\(\s*[1-6](?:\.\d+)?\.dp\s*\)/g;
+var COMPOSE_CLICK_RE = /\.(?:clickable|combinedClickable|toggleable|selectable)\s*[({]/g;
+var COMPOSE_SMALL_SIZE_RE = /\.(?:size|height|requiredSize|requiredHeight)\(\s*(\d+(?:\.\d+)?)\.dp\s*[,)]/g;
+function checkComposeLines(stripped, fileLabel, issues) {
+  const lines = stripped.split(/\r?\n/);
+  const push = (ruleId, entryId, severity, index, message, suggestion) => {
+    const line = lineNumberAt(stripped, index);
+    issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
+  };
+  const rounded = /RoundedCornerShape|CircleShape|\.clip\(/.test(stripped);
+  COMPOSE_STRIPE_RE.lastIndex = 0;
+  let m;
+  while (rounded && (m = COMPOSE_STRIPE_RE.exec(stripped)) !== null) {
+    const window = stripped.slice(m.index, m.index + m[0].length + 160);
+    if (!/\.background\(/.test(window)) continue;
+    push("compose-side-stripe", "anti-patterns/side-border-on-rounded-card", "error", m.index, "\u0426\u0432\u0435\u0442\u043D\u0430\u044F \u043F\u043E\u043B\u043E\u0441\u043A\u0430 \u0441\u0431\u043E\u043A\u0443 (width \u0434\u043E 6.dp + fillMaxHeight) \u0443 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u0433\u043E \u0431\u043B\u043E\u043A\u0430", "\u041E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438, \u0430 \u0441\u0442\u0430\u0442\u0443\u0441 \u043F\u043E\u043A\u0430\u0436\u0438 \u0438\u043A\u043E\u043D\u043A\u043E\u0439, \u0431\u0435\u0439\u0434\u0436\u0435\u043C \u0438\u043B\u0438 \u0442\u043E\u0447\u043A\u043E\u0439 \u0432\u043D\u0443\u0442\u0440\u0438 \u043E\u0442\u0441\u0442\u0443\u043F\u0430");
+  }
+  COMPOSE_CLICK_RE.lastIndex = 0;
+  while ((m = COMPOSE_CLICK_RE.exec(stripped)) !== null) {
+    const before = stripped.slice(Math.max(0, m.index - 600), m.index);
+    const start = Math.max(before.lastIndexOf("Modifier"), before.lastIndexOf("modifier"));
+    if (start < 0) continue;
+    const chain = before.slice(start);
+    if (/minimumInteractiveComponentSize|IconButton/.test(chain)) continue;
+    COMPOSE_SMALL_SIZE_RE.lastIndex = 0;
+    let s;
+    while ((s = COMPOSE_SMALL_SIZE_RE.exec(chain)) !== null) {
+      if (Number(s[1]) >= 48) continue;
+      push("compose-touch-target", "android-compose/touch-targets-and-safe-area", "warning", m.index, `\u041A\u043B\u0438\u043A\u0430\u0431\u0435\u043B\u044C\u043D\u044B\u0439 \u044D\u043B\u0435\u043C\u0435\u043D\u0442 ${s[1]}.dp \u043C\u0435\u043D\u044C\u0448\u0435 \u0437\u043E\u043D\u044B \u043A\u0430\u0441\u0430\u043D\u0438\u044F 48.dp`, "\u0414\u043E\u0431\u0430\u0432\u044C Modifier.minimumInteractiveComponentSize() \u043F\u0435\u0440\u0435\u0434 \u0440\u0430\u0437\u043C\u0435\u0440\u043E\u043C \u0438\u043B\u0438 \u0443\u0432\u0435\u043B\u0438\u0447\u044C \u044D\u043B\u0435\u043C\u0435\u043D\u0442 \u0434\u043E 48.dp");
+      break;
+    }
+  }
+}
 function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
@@ -20736,6 +20828,7 @@ function checkContent(content, filePath, options = {}) {
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
     if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
   }
+  if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
     checkRuTextLines(content, fileLabel, treatAsPlain, issues);
@@ -21231,13 +21324,14 @@ function createKockersCraftServer(customRootDir) {
         {
           name: "craft_kit",
           title: "\u0413\u043E\u0442\u043E\u0432\u044B\u0439 \u043D\u0430\u0431\u043E\u0440 \u0441\u0442\u0438\u043B\u044F (kit)",
-          description: "\u041D\u0430\u0431\u043E\u0440 \u0442\u043E\u043A\u0435\u043D\u043E\u0432, CSS, \u0448\u0440\u0438\u0444\u0442\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u0441\u0442\u0438\u043B\u044F. action=list \u2014 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B; get \u2014 \u043A\u043E\u0434 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 \u0438 \u0435\u0433\u043E \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F; init \u2014 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0442\u043E\u043A\u0435\u043D\u044B, kockers.css, kockers.js, tailwind.css \u0438 \u0448\u0440\u0438\u0444\u0442\u044B \u0432 \u043F\u0440\u043E\u0435\u043A\u0442; add \u2014 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B (React \u2014 \u0441 \u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u0441\u0442\u044F\u043C\u0438 \u0438\u0437 \u0440\u0435\u0435\u0441\u0442\u0440\u0430). \u0414\u043B\u044F init \u0438 add \u043D\u0443\u0436\u0435\u043D \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0439 cwd \u043F\u0440\u043E\u0435\u043A\u0442\u0430; dir \u0437\u0430\u0434\u0430\u0451\u0442\u0441\u044F \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u043D\u0435\u0433\u043E \u0438 \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0432\u044B\u0445\u043E\u0434\u0438\u0442\u044C \u0437\u0430 \u0435\u0433\u043E \u043F\u0440\u0435\u0434\u0435\u043B\u044B. \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0435 \u0444\u0430\u0439\u043B\u044B \u043D\u0435 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0431\u0435\u0437 force.",
+          description: "\u041D\u0430\u0431\u043E\u0440 \u0442\u043E\u043A\u0435\u043D\u043E\u0432, CSS, \u0448\u0440\u0438\u0444\u0442\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u0441\u0442\u0438\u043B\u044F. action=list \u2014 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B; get \u2014 \u043A\u043E\u0434 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 \u0438 \u0435\u0433\u043E \u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F; init \u2014 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0442\u043E\u043A\u0435\u043D\u044B, kockers.css, kockers.js, tailwind.css \u0438 \u0448\u0440\u0438\u0444\u0442\u044B \u0432 \u043F\u0440\u043E\u0435\u043A\u0442; add \u2014 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B (React \u0438 Compose \u2014 \u0441 \u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u0441\u0442\u044F\u043C\u0438 \u0438\u0437 \u0440\u0435\u0435\u0441\u0442\u0440\u0430). \u0414\u043B\u044F android-compose init \u043A\u043E\u043F\u0438\u0440\u0443\u0435\u0442 Theme.kt, Tokens.kt, Shapes.kt \u0438 Typography.kt \u0432 \u043F\u0430\u043A\u0435\u0442 package. \u0414\u043B\u044F init \u0438 add \u043D\u0443\u0436\u0435\u043D \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0439 cwd \u043F\u0440\u043E\u0435\u043A\u0442\u0430; dir \u0437\u0430\u0434\u0430\u0451\u0442\u0441\u044F \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u043D\u0435\u0433\u043E \u0438 \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0432\u044B\u0445\u043E\u0434\u0438\u0442\u044C \u0437\u0430 \u0435\u0433\u043E \u043F\u0440\u0435\u0434\u0435\u043B\u044B. \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0435 \u0444\u0430\u0439\u043B\u044B \u043D\u0435 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0431\u0435\u0437 force.",
           inputSchema: {
             type: "object",
             properties: {
               action: { type: "string", enum: ["list", "get", "init", "add"] },
               style: { type: "string", description: "\u0418\u0434\u0435\u043D\u0442\u0438\u0444\u0438\u043A\u0430\u0442\u043E\u0440 \u0441\u0442\u0438\u043B\u044F, \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E kockers-soft-minimal." },
-              stack: { type: "string", enum: ["html", "react"], description: "\u0421\u0442\u0435\u043A: html \u0438\u043B\u0438 react (\u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E react)." },
+              stack: { type: "string", enum: ["html", "react", "android-compose"], description: "\u0421\u0442\u0435\u043A: html, react \u0438\u043B\u0438 android-compose (\u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E react)." },
+              package: { type: "string", description: "\u0414\u043B\u044F android-compose: \u043F\u0430\u043A\u0435\u0442 Kotlin, \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440 com.example.app.ui.kockers." },
               name: { type: "string", description: "\u041A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442 \u0434\u043B\u044F action=get." },
               names: { type: "array", items: { type: "string" }, description: "\u041A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B \u0434\u043B\u044F action=add." },
               cwd: { type: "string", description: "\u0410\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u043A \u043A\u043E\u0440\u043D\u044E \u043F\u0440\u043E\u0435\u043A\u0442\u0430 (\u0434\u043B\u044F init \u0438 add)." },
@@ -21760,7 +21854,8 @@ function createKockersCraftServer(customRootDir) {
       if (toolName === "craft_kit") {
         const action = typeof args.action === "string" ? args.action : "list";
         const style = typeof args.style === "string" && args.style.trim() ? args.style.trim() : "kockers-soft-minimal";
-        const stack = args.stack === "html" ? "html" : "react";
+        const stack = args.stack === "html" || args.stack === "android-compose" ? args.stack : "react";
+        const pkg = typeof args.package === "string" ? args.package : void 0;
         const force = args.force === true;
         const dir = typeof args.dir === "string" && args.dir.trim() ? args.dir.trim() : void 0;
         const requireCwd = () => {
@@ -21788,19 +21883,20 @@ ${f.content}`)].join("\n");
         }
         if (action === "init") {
           const accent = typeof args.accent === "string" ? args.accent : void 0;
-          const res = initKit(rootDir, { style, stack, cwd: requireCwd(), dir, accent, icons: args.icons === true, force });
+          const res = initKit(rootDir, { style, stack, cwd: requireCwd(), dir, accent, icons: args.icons === true, force, package: pkg });
+          const tailwind = res.tailwind.length ? `
+
+Tailwind v4:
+${res.tailwind.join("\n")}` : "";
           const text = `${fileLines(res.files)}
 
 \u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435:
-${res.imports.join("\n")}
-
-Tailwind v4:
-${res.tailwind.join("\n")}`;
+${res.imports.join("\n")}${tailwind}`;
           return { content: [{ type: "text", text }], structuredContent: res };
         }
         if (action === "add") {
           const names = Array.isArray(args.names) ? args.names.filter((n) => typeof n === "string") : [];
-          const res = addKitComponents(rootDir, { style, stack, names, cwd: requireCwd(), dir, force });
+          const res = addKitComponents(rootDir, { style, stack, names, cwd: requireCwd(), dir, force, package: pkg });
           const peers = res.peerDependencies.length ? `
 
 \u0417\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u0441\u0442\u0438: ${res.peerDependencies.join(" ")}` : "";

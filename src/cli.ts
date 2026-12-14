@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { buildBrief } from "./core/brief.js";
 import { agentsSnippet, formatSetupReport, setupAgents } from "./core/adapters.js";
 import { formatAuditReport, runAudit } from "./core/auditor.js";
-import { addKitComponents, initKit, listKitComponents, type KitStack } from "./core/kit.js";
+import { addKitComponents, initKit, KIT_STACKS, listKitComponents, type KitStack } from "./core/kit.js";
 import {
   checkCommitMessage,
   checkContent,
@@ -115,9 +115,9 @@ function printHelp(): void {
     "  craft projects resolve [--cwd <dir>] [--id <id>] [--file <path>] [--json]",
     "  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes \"...\"] [--json]",
     "  craft projects remove --id <id> --scope org|local [--json]",
-    "  craft init --style <id> --stack html|react [--dir ./src/kockers] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
+    "  craft init --style <id> --stack html|react|android-compose [--dir ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
     "  craft component list --style <id> [--json]",
-    "  craft component add <имена...> --style <id> [--stack react|html] [--dir ./src/components/ui] [--force] [--json]",
+    "  craft component add <имена...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     "  craft check <files...> [--style <id>] [--commit-msg \"...\"] [--json]",
     "  craft audit <url|file.html> [--out <dir>] [--json]",
     "  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body \"...\"] [--json]",
@@ -408,10 +408,11 @@ async function run(): Promise<void> {
   if (command === "init" || command === "component" || command === "components") {
     const style = getStringFlag(flags, "style") ?? "kockers-soft-minimal";
     const stackRaw = getStringFlag(flags, "stack") ?? (command === "init" ? undefined : "react");
-    if (stackRaw !== "html" && stackRaw !== "react") {
-      throw new Error("Укажи --stack html или --stack react.");
+    if (!(KIT_STACKS as readonly string[]).includes(stackRaw ?? "")) {
+      throw new Error("Укажи --stack html, react или android-compose.");
     }
-    const stack: KitStack = stackRaw;
+    const stack = stackRaw as KitStack;
+    const pkg = getStringFlag(flags, "package");
     const cwd = process.cwd();
     const dir = getStringFlag(flags, "dir");
     const force = Boolean(flags.force);
@@ -423,15 +424,18 @@ async function run(): Promise<void> {
     };
 
     if (command === "init") {
-      const res = initKit(rootDir, { style, stack, cwd, dir, accent: getStringFlag(flags, "accent"), icons: Boolean(flags.icons), force });
+      const res = initKit(rootDir, { style, stack, cwd, dir, accent: getStringFlag(flags, "accent"), icons: Boolean(flags.icons), force, package: pkg });
       if (asJson) {
         printJson({ ...res, agentsSnippet: agentsSnippet(res.style) });
         return;
       }
       process.stdout.write(`Набор стиля ${res.style} скопирован в ${res.dir}:\n`);
       printFiles(res.files);
-      process.stdout.write(`\nПодключи в ${stack === "react" ? "точке входа приложения" : "<head>"}:\n${res.imports.map((l) => `  ${l}`).join("\n")}\n`);
-      process.stdout.write(`\nС Tailwind v4 — в главном CSS:\n${res.tailwind.map((l) => `  ${l}`).join("\n")}\n`);
+      const where = stack === "android-compose" ? "build.gradle.kts и Activity" : stack === "react" ? "точке входа приложения" : "<head>";
+      process.stdout.write(`\nПодключи в ${where}:\n${res.imports.map((l) => `  ${l}`).join("\n")}\n`);
+      if (res.tailwind.length) {
+        process.stdout.write(`\nС Tailwind v4 — в главном CSS:\n${res.tailwind.map((l) => `  ${l}`).join("\n")}\n`);
+      }
       process.stdout.write(`\nДопиши в AGENTS.md или CLAUDE.md проекта:\n${agentsSnippet(res.style)}\n`);
       return;
     }
@@ -450,7 +454,7 @@ async function run(): Promise<void> {
       return;
     }
     if (sub === "add") {
-      const res = addKitComponents(rootDir, { style, stack, names: positionals.slice(2), cwd, dir, force });
+      const res = addKitComponents(rootDir, { style, stack, names: positionals.slice(2), cwd, dir, force, package: pkg });
       if (asJson) {
         printJson(res);
         return;

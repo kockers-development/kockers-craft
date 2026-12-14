@@ -2,7 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { KIT_ACCENTS, renderKitCss, withAccent, type KitAccent, type KitTokens } from "./kit-tokens.js";
 
-export type KitStack = "html" | "react";
+export type KitStack = "html" | "react" | "android-compose";
+
+export const KIT_STACKS: readonly KitStack[] = ["html", "react", "android-compose"];
+
+const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+const DEFAULT_PACKAGE = "ui.kockers";
 
 export interface KitComponent {
   name: string;
@@ -10,12 +15,13 @@ export interface KitComponent {
   docs?: string;
   html?: string;
   react?: { files: string[]; registryDeps: string[]; peerDependencies: string[] };
+  compose?: { files: string[]; registryDeps: string[]; usage: string };
   usage: string;
 }
 
 export interface KitRegistry {
   style: string;
-  core: { files: string[]; html: string[]; react: string[]; tailwind: string[] };
+  core: { files: string[]; html: string[]; react: string[]; tailwind: string[]; compose?: { files: string[]; setup: string[] } };
   components: KitComponent[];
 }
 
@@ -58,7 +64,7 @@ export function listKitComponents(rootDir: string, styleId: string) {
   return loadKitRegistry(rootDir, styleId).components.map((c) => ({
     name: c.name,
     title: c.title,
-    stacks: [c.html ? "html" : null, c.react ? "react" : null].filter((s): s is KitStack => s !== null),
+    stacks: KIT_STACKS.filter((s) => componentFiles(c, s).length > 0),
     peerDependencies: c.react?.peerDependencies ?? [],
   }));
 }
@@ -76,12 +82,12 @@ function resolveComponents(registry: KitRegistry, names: string[], stack: KitSta
     }
     if (seen.has(comp.name)) return;
     seen.add(comp.name);
-    if (stack === "react") {
-      if (!comp.react) throw new Error(`У компонента "${comp.name}" нет React-версии, возьми --stack html.`);
-      for (const dep of comp.react.registryDeps) visit(dep, comp.name);
-    } else if (!comp.html) {
-      throw new Error(`У компонента "${comp.name}" нет HTML-сниппета, возьми --stack react.`);
+    if (componentFiles(comp, stack).length === 0) {
+      const other = KIT_STACKS.filter((s) => componentFiles(comp, s).length > 0).join(" или ");
+      throw new Error(`У компонента "${comp.name}" нет версии для ${stack}${other ? `, возьми --stack ${other}` : ""}.`);
     }
+    const deps = stack === "react" ? comp.react?.registryDeps : stack === "android-compose" ? comp.compose?.registryDeps : [];
+    for (const dep of deps ?? []) visit(dep, comp.name);
     ordered.push(comp);
   };
   for (const n of names) visit(n);
@@ -89,7 +95,23 @@ function resolveComponents(registry: KitRegistry, names: string[], stack: KitSta
 }
 
 function componentFiles(comp: KitComponent, stack: KitStack): string[] {
-  return stack === "react" ? (comp.react?.files ?? []) : comp.html ? [comp.html] : [];
+  if (stack === "react") return comp.react?.files ?? [];
+  if (stack === "android-compose") return comp.compose?.files ?? [];
+  return comp.html ? [comp.html] : [];
+}
+
+function composePackage(pkg: string | undefined): string {
+  const value = pkg?.trim() || DEFAULT_PACKAGE;
+  if (!PACKAGE_RE.test(value)) throw new Error(`Некорректный пакет Kotlin: "${value}" (например, com.example.app.ui.kockers).`);
+  return value;
+}
+
+function composeDir(pkg: string): string {
+  return `app/src/main/java/${pkg.replaceAll(".", "/")}`;
+}
+
+function readKitFile(abs: string, pkg: string | null): string | Buffer {
+  return pkg === null ? fs.readFileSync(abs) : fs.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
 }
 
 export function getKitComponent(rootDir: string, styleId: string, name: string, stack: KitStack) {
@@ -101,9 +123,9 @@ export function getKitComponent(rootDir: string, styleId: string, name: string, 
     name: comp.name,
     title: comp.title,
     stack,
-    usage: comp.usage,
-    registryDeps: comp.react?.registryDeps ?? [],
-    peerDependencies: comp.react?.peerDependencies ?? [],
+    usage: stack === "android-compose" ? (comp.compose?.usage ?? comp.usage) : comp.usage,
+    registryDeps: (stack === "android-compose" ? comp.compose?.registryDeps : comp.react?.registryDeps) ?? [],
+    peerDependencies: stack === "react" ? (comp.react?.peerDependencies ?? []) : [],
     files: componentFiles(comp, stack).map(read),
     docs: comp.docs ? read(comp.docs).content : undefined,
   };
@@ -133,6 +155,7 @@ export interface KitInitOptions {
   accent?: string;
   icons?: boolean;
   force?: boolean;
+  package?: string;
 }
 
 export function initKit(rootDir: string, opts: KitInitOptions) {
@@ -140,6 +163,10 @@ export function initKit(rootDir: string, opts: KitInitOptions) {
   const registry = loadKitRegistry(rootDir, opts.style);
   if (opts.accent !== undefined && !(KIT_ACCENTS as readonly string[]).includes(opts.accent)) {
     throw new Error(`Неизвестный акцент "${opts.accent}". Доступны: ${KIT_ACCENTS.join(", ")}.`);
+  }
+  if (opts.stack === "android-compose") return initComposeKit(base, registry, opts);
+  if (registry.core.files.length === 0) {
+    throw new Error(`У стиля "${opts.style}" нет веб-набора, возьми --stack android-compose.`);
   }
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results: KitFileResult[] = [];
@@ -170,6 +197,28 @@ export function initKit(rootDir: string, opts: KitInitOptions) {
   };
 }
 
+function initComposeKit(base: string, registry: KitRegistry, opts: KitInitOptions) {
+  const core = registry.core.compose;
+  if (!core) throw new Error(`У стиля "${opts.style}" нет набора для android-compose.`);
+  if (opts.accent !== undefined) throw new Error("Акцент для android-compose задаётся в Tokens.kt после init.");
+  const pkg = composePackage(opts.package);
+  const target = insideOf(opts.cwd, opts.dir ?? composeDir(pkg));
+  const results: KitFileResult[] = [];
+  for (const rel of core.files) {
+    writeFile(insideOf(target, path.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+  }
+  return {
+    style: opts.style,
+    stack: opts.stack,
+    dir: importDir(opts.cwd, target),
+    package: pkg,
+    accent: null,
+    files: results,
+    imports: core.setup.map((l) => l.replaceAll("{package}", pkg)),
+    tailwind: [] as string[],
+  };
+}
+
 export interface KitAddOptions {
   style: string;
   stack: KitStack;
@@ -177,6 +226,7 @@ export interface KitAddOptions {
   cwd: string;
   dir?: string;
   force?: boolean;
+  package?: string;
 }
 
 export function addKitComponents(rootDir: string, opts: KitAddOptions) {
@@ -184,14 +234,17 @@ export function addKitComponents(rootDir: string, opts: KitAddOptions) {
   const base = kitRoot(rootDir, opts.style);
   const registry = loadKitRegistry(rootDir, opts.style);
   const comps = resolveComponents(registry, opts.names, opts.stack);
-  const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/components/ui" : "kockers/components"));
+  const compose = opts.stack === "android-compose";
+  const pkg = compose ? composePackage(opts.package) : null;
+  const defaultDir = pkg !== null ? composeDir(pkg) : opts.stack === "react" ? "src/components/ui" : "kockers/components";
+  const target = insideOf(opts.cwd, opts.dir ?? defaultDir);
   const results: KitFileResult[] = [];
   const done = new Set<string>();
   for (const comp of comps) {
     for (const rel of componentFiles(comp, opts.stack)) {
       if (done.has(rel)) continue;
       done.add(rel);
-      writeFile(insideOf(target, path.basename(rel)), fs.readFileSync(insideOf(base, rel)), Boolean(opts.force), results, opts.cwd);
+      writeFile(insideOf(target, path.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
     }
   }
   const requested = new Set(opts.names.map((n) => n.trim().toLowerCase()));
@@ -201,7 +254,9 @@ export function addKitComponents(rootDir: string, opts: KitAddOptions) {
     dir: importDir(opts.cwd, target),
     components: comps.map((c) => c.name),
     files: results,
-    peerDependencies: [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
-    usage: comps.filter((c) => requested.has(c.name)).map((c) => ({ name: c.name, usage: c.usage })),
+    peerDependencies: compose ? [] : [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
+    usage: comps
+      .filter((c) => requested.has(c.name))
+      .map((c) => ({ name: c.name, usage: compose ? (c.compose?.usage ?? c.usage) : c.usage })),
   };
 }

@@ -35,6 +35,8 @@ craft component add select dialog card --style kockers-soft-minimal
 craft get recipes/app-shell-sidebar
 ```
 
+Android (Kotlin + Compose): `--stack android-compose --package <пакет приложения>.ui.kockers` в обеих командах; оберни экран в `KockersTheme { }` и собирай из `KButton`, `KCard`, `KField`, `KChip`, `KDialog`, `KEmptyState`.
+
 MCP: `craft_kit({ action: "init" | "add" | "get", ... })`, `craft_get({ ids })`.
 
 Запрещено писать с нуля кнопки, поля, селекты, чипы, карточки, диалоги и скроллбары, если они есть в kit. Нативные `<select>`, `input[type=date|time]` и `title=` на кнопках — нельзя. Экран собирай по рецепту из брифа: каркас, сетка и отступы оттуда.

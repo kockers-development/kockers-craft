@@ -758,6 +758,7 @@ export const STRICT_STYLE_RULES = new Set([
   "input-not-pill",
   "light-weight-control",
   "missing-custom-scrollbar",
+  "compose-side-stripe",
 ]);
 
 const RADIUS_SCALE = new Set([0, 6, 12, 16, 20, 28, 999]);
@@ -864,6 +865,42 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
   }
 }
 
+const COMPOSE_STRIPE_RE =
+  /\.width\(\s*[1-6](?:\.\d+)?\.dp\s*\)[^\n]*(?:\n[^\n]*){0,2}?\.fillMaxHeight\(\)|\.fillMaxHeight\(\)[^\n]*(?:\n[^\n]*){0,2}?\.width\(\s*[1-6](?:\.\d+)?\.dp\s*\)/g;
+const COMPOSE_CLICK_RE = /\.(?:clickable|combinedClickable|toggleable|selectable)\s*[({]/g;
+const COMPOSE_SMALL_SIZE_RE = /\.(?:size|height|requiredSize|requiredHeight)\(\s*(\d+(?:\.\d+)?)\.dp\s*[,)]/g;
+
+function checkComposeLines(stripped: string, fileLabel: string, issues: CheckIssue[]): void {
+  const lines = stripped.split(/\r?\n/);
+  const push = (ruleId: string, entryId: string, severity: CheckIssue["severity"], index: number, message: string, suggestion: string) => {
+    const line = lineNumberAt(stripped, index);
+    issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
+  };
+  const rounded = /RoundedCornerShape|CircleShape|\.clip\(/.test(stripped);
+  COMPOSE_STRIPE_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while (rounded && (m = COMPOSE_STRIPE_RE.exec(stripped)) !== null) {
+    const window = stripped.slice(m.index, m.index + m[0].length + 160);
+    if (!/\.background\(/.test(window)) continue;
+    push("compose-side-stripe", "anti-patterns/side-border-on-rounded-card", "error", m.index, "Цветная полоска сбоку (width до 6.dp + fillMaxHeight) у скруглённого блока", "Отдели блок тоном поверхности, а статус покажи иконкой, бейджем или точкой внутри отступа");
+  }
+  COMPOSE_CLICK_RE.lastIndex = 0;
+  while ((m = COMPOSE_CLICK_RE.exec(stripped)) !== null) {
+    const before = stripped.slice(Math.max(0, m.index - 600), m.index);
+    const start = Math.max(before.lastIndexOf("Modifier"), before.lastIndexOf("modifier"));
+    if (start < 0) continue;
+    const chain = before.slice(start);
+    if (/minimumInteractiveComponentSize|IconButton/.test(chain)) continue;
+    COMPOSE_SMALL_SIZE_RE.lastIndex = 0;
+    let s: RegExpExecArray | null;
+    while ((s = COMPOSE_SMALL_SIZE_RE.exec(chain)) !== null) {
+      if (Number(s[1]) >= 48) continue;
+      push("compose-touch-target", "android-compose/touch-targets-and-safe-area", "warning", m.index, `Кликабельный элемент ${s[1]}.dp меньше зоны касания 48.dp`, "Добавь Modifier.minimumInteractiveComponentSize() перед размером или увеличь элемент до 48.dp");
+      break;
+    }
+  }
+}
+
 export function checkContent(content: string, filePath?: string, options: CheckOptions = {}): CheckIssue[] {
   const issues: CheckIssue[] = [];
   const fileLabel = filePath?.trim() || "snippet";
@@ -884,6 +921,8 @@ export function checkContent(content: string, filePath?: string, options: CheckO
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
     if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
   }
+
+  if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
 
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
