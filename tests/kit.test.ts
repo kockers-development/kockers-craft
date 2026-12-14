@@ -137,4 +137,16 @@ describe("kit add", () => {
     assert.equal(add.status, 0, add.stderr);
     assert.deepEqual(JSON.parse(add.stdout).components, ["icon", "kbd", "tooltip", "button"]);
   });
+
+  it("CLI: после init --stack html компоненты без --stack идут HTML-сниппетами", () => {
+    const cli = path.join(REPO_ROOT, "dist", "cli.mjs");
+    if (!fs.existsSync(cli)) return;
+    const cwd = tmpProject();
+    assert.equal(spawnSync(process.execPath, [cli, "init", "--style", STYLE, "--stack", "html", "--json"], { cwd }).status, 0);
+    const add = spawnSync(process.execPath, [cli, "component", "add", "select", "--style", STYLE, "--json"], { cwd, encoding: "utf8" });
+    assert.equal(add.status, 0, add.stderr);
+    assert.equal(JSON.parse(add.stdout).stack, "html");
+    assert.ok(fs.existsSync(path.join(cwd, "kockers", "components", "select.html")));
+    assert.ok(!fs.existsSync(path.join(cwd, "src")));
+  });
 });

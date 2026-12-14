@@ -1201,7 +1201,7 @@ async function connectMcpApp(): Promise<boolean> {
     const initRes = (await sendMcpRequest(
       "ui/initialize",
       {
-        appInfo: { name: "Kockers Craft", version: "1.2.0" },
+        appInfo: { name: "Kockers Craft", version: "2.0.0" },
         appCapabilities: {},
         protocolVersion: "2026-01-26",
       },

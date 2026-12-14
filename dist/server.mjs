@@ -18891,9 +18891,9 @@ function readPackageVersion(rootDir) {
     }
   } catch {
   }
-  return "1.2.0";
+  return "2.0.0";
 }
-function buildEmptyIndex(version2 = "1.2.0") {
+function buildEmptyIndex(version2 = "2.0.0") {
   return {
     version: version2,
     builtAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -19744,7 +19744,7 @@ function buildBrief(index, options = {}) {
   const composeKit = platforms.includes("android-compose") && kitStacks.includes("android-compose");
   const webStacks = kitStacks.filter((s) => s !== "android-compose").join("|");
   const kitInit = composeKit ? `craft init --style ${selectedStyle?.id} --stack android-compose --package <\u043F\u0430\u043A\u0435\u0442>` : webStacks ? `craft init --style ${selectedStyle?.id} --stack ${webStacks}` : "";
-  const kitAdd = composeKit ? "craft component add button card field --stack android-compose --package <\u043F\u0430\u043A\u0435\u0442>" : "craft component add select dialog card";
+  const kitAdd = composeKit ? "craft component add button card field --stack android-compose --package <\u043F\u0430\u043A\u0435\u0442>" : `craft component add select dialog card --stack ${webStacks || "react"} (\u0442\u043E\u0442 \u0436\u0435, \u0447\u0442\u043E \u0432 init)`;
   const pipeline = styleFrozen ? [
     "\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0439 \u0434\u0438\u0437\u0430\u0439\u043D \u043F\u0440\u043E\u0435\u043A\u0442\u0430: \u043F\u0440\u0430\u0432\u044C \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u043E, \u0447\u0442\u043E \u043F\u0440\u043E\u0441\u0438\u0442 \u0437\u0430\u0434\u0430\u0447\u0430, \u0438 \u0443\u0441\u0442\u0440\u0430\u043D\u044F\u0439 \u0430\u043D\u0442\u0438-\u043F\u0430\u0442\u0442\u0435\u0440\u043D\u044B \u043D\u0438\u0436\u0435.",
     "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
@@ -21187,7 +21187,7 @@ ${entry.body}`;
 }
 function createKockersCraftServer(customRootDir) {
   const rootDir = resolveRootDir(customRootDir);
-  const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "1.2.0";
+  const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "2.0.0";
   const server = new Server(
     {
       name: "kockers-craft",

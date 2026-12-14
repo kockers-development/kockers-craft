@@ -440,7 +440,7 @@ export function buildBrief(
       : "";
   const kitAdd = composeKit
     ? "craft component add button card field --stack android-compose --package <пакет>"
-    : "craft component add select dialog card";
+    : `craft component add select dialog card --stack ${webStacks || "react"} (тот же, что в init)`;
   const pipeline = styleFrozen
     ? [
         "Сохраняй дизайн проекта: правь только то, что просит задача, и устраняй анти-паттерны ниже.",

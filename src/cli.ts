@@ -407,7 +407,8 @@ async function run(): Promise<void> {
 
   if (command === "init" || command === "component" || command === "components") {
     const style = getStringFlag(flags, "style") ?? "kockers-soft-minimal";
-    const stackRaw = getStringFlag(flags, "stack") ?? (command === "init" ? undefined : "react");
+    const htmlKit = fs.existsSync(path.join(process.cwd(), "kockers", "tokens.css")) && !fs.existsSync(path.join(process.cwd(), "src", "kockers", "tokens.css"));
+    const stackRaw = getStringFlag(flags, "stack") ?? (command === "init" ? undefined : htmlKit ? "html" : "react");
     if (!(KIT_STACKS as readonly string[]).includes(stackRaw ?? "")) {
       throw new Error("Укажи --stack html, react или android-compose.");
     }
