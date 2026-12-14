@@ -640,7 +640,8 @@ var STRICT_STYLE_RULES = /* @__PURE__ */ new Set([
   "card-colored-border",
   "input-not-pill",
   "light-weight-control",
-  "missing-custom-scrollbar"
+  "missing-custom-scrollbar",
+  "compose-side-stripe"
 ]);
 var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
 var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, card: 28, control: 999, full: 999 };
@@ -732,6 +733,39 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
     }
   }
 }
+var COMPOSE_STRIPE_RE = /\.width\(\s*[1-6](?:\.\d+)?\.dp\s*\)[^\n]*(?:\n[^\n]*){0,2}?\.fillMaxHeight\(\)|\.fillMaxHeight\(\)[^\n]*(?:\n[^\n]*){0,2}?\.width\(\s*[1-6](?:\.\d+)?\.dp\s*\)/g;
+var COMPOSE_CLICK_RE = /\.(?:clickable|combinedClickable|toggleable|selectable)\s*[({]/g;
+var COMPOSE_SMALL_SIZE_RE = /\.(?:size|height|requiredSize|requiredHeight)\(\s*(\d+(?:\.\d+)?)\.dp\s*[,)]/g;
+function checkComposeLines(stripped, fileLabel, issues) {
+  const lines = stripped.split(/\r?\n/);
+  const push = (ruleId, entryId, severity, index, message, suggestion) => {
+    const line = lineNumberAt(stripped, index);
+    issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
+  };
+  const rounded = /RoundedCornerShape|CircleShape|\.clip\(/.test(stripped);
+  COMPOSE_STRIPE_RE.lastIndex = 0;
+  let m;
+  while (rounded && (m = COMPOSE_STRIPE_RE.exec(stripped)) !== null) {
+    const window = stripped.slice(m.index, m.index + m[0].length + 160);
+    if (!/\.background\(/.test(window)) continue;
+    push("compose-side-stripe", "anti-patterns/side-border-on-rounded-card", "error", m.index, "\u0426\u0432\u0435\u0442\u043D\u0430\u044F \u043F\u043E\u043B\u043E\u0441\u043A\u0430 \u0441\u0431\u043E\u043A\u0443 (width \u0434\u043E 6.dp + fillMaxHeight) \u0443 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u0433\u043E \u0431\u043B\u043E\u043A\u0430", "\u041E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438, \u0430 \u0441\u0442\u0430\u0442\u0443\u0441 \u043F\u043E\u043A\u0430\u0436\u0438 \u0438\u043A\u043E\u043D\u043A\u043E\u0439, \u0431\u0435\u0439\u0434\u0436\u0435\u043C \u0438\u043B\u0438 \u0442\u043E\u0447\u043A\u043E\u0439 \u0432\u043D\u0443\u0442\u0440\u0438 \u043E\u0442\u0441\u0442\u0443\u043F\u0430");
+  }
+  COMPOSE_CLICK_RE.lastIndex = 0;
+  while ((m = COMPOSE_CLICK_RE.exec(stripped)) !== null) {
+    const before = stripped.slice(Math.max(0, m.index - 600), m.index);
+    const start = Math.max(before.lastIndexOf("Modifier"), before.lastIndexOf("modifier"));
+    if (start < 0) continue;
+    const chain = before.slice(start);
+    if (/minimumInteractiveComponentSize|IconButton/.test(chain)) continue;
+    COMPOSE_SMALL_SIZE_RE.lastIndex = 0;
+    let s;
+    while ((s = COMPOSE_SMALL_SIZE_RE.exec(chain)) !== null) {
+      if (Number(s[1]) >= 48) continue;
+      push("compose-touch-target", "android-compose/touch-targets-and-safe-area", "warning", m.index, `\u041A\u043B\u0438\u043A\u0430\u0431\u0435\u043B\u044C\u043D\u044B\u0439 \u044D\u043B\u0435\u043C\u0435\u043D\u0442 ${s[1]}.dp \u043C\u0435\u043D\u044C\u0448\u0435 \u0437\u043E\u043D\u044B \u043A\u0430\u0441\u0430\u043D\u0438\u044F 48.dp`, "\u0414\u043E\u0431\u0430\u0432\u044C Modifier.minimumInteractiveComponentSize() \u043F\u0435\u0440\u0435\u0434 \u0440\u0430\u0437\u043C\u0435\u0440\u043E\u043C \u0438\u043B\u0438 \u0443\u0432\u0435\u043B\u0438\u0447\u044C \u044D\u043B\u0435\u043C\u0435\u043D\u0442 \u0434\u043E 48.dp");
+      break;
+    }
+  }
+}
 function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
@@ -744,6 +778,7 @@ function checkContent(content, filePath, options = {}) {
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
     if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
   }
+  if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
     checkRuTextLines(content, fileLabel, treatAsPlain, issues);

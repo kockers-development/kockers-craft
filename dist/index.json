@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
-  "builtAt": "2026-12-13T21:18:11.286Z",
+  "builtAt": "2026-12-14T13:58:03.875Z",
   "counts": {
     "total": 60,
     "byKind": {
@@ -2280,7 +2280,12 @@
         }
       },
       "dirPath": "knowledge/styles/kockers-soft-minimal",
-      "kit": true
+      "kit": true,
+      "kitStacks": [
+        "react",
+        "html",
+        "android-compose"
+      ]
     },
     {
       "id": "material-3-expressive",
@@ -2872,7 +2877,11 @@
           }
         }
       },
-      "dirPath": "knowledge/styles/material-3-expressive"
+      "dirPath": "knowledge/styles/material-3-expressive",
+      "kit": true,
+      "kitStacks": [
+        "android-compose"
+      ]
     }
   ],
   "projects": [

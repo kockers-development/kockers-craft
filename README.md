@@ -96,7 +96,7 @@ craft setup --apply  # записать
 | `craft_get` | Возвращает полное содержимое одной или нескольких карточек по `id` |
 | `craft_styles` | Показывает список стилей дизайна или полный `GUIDE.md` и токены выбранного `styleId` |
 | `craft_check` | Проверяет код, русские строки и сообщения коммитов: сетку `4px/8px`, боковые `border-left/right`, `scrollbar-width`, нативные пикеры, градиентный текст, `animation: both`, `ru-text` и маркеры AI. С `styleId` или в проекте `adopt-style` — строгий режим: рамки на скруглённых блоках, поля не-капсулы, тонкие начертания контролов, нативные пикеры и отсутствие кастомного скроллбара становятся ошибками |
-| `craft_kit` | Готовый набор стиля: список компонентов (`list`), код компонента (`get`), копирование токенов, CSS, JS и шрифтов в проект (`init`) и компонентов React или HTML с зависимостями (`add`) |
+| `craft_kit` | Готовый набор стиля: список компонентов (`list`), код компонента (`get`), копирование токенов, CSS, JS и шрифтов в проект (`init`) и компонентов React или HTML с зависимостями (`add`); для Android — тема и компоненты Jetpack Compose (`stack: android-compose`) |
 | `craft_audit` | Открывает страницу в системном Edge или Chrome на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: переполнение, нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, карточки, радиусы, консоль, картинки и контраст; возвращает селекторы и скриншоты |
 | `craft_add_entry` | Добавляет или обновляет карточку в `knowledge/`, проверяет секреты и пересобирает индекс |
 | `open_kockers_craft` | Открывает встроенный MCP App дашборда (`ui://kockers-craft/app.html`) |
@@ -114,6 +114,8 @@ craft style list
 craft style show kockers-soft-minimal
 craft init --style kockers-soft-minimal --stack react --accent amber
 craft component add select dialog card --style kockers-soft-minimal
+craft init --style material-3-expressive --stack android-compose --package com.example.app.ui.kockers
+craft component add button field dialog --style material-3-expressive --stack android-compose --package com.example.app.ui.kockers
 craft check src/styles.css src/App.tsx --commit-msg "feat(ui): обновил шапку"
 craft check src --style kockers-soft-minimal
 craft audit http://localhost:5173 --out .audit

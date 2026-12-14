@@ -1,0 +1,99 @@
+{
+  "style": "material-3-expressive",
+  "core": {
+    "files": [],
+    "html": [],
+    "react": [],
+    "tailwind": [],
+    "compose": {
+      "files": [
+        "android-compose/Tokens.kt",
+        "android-compose/Shapes.kt",
+        "android-compose/Typography.kt",
+        "android-compose/Theme.kt"
+      ],
+      "setup": [
+        "implementation(platform(\"androidx.compose:compose-bom:2024.09.00\"))",
+        "implementation(\"androidx.compose.material3:material3\")",
+        "import {package}.KockersTheme",
+        "setContent { KockersTheme { App() } }"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "button",
+      "title": "Button",
+      "compose": {
+        "files": [
+          "android-compose/KButton.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KButton(text = \"Сохранить\", onClick = { save() })\nKButton(text = \"Отмена\", onClick = { close() }, kind = KButtonKind.Secondary)"
+      },
+      "usage": "KButton(text = \"Сохранить\", onClick = { save() })\nKButton(text = \"Отмена\", onClick = { close() }, kind = KButtonKind.Secondary)"
+    },
+    {
+      "name": "card",
+      "title": "Card",
+      "compose": {
+        "files": [
+          "android-compose/KCard.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KCard(onClick = { open(item) }) {\n    Text(item.title, style = KockersTheme.type.cardTitle)\n}"
+      },
+      "usage": "KCard(onClick = { open(item) }) {\n    Text(item.title, style = KockersTheme.type.cardTitle)\n}"
+    },
+    {
+      "name": "field",
+      "title": "Field",
+      "compose": {
+        "files": [
+          "android-compose/KField.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KField(value = name, onValueChange = { name = it }, label = \"Название\", placeholder = \"Например, наушники\")"
+      },
+      "usage": "KField(value = name, onValueChange = { name = it }, label = \"Название\", placeholder = \"Например, наушники\")"
+    },
+    {
+      "name": "chip",
+      "title": "Chip",
+      "compose": {
+        "files": [
+          "android-compose/KChip.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KChip(text = \"Все\", selected = filter == null, onClick = { filter = null })"
+      },
+      "usage": "KChip(text = \"Все\", selected = filter == null, onClick = { filter = null })"
+    },
+    {
+      "name": "dialog",
+      "title": "Dialog",
+      "compose": {
+        "files": [
+          "android-compose/KDialog.kt"
+        ],
+        "registryDeps": [
+          "button"
+        ],
+        "usage": "KDialog(\n    title = \"Удалить список?\",\n    confirmText = \"Удалить\",\n    onConfirm = { delete() },\n    onDismiss = { open = false },\n    dismissText = \"Отмена\",\n    danger = true,\n)"
+      },
+      "usage": "KDialog(\n    title = \"Удалить список?\",\n    confirmText = \"Удалить\",\n    onConfirm = { delete() },\n    onDismiss = { open = false },\n    dismissText = \"Отмена\",\n    danger = true,\n)"
+    },
+    {
+      "name": "empty-state",
+      "title": "EmptyState",
+      "compose": {
+        "files": [
+          "android-compose/KEmptyState.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KEmptyState(\n    title = \"Пока пусто\",\n    description = \"Добавь первую запись\",\n    action = { KButton(text = \"Добавить\", onClick = { add() }) },\n)"
+      },
+      "usage": "KEmptyState(\n    title = \"Пока пусто\",\n    description = \"Добавь первую запись\",\n    action = { KButton(text = \"Добавить\", onClick = { add() }) },\n)"
+    }
+  ]
+}

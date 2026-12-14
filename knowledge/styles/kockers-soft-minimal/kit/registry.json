@@ -26,7 +26,21 @@
       "@import \"tailwindcss\";",
       "@import \"{dir}/tailwind.css\";",
       "@import \"{dir}/kockers.css\";"
-    ]
+    ],
+    "compose": {
+      "files": [
+        "android-compose/Tokens.kt",
+        "android-compose/Shapes.kt",
+        "android-compose/Typography.kt",
+        "android-compose/Theme.kt"
+      ],
+      "setup": [
+        "implementation(platform(\"androidx.compose:compose-bom:2024.09.00\"))",
+        "implementation(\"androidx.compose.material3:material3\")",
+        "import {package}.KockersTheme",
+        "setContent { KockersTheme { App() } }"
+      ]
+    }
   },
   "components": [
     {
@@ -90,7 +104,14 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Button variant=\"primary\">Сохранить</Button>\n<Button>Отмена</Button>\n<IconButton icon=\"trash\" label=\"Удалить\" kbd={[\"Del\"]} />"
+      "usage": "<Button variant=\"primary\">Сохранить</Button>\n<Button>Отмена</Button>\n<IconButton icon=\"trash\" label=\"Удалить\" kbd={[\"Del\"]} />",
+      "compose": {
+        "files": [
+          "android-compose/KButton.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KButton(text = \"Сохранить\", onClick = { save() })\nKButton(text = \"Отмена\", onClick = { close() }, kind = KButtonKind.Secondary)"
+      }
     },
     {
       "name": "field",
@@ -104,7 +125,14 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<Field label=\"Название\" placeholder=\"Например, наушники\" />\n<TextArea label=\"Описание\" />"
+      "usage": "<Field label=\"Название\" placeholder=\"Например, наушники\" />\n<TextArea label=\"Описание\" />",
+      "compose": {
+        "files": [
+          "android-compose/KField.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KField(value = name, onValueChange = { name = it }, label = \"Название\", placeholder = \"Например, наушники\")"
+      }
     },
     {
       "name": "select",
@@ -138,7 +166,14 @@
         ],
         "peerDependencies": []
       },
-      "usage": "<Chip>Хочу</Chip>\n<Chip tone=\"accent\">Куплено</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>"
+      "usage": "<Chip>Хочу</Chip>\n<Chip tone=\"accent\">Куплено</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>",
+      "compose": {
+        "files": [
+          "android-compose/KChip.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KChip(text = \"Все\", selected = filter == null, onClick = { filter = null })"
+      }
     },
     {
       "name": "card",
@@ -152,7 +187,14 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<CardGrid>\n  <Card title=\"Заголовок\" footer={<Button variant=\"primary\">Действие</Button>}>Текст</Card>\n</CardGrid>"
+      "usage": "<CardGrid>\n  <Card title=\"Заголовок\" footer={<Button variant=\"primary\">Действие</Button>}>Текст</Card>\n</CardGrid>",
+      "compose": {
+        "files": [
+          "android-compose/KCard.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KCard(onClick = { open(item) }) {\n    Text(item.title, style = KockersTheme.type.cardTitle)\n}"
+      }
     },
     {
       "name": "media-card",
@@ -210,7 +252,14 @@
         ],
         "peerDependencies": []
       },
-      "usage": "<EmptyState title=\"Здесь пока пусто\" hint=\"Добавь первое желание.\" />"
+      "usage": "<EmptyState title=\"Здесь пока пусто\" hint=\"Добавь первое желание.\" />",
+      "compose": {
+        "files": [
+          "android-compose/KEmptyState.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KEmptyState(\n    title = \"Пока пусто\",\n    description = \"Добавь первую запись\",\n    action = { KButton(text = \"Добавить\", onClick = { add() }) },\n)"
+      }
     },
     {
       "name": "table",
@@ -263,7 +312,16 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Редактировать желание\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button variant=\"primary\">Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Статус\" options={statuses} /></DialogForm>\n</Dialog>"
+      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Редактировать желание\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button variant=\"primary\">Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Статус\" options={statuses} /></DialogForm>\n</Dialog>",
+      "compose": {
+        "files": [
+          "android-compose/KDialog.kt"
+        ],
+        "registryDeps": [
+          "button"
+        ],
+        "usage": "KDialog(\n    title = \"Удалить список?\",\n    confirmText = \"Удалить\",\n    onConfirm = { delete() },\n    onDismiss = { open = false },\n    dismissText = \"Отмена\",\n    danger = true,\n)"
+      }
     },
     {
       "name": "sheet",

@@ -239,13 +239,14 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           name: "craft_kit",
           title: "Готовый набор стиля (kit)",
           description:
-            "Набор токенов, CSS, шрифтов и компонентов стиля. action=list — компоненты; get — код компонента и его документация; init — скопировать токены, kockers.css, kockers.js, tailwind.css и шрифты в проект; add — скопировать компоненты (React — с зависимостями из реестра). Для init и add нужен абсолютный cwd проекта; dir задаётся относительно него и не может выходить за его пределы. Существующие файлы не перезаписываются без force.",
+            "Набор токенов, CSS, шрифтов и компонентов стиля. action=list — компоненты; get — код компонента и его документация; init — скопировать токены, kockers.css, kockers.js, tailwind.css и шрифты в проект; add — скопировать компоненты (React и Compose — с зависимостями из реестра). Для android-compose init копирует Theme.kt, Tokens.kt, Shapes.kt и Typography.kt в пакет package. Для init и add нужен абсолютный cwd проекта; dir задаётся относительно него и не может выходить за его пределы. Существующие файлы не перезаписываются без force.",
           inputSchema: {
             type: "object",
             properties: {
               action: { type: "string", enum: ["list", "get", "init", "add"] },
               style: { type: "string", description: "Идентификатор стиля, по умолчанию kockers-soft-minimal." },
-              stack: { type: "string", enum: ["html", "react"], description: "Стек: html или react (по умолчанию react)." },
+              stack: { type: "string", enum: ["html", "react", "android-compose"], description: "Стек: html, react или android-compose (по умолчанию react)." },
+              package: { type: "string", description: "Для android-compose: пакет Kotlin, например com.example.app.ui.kockers." },
               name: { type: "string", description: "Компонент для action=get." },
               names: { type: "array", items: { type: "string" }, description: "Компоненты для action=add." },
               cwd: { type: "string", description: "Абсолютный путь к корню проекта (для init и add)." },
@@ -840,7 +841,8 @@ export function createKockersCraftServer(customRootDir?: string): Server {
       if (toolName === "craft_kit") {
         const action = typeof args.action === "string" ? args.action : "list";
         const style = typeof args.style === "string" && args.style.trim() ? args.style.trim() : "kockers-soft-minimal";
-        const stack: KitStack = args.stack === "html" ? "html" : "react";
+        const stack: KitStack = args.stack === "html" || args.stack === "android-compose" ? args.stack : "react";
+        const pkg = typeof args.package === "string" ? args.package : undefined;
         const force = args.force === true;
         const dir = typeof args.dir === "string" && args.dir.trim() ? args.dir.trim() : undefined;
         const requireCwd = () => {
@@ -868,13 +870,14 @@ export function createKockersCraftServer(customRootDir?: string): Server {
         }
         if (action === "init") {
           const accent = typeof args.accent === "string" ? args.accent : undefined;
-          const res = initKit(rootDir, { style, stack, cwd: requireCwd(), dir, accent, icons: args.icons === true, force });
-          const text = `${fileLines(res.files)}\n\nПодключение:\n${res.imports.join("\n")}\n\nTailwind v4:\n${res.tailwind.join("\n")}`;
+          const res = initKit(rootDir, { style, stack, cwd: requireCwd(), dir, accent, icons: args.icons === true, force, package: pkg });
+          const tailwind = res.tailwind.length ? `\n\nTailwind v4:\n${res.tailwind.join("\n")}` : "";
+          const text = `${fileLines(res.files)}\n\nПодключение:\n${res.imports.join("\n")}${tailwind}`;
           return { content: [{ type: "text", text }], structuredContent: res };
         }
         if (action === "add") {
           const names = Array.isArray(args.names) ? args.names.filter((n): n is string => typeof n === "string") : [];
-          const res = addKitComponents(rootDir, { style, stack, names, cwd: requireCwd(), dir, force });
+          const res = addKitComponents(rootDir, { style, stack, names, cwd: requireCwd(), dir, force, package: pkg });
           const peers = res.peerDependencies.length ? `\n\nЗависимости: ${res.peerDependencies.join(" ")}` : "";
           return { content: [{ type: "text", text: `${fileLines(res.files)}${peers}` }], structuredContent: res };
         }
