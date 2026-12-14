@@ -116,7 +116,7 @@ function printHelp(): void {
     "  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes \"...\"] [--folder-icon declined] [--json]",
     "  craft projects set --id <id> --folder-icon declined   # только пометить: иконку папки не предлагать",
     "  craft projects remove --id <id> --scope org|local [--json]",
-    "  craft init --style <id> --stack html|react|android-compose [--dir ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
+    "  craft init --style <id> --stack html|react|android-compose [--dir <папка>, по умолчанию html — ./kockers, react — ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
     "  craft component list --style <id> [--json]",
     "  craft component add <имена...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     "  craft check <files...> [--style <id>] [--commit-msg \"...\"] [--json]",
@@ -456,7 +456,7 @@ async function run(): Promise<void> {
         return;
       }
       for (const c of list) {
-        const peers = c.peerDependencies.length ? ` · ${c.peerDependencies.join(", ")}` : "";
+        const peers = c.peerDependencies.length ? ` · react: ${c.peerDependencies.join(", ")}` : "";
         process.stdout.write(`- ${c.name.padEnd(14)} ${c.stacks.join("/")}${peers}\n`);
       }
       return;
