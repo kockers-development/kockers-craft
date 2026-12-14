@@ -1119,7 +1119,7 @@ export function renderStyleScene(
 }
 
 export const FALLBACK_INDEX: KnowledgeIndex = {
-  version: "1.2.0",
+  version: "2.0.0",
   builtAt: "2026-12-06T00:00:00.000Z",
   counts: {
     total: 18,

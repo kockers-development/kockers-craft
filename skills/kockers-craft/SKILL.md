@@ -31,9 +31,11 @@ MCP: `craft_brief({ platforms, taskType, cwd })`. `taskType`: `new-app`, `redesi
 
 ```sh
 craft init --style kockers-soft-minimal --stack react   # или --stack html
-craft component add select dialog card --style kockers-soft-minimal
+craft component add select dialog card --style kockers-soft-minimal --stack react   # тот же стек, что в init
 craft get recipes/app-shell-sidebar
 ```
+
+HTML без сборки: `component add` кладёт сниппеты в `kockers/components/*.html` — копируй разметку оттуда, поведение даёт `kockers.js` (подключение печатает `init`), справка по компоненту — `craft_kit({ action: "get", stack: "html", name })`.
 
 Android (Kotlin + Compose): `--stack android-compose --package <пакет приложения>.ui.kockers` в обеих командах; оберни экран в `KockersTheme { }` и собирай из `KButton`, `KCard`, `KField`, `KChip`, `KDialog`, `KEmptyState`.
 
