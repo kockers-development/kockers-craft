@@ -969,6 +969,9 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
   if (raw.notes !== void 0 && typeof raw.notes !== "string") {
     pushErr("\u041F\u043E\u043B\u0435 notes \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
+  if (raw.folderIcon !== void 0 && raw.folderIcon !== "declined") {
+    pushErr('\u041F\u043E\u043B\u0435 folderIcon \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0442\u043E\u043B\u044C\u043A\u043E "declined"');
+  }
   if (!isNonEmptyString(raw.updated) || !DATE_RE.test(raw.updated.trim())) {
     pushErr("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439 \u0434\u0430\u0442\u044B \u0444\u043E\u0440\u043C\u0430\u0442\u0430 YYYY-MM-DD");
   }
@@ -986,6 +989,7 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
     match: normalizedMatch,
     ...normalizedIgnoreRules ? { ignoreRules: normalizedIgnoreRules } : {},
     ...isNonEmptyString(raw.notes) ? { notes: raw.notes.trim() } : {},
+    ...raw.folderIcon === "declined" ? { folderIcon: "declined" } : {},
     updated: raw.updated.trim()
   };
   return { project, errors: [] };
@@ -1096,6 +1100,7 @@ function readProjectMarker(startDir) {
           match: isPlainObject(parsed.match) ? parsed.match : { dirName: folderName, pathPrefix: dir },
           ...parsed.ignoreRules !== void 0 ? { ignoreRules: parsed.ignoreRules } : {},
           ...parsed.notes !== void 0 ? { notes: parsed.notes } : {},
+          ...parsed.folderIcon !== void 0 ? { folderIcon: parsed.folderIcon } : {},
           updated: isNonEmptyString(parsed.updated) ? parsed.updated.trim() : todayIsoDate()
         };
         const validated = validateProjectRecord(candidate, markerPath, {
