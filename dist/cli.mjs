@@ -5123,7 +5123,7 @@ function printHelp() {
     '  craft projects set --id <id> --name <name> --scope org|local --mode preserve|audit-only|adopt-style|extract-style|redesign --status approved|in-progress|needs-cleanup|frozen [--style <id>] [--platforms <p1,p2>] [--repo <owner/repo>] [--dir <name>] [--path <prefix>] [--ignore <r1,r2>] [--notes "..."] [--folder-icon declined] [--json]',
     "  craft projects set --id <id> --folder-icon declined   # \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u043C\u0435\u0442\u0438\u0442\u044C: \u0438\u043A\u043E\u043D\u043A\u0443 \u043F\u0430\u043F\u043A\u0438 \u043D\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0442\u044C",
     "  craft projects remove --id <id> --scope org|local [--json]",
-    "  craft init --style <id> --stack html|react|android-compose [--dir ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
+    "  craft init --style <id> --stack html|react|android-compose [--dir <\u043F\u0430\u043F\u043A\u0430>, \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E html \u2014 ./kockers, react \u2014 ./src/kockers] [--package com.example.ui] [--accent amber|sand|cobalt|gold] [--icons] [--force] [--json]",
     "  craft component list --style <id> [--json]",
     "  craft component add <\u0438\u043C\u0435\u043D\u0430...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     '  craft check <files...> [--style <id>] [--commit-msg "..."] [--json]',
@@ -5465,7 +5465,7 @@ ${agentsSnippet(res.style)}
         return;
       }
       for (const c of list) {
-        const peers = c.peerDependencies.length ? ` \xB7 ${c.peerDependencies.join(", ")}` : "";
+        const peers = c.peerDependencies.length ? ` \xB7 react: ${c.peerDependencies.join(", ")}` : "";
         process.stdout.write(`- ${c.name.padEnd(14)} ${c.stacks.join("/")}${peers}
 `);
       }
