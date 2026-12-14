@@ -9,6 +9,7 @@
   --danger-soft: color-mix(in oklab, var(--danger) 15%, transparent);
   --scroll-inset: 24px;
 }
+:root[data-primary="accent"] { --p-bg: var(--accent); --p-ink: var(--accent-ink); }
 [data-theme="light"] { color-scheme: light; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -305,6 +306,9 @@ body {
   box-shadow: var(--ring), var(--sh-float);
 }
 .t-dlg.wide { width: 640px; }
+dialog.t-dlg { margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
+dialog.t-dlg:not([open]) { display: none; }
+dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-dlg:is([data-open], [data-closed]) { transition: opacity var(--dur-in) var(--ease), transform var(--dur-in) var(--ease); }
 .t-dlg[data-starting-style] { opacity: 0; transform: translateY(8px) scale(.98); }
 .t-dlg[data-ending-style] { opacity: 0; transform: translateY(4px) scale(.98); transition-duration: var(--dur-out); }

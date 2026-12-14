@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаги</title>
+<link rel="stylesheet" href="/knowledge/styles/kockers-soft-minimal/kit/tokens.css">
+<link rel="stylesheet" href="/knowledge/styles/kockers-soft-minimal/kit/kockers.css">
+<style>
+  main { padding: 24px; }
+  .wide { width: 3000px; height: 8px; }
+  #tall { height: 64px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="list"></div>
+  <dialog class="t-dlg" id="dlg" aria-label="Вещь">
+    <div class="btns"><button type="button" class="t-btn p" id="tall">Сохранить</button></div>
+  </dialog>
+</main>
+<script>
+  const items = JSON.parse(localStorage.getItem("items") || "[]");
+  for (const name of items) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "t-btn"; b.id = "item"; b.textContent = name;
+    b.addEventListener("click", () => {
+      const w = document.createElement("div"); w.className = "wide"; document.body.append(w);
+      setTimeout(() => { w.remove(); document.getElementById("dlg").showModal(); }, 300);
+    });
+    document.getElementById("list").append(b);
+  }
+</script>
+</body>
+</html>

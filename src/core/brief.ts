@@ -65,6 +65,7 @@ export interface BriefData {
   taskType: BriefTaskType;
   resolvedProject?: ProjectProfile;
   projectNotice?: BriefProjectNotice;
+  folderIconHint?: string;
   pipeline: string[];
   recipes: BriefEntryItem[];
   principles: BriefEntryItem[];
@@ -175,6 +176,7 @@ export function renderBriefMarkdown(brief: BriefData): string {
   };
 
   if (brief.projectNotice) section(brief.projectNotice.title, brief.projectNotice.lines);
+  if (brief.folderIconHint) section("Иконка папки проекта — спроси пользователя до начала работы", [brief.folderIconHint]);
 
   if (brief.styleSelection) {
     section("Выбор подстиля дизайна", [
@@ -459,18 +461,17 @@ export function buildBrief(
       ];
 
   const iconDir = options.cwd?.trim();
-  if (iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir)) {
-    const id = resolvedProject?.id ?? "<id>";
-    pipeline.push(
-      `У папки проекта нет иконки: предложи пользователю сгенерировать её (скилл \`folder-icon\`). Откажется — \`craft projects set --id ${id} --folder-icon declined\` и больше не предлагай.`,
-    );
-  }
+  const folderIconHint =
+    iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir)
+      ? `У папки проекта нет иконки. Один раз предложи пользователю сгенерировать её (скилл \`folder-icon\`). Откажется — \`craft projects set --id ${resolvedProject?.id ?? "<id>"} --folder-icon declined\`, и бриф больше не напомнит.`
+      : undefined;
 
   const data: BriefData = {
     platforms,
     taskType,
     ...(resolvedProject ? { resolvedProject } : {}),
     ...(projectNotice ? { projectNotice } : {}),
+    ...(folderIconHint ? { folderIconHint } : {}),
     pipeline,
     recipes,
     principles,

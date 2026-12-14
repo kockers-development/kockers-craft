@@ -46,9 +46,10 @@ describe("иконка папки проекта", () => {
     const { index } = loadKnowledge(REPO_ROOT);
     const cwd = tmp();
     const ask = buildBrief(index, { platforms: ["web"], taskType: "feature", cwd, resolvedProject: project() });
-    assert.ok(ask.pipeline.some((s) => s.includes("folder-icon") && s.includes("--id demo")));
+    assert.ok(ask.folderIconHint?.includes("--id demo"));
+    assert.ok(ask.markdown.indexOf("Иконка папки") < ask.markdown.indexOf("Порядок работы"));
     const declined = buildBrief(index, { platforms: ["web"], taskType: "feature", cwd, resolvedProject: project({ folderIcon: "declined" }) });
-    assert.ok(!declined.pipeline.some((s) => s.includes("folder-icon")));
+    assert.equal(declined.folderIconHint, undefined);
   });
 
   it("реестр принимает только folderIcon: declined", () => {

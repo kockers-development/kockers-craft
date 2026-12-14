@@ -2315,6 +2315,7 @@ function renderBriefMarkdown(brief) {
     if (body.length) lines.push("", `## ${title}`, ...body);
   };
   if (brief.projectNotice) section(brief.projectNotice.title, brief.projectNotice.lines);
+  if (brief.folderIconHint) section("\u0418\u043A\u043E\u043D\u043A\u0430 \u043F\u0430\u043F\u043A\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u2014 \u0441\u043F\u0440\u043E\u0441\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0434\u043E \u043D\u0430\u0447\u0430\u043B\u0430 \u0440\u0430\u0431\u043E\u0442\u044B", [brief.folderIconHint]);
   if (brief.styleSelection) {
     section("\u0412\u044B\u0431\u043E\u0440 \u043F\u043E\u0434\u0441\u0442\u0438\u043B\u044F \u0434\u0438\u0437\u0430\u0439\u043D\u0430", [
       brief.styleSelection.instruction,
@@ -2532,17 +2533,13 @@ function buildBrief(index, options = {}) {
     "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0438 `craft_audit` \u043F\u043E \u0436\u0438\u0432\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u043E\u0431\u0430 \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
   ];
   const iconDir = options.cwd?.trim();
-  if (iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir)) {
-    const id = resolvedProject?.id ?? "<id>";
-    pipeline.push(
-      `\u0423 \u043F\u0430\u043F\u043A\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u043D\u0435\u0442 \u0438\u043A\u043E\u043D\u043A\u0438: \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0441\u0433\u0435\u043D\u0435\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0435\u0451 (\u0441\u043A\u0438\u043B\u043B \`folder-icon\`). \u041E\u0442\u043A\u0430\u0436\u0435\u0442\u0441\u044F \u2014 \`craft projects set --id ${id} --folder-icon declined\` \u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0439.`
-    );
-  }
+  const folderIconHint = iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir) ? `\u0423 \u043F\u0430\u043F\u043A\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u043D\u0435\u0442 \u0438\u043A\u043E\u043D\u043A\u0438. \u041E\u0434\u0438\u043D \u0440\u0430\u0437 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0441\u0433\u0435\u043D\u0435\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0435\u0451 (\u0441\u043A\u0438\u043B\u043B \`folder-icon\`). \u041E\u0442\u043A\u0430\u0436\u0435\u0442\u0441\u044F \u2014 \`craft projects set --id ${resolvedProject?.id ?? "<id>"} --folder-icon declined\`, \u0438 \u0431\u0440\u0438\u0444 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043D\u0430\u043F\u043E\u043C\u043D\u0438\u0442.` : void 0;
   const data = {
     platforms,
     taskType,
     ...resolvedProject ? { resolvedProject } : {},
     ...projectNotice ? { projectNotice } : {},
+    ...folderIconHint ? { folderIconHint } : {},
     pipeline,
     recipes,
     principles,
@@ -2760,6 +2757,21 @@ var AUDIT_VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 }
 ];
+var clickStep = (selector) => `(async () => {
+  const el = document.querySelector(${JSON.stringify(selector)});
+  if (!el) return { missing: true, over: 0 };
+  el.scrollIntoView({ block: "center" });
+  el.click();
+  let over = 0;
+  const end = performance.now() + 700;
+  while (performance.now() < end) {
+    const d = document.documentElement;
+    over = Math.max(over, d.scrollWidth - d.clientWidth);
+    await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 40); });
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  return { missing: false, over };
+})()`;
 var PAGE_AUDIT = String.raw`(async () => {
   const out = [];
   const add = (ruleId, severity, el, fact, fix) => out.push({ ruleId, severity, selector: typeof el === "string" ? el : sel(el), fact, fix });
@@ -3104,28 +3116,57 @@ async function runAudit(options) {
         healthLog = [];
         await s("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.width < 768 });
         await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
-        const loaded = cdp.waitFor("Page.loadEventFired", sessionId, timeoutMs);
-        const nav = await s("Page.navigate", { url: options.url });
-        if (nav.errorText) throw new Error(`\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u043B\u0430\u0441\u044C: ${nav.errorText}`);
-        await loaded;
+        const open = async () => {
+          const loaded = cdp.waitFor("Page.loadEventFired", sessionId, timeoutMs);
+          const nav = await s("Page.navigate", { url: options.url });
+          if (nav.errorText) throw new Error(`\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u043B\u0430\u0441\u044C: ${nav.errorText}`);
+          await loaded;
+        };
+        await open();
+        if (options.seed) {
+          const seeded = await s("Runtime.evaluate", { expression: options.seed, awaitPromise: true });
+          if (seeded.exceptionDetails) throw new Error(`\u0421\u043A\u0440\u0438\u043F\u0442 \u0434\u0430\u043D\u043D\u044B\u0445 \u0443\u043F\u0430\u043B: ${JSON.stringify(seeded.exceptionDetails).slice(0, 300)}`);
+          await open();
+        }
         await s("Runtime.evaluate", {
           expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; new Promise((r) => setTimeout(r, 400))`,
           awaitPromise: true
         });
-        const res = await s("Runtime.evaluate", { expression: PAGE_AUDIT, awaitPromise: true, returnByValue: true });
-        if (res.exceptionDetails) throw new Error(`\u0410\u0443\u0434\u0438\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u043F\u0430\u043B: ${JSON.stringify(res.exceptionDetails).slice(0, 300)}`);
-        const found = res.result.value ?? [];
-        for (const line of healthLog) found.push({ ruleId: "dom-health", severity: "error", selector: "page", fact: line, fix: "\u0418\u0441\u043F\u0440\u0430\u0432\u044C \u043E\u0448\u0438\u0431\u043A\u0443 \u0432 \u043A\u043E\u043D\u0441\u043E\u043B\u0438" });
-        for (const f of found) {
-          const key = `${f.ruleId}|${f.selector}|${f.fact.replace(/[\d.]+/g, "#")}`;
-          const prev = merged.get(key);
-          if (prev) prev.contexts.push(ctx);
-          else merged.set(key, { ...f, contexts: [ctx] });
+        const record = (found, where) => {
+          for (const f of found) {
+            const key = `${f.ruleId}|${f.selector}|${f.fact.replace(/[\d.]+/g, "#")}`;
+            const prev = merged.get(key);
+            if (prev) prev.contexts.push(where);
+            else merged.set(key, { ...f, contexts: [where] });
+          }
+        };
+        const check = async (where, shotName) => {
+          const res = await s("Runtime.evaluate", { expression: PAGE_AUDIT, awaitPromise: true, returnByValue: true });
+          if (res.exceptionDetails) throw new Error(`\u0410\u0443\u0434\u0438\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u043F\u0430\u043B: ${JSON.stringify(res.exceptionDetails).slice(0, 300)}`);
+          const found = res.result.value ?? [];
+          for (const line of healthLog) found.push({ ruleId: "dom-health", severity: "error", selector: "page", fact: line, fix: "\u0418\u0441\u043F\u0440\u0430\u0432\u044C \u043E\u0448\u0438\u0431\u043A\u0443 \u0432 \u043A\u043E\u043D\u0441\u043E\u043B\u0438" });
+          healthLog = [];
+          record(found, where);
+          const shot = await s("Page.captureScreenshot", { format: "png" });
+          const file = path6.join(outDir, `${shotName}.png`);
+          fs6.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
+          screenshots.push(file);
+        };
+        const base = vp === viewports[0] ? theme : `${theme}-${vp.width}`;
+        await check(ctx, base);
+        for (const [i, selector] of (options.clicks ?? []).entries()) {
+          const where = `${ctx} \u2192 ${selector}`;
+          const step = await s("Runtime.evaluate", { expression: clickStep(selector), awaitPromise: true, returnByValue: true });
+          const r = step.result.value ?? { missing: true, over: 0 };
+          if (r.missing) {
+            record([{ ruleId: "dom-step", severity: "error", selector, fact: "\u044D\u043B\u0435\u043C\u0435\u043D\u0442 \u0434\u043B\u044F \u043A\u043B\u0438\u043A\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D", fix: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440 \u0432 --click \u0438\u043B\u0438 \u0434\u0430\u043D\u043D\u044B\u0435 \u0438\u0437 --seed" }], where);
+            break;
+          }
+          if (r.over > 1) {
+            record([{ ruleId: "dom-step-overflow", severity: "error", selector, fact: `\u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430 \u043F\u043E\u0441\u043B\u0435 \u043A\u043B\u0438\u043A\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0448\u0438\u0440\u0435 \u043E\u043A\u043D\u0430 \u043D\u0430 ${r.over} px`, fix: "\u0423\u043A\u043E\u0440\u043E\u0442\u0438 \u0438\u043B\u0438 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u044C \u043F\u0435\u0440\u0435\u0445\u043E\u0434 (view transition, \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u044F), \u0443\u0431\u0435\u0440\u0438 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u043E\u0433\u043E \u043F\u0435\u0440\u0435\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u044F" }], where);
+          }
+          await check(where, `${base}-${i + 1}`);
         }
-        const shot = await s("Page.captureScreenshot", { format: "png" });
-        const file = path6.join(outDir, vp === viewports[0] ? `${theme}.png` : `${theme}-${vp.width}.png`);
-        fs6.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
-        screenshots.push(file);
       }
     }
   } finally {
@@ -5127,7 +5168,9 @@ function printHelp() {
     "  craft component list --style <id> [--json]",
     "  craft component add <\u0438\u043C\u0435\u043D\u0430...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     '  craft check <files...> [--style <id>] [--commit-msg "..."] [--json]',
-    "  craft audit <url|file.html> [--out <dir>] [--json]",
+    '  craft audit <url|file.html> [--out <dir>] [--seed data.js] [--click "<\u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440> | <\u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440>"] [--json]',
+    "    --seed \u2014 \u0441\u043A\u0440\u0438\u043F\u0442 \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0434\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0437\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u044C localStorage), \u043F\u043E\u0441\u043B\u0435 \u043D\u0435\u0433\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044F",
+    "    --click \u2014 \u043F\u043E \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0430\u0436\u0430\u0442\u044C \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u044B \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u043A\u0430\u0436\u0434\u043E\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435: \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438, \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435 \u0434\u0438\u0430\u043B\u043E\u0433\u0438, \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u044B",
     '  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body "..."] [--json]',
     "  craft validate [--json]",
     "  craft ui [--port 4177]",
@@ -5451,6 +5494,11 @@ ${res.imports.map((l) => `  ${l}`).join("\n")}
 ${res.tailwind.map((l) => `  ${l}`).join("\n")}
 `);
       }
+      if (res.accent) {
+        process.stdout.write(`
+\u0410\u043A\u0446\u0435\u043D\u0442 ${res.accent} \u043A\u0440\u0430\u0441\u0438\u0442 \u0444\u043E\u043A\u0443\u0441, \u0432\u044B\u0431\u043E\u0440 \u0438 \u043C\u0435\u0442\u043A\u0438; \u0433\u043B\u0430\u0432\u043D\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u043D\u0435\u0439\u0442\u0440\u0430\u043B\u044C\u043D\u043E\u0439. \u0410\u043A\u0446\u0435\u043D\u0442\u043D\u0430\u044F \u0433\u043B\u0430\u0432\u043D\u0430\u044F \u2014 <html data-primary="accent">.
+`);
+      }
       process.stdout.write(`
 \u0414\u043E\u043F\u0438\u0448\u0438 \u0432 AGENTS.md \u0438\u043B\u0438 CLAUDE.md \u043F\u0440\u043E\u0435\u043A\u0442\u0430:
 ${agentsSnippet(res.style)}
@@ -5499,7 +5547,14 @@ ${u.usage.split("\n").map((l) => `  ${l}`).join("\n")}
     const target = positionals[1];
     if (!target) throw new Error("\u0423\u043A\u0430\u0436\u0438 \u0430\u0434\u0440\u0435\u0441 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B: craft audit http://localhost:5173");
     const url = /^[a-z]+:\/\//i.test(target) ? target : pathToFileURL(path10.resolve(target)).href;
-    const result = await runAudit({ url, outDir: getStringFlag(flags, "out") });
+    const seedFile = getStringFlag(flags, "seed");
+    const clicks = getStringFlag(flags, "click")?.split(" | ").map((x) => x.trim()).filter(Boolean);
+    const result = await runAudit({
+      url,
+      outDir: getStringFlag(flags, "out"),
+      ...seedFile ? { seed: fs10.readFileSync(path10.resolve(seedFile), "utf8") } : {},
+      ...clicks?.length ? { clicks } : {}
+    });
     if (asJson) printJson(result);
     else process.stdout.write(`${formatAuditReport(result)}
 `);
