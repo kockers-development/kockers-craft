@@ -237,8 +237,8 @@ describe("recipes", () => {
   const kitCss = fs.readFileSync(path.join(process.cwd(), "knowledge/styles/kockers-soft-minimal/kit/kockers.css"), "utf8");
   const recipes = index.entries.filter((e) => e.kind === "recipe");
 
-  it("has seven screen recipes", () => {
-    assert.equal(recipes.length, 7);
+  it("has eight screen recipes", () => {
+    assert.equal(recipes.length, 8);
   });
 
   it("uses only kit classes that exist in kockers.css", () => {

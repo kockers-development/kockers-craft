@@ -123,12 +123,17 @@ export function getKitComponent(rootDir: string, styleId: string, name: string, 
     name: comp.name,
     title: comp.title,
     stack,
-    usage: stack === "android-compose" ? (comp.compose?.usage ?? comp.usage) : comp.usage,
+    usage: usageOf(base, comp, stack),
     registryDeps: (stack === "android-compose" ? comp.compose?.registryDeps : comp.react?.registryDeps) ?? [],
     peerDependencies: stack === "react" ? (comp.react?.peerDependencies ?? []) : [],
     files: componentFiles(comp, stack).map(read),
     docs: comp.docs ? read(comp.docs).content : undefined,
   };
+}
+
+function usageOf(base: string, comp: KitComponent, stack: KitStack): string {
+  if (stack === "android-compose") return comp.compose?.usage ?? comp.usage;
+  return stack === "html" && comp.html ? fs.readFileSync(insideOf(base, comp.html), "utf8").trim() : comp.usage;
 }
 
 function writeFile(target: string, content: string | Buffer, force: boolean, results: KitFileResult[], cwd: string): void {
@@ -257,6 +262,6 @@ export function addKitComponents(rootDir: string, opts: KitAddOptions) {
     peerDependencies: compose ? [] : [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
     usage: comps
       .filter((c) => requested.has(c.name))
-      .map((c) => ({ name: c.name, usage: compose ? (c.compose?.usage ?? c.usage) : c.usage })),
+      .map((c) => ({ name: c.name, usage: usageOf(base, c, opts.stack) })),
   };
 }

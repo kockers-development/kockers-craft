@@ -109,7 +109,11 @@
       open: function () { if (!el.open) el.showModal(); return show(el, "dialog"); },
       close: function () { if (!el.open) return Promise.resolve(); return hide(el, "dialog").then(function () { el.close(); el.hidden = false; }); }
     };
-    function cancel() { api.close(); opts.onCancel && opts.onCancel(); }
+    function cancel() {
+      if (opts.beforeClose && opts.beforeClose() === false) return;
+      api.close();
+      opts.onCancel && opts.onCancel();
+    }
     el.addEventListener("cancel", function (e) { e.preventDefault(); cancel(); });
     el.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && opts.onConfirm && !(e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "BUTTON"))) { e.preventDefault(); opts.onConfirm(); }
@@ -300,7 +304,7 @@
     function restore() { if (start) setValue(start, true); else clear(); }
     restore();
     var form = box.closest("form");
-    if (form) form.addEventListener("reset", function () { setTimeout(restore); });
+    if (form) form.addEventListener("reset", restore);
     return { open: open, close: close, get value() { return box.dataset.value; }, set: function (v) { if (v === "" || v == null) clear(); else setValue(v, true); }, clear: clear };
   }
 
@@ -394,6 +398,48 @@
     addEventListener("scroll", hideTip, true);
   }
 
+  var tints = new Map();
+  function pickTint(px) {
+    var sum = [], i;
+    for (i = 0; i < 24; i += 1) sum.push({ w: 0, x: 0, y: 0 });
+    for (i = 0; i + 3 < px.length; i += 4) {
+      var r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+      var max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      if (px[i + 3] < 128 || max < 0.16 || d < 0.12) continue;
+      var h = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * Math.PI / 3;
+      var s = sum[Math.floor(h / (2 * Math.PI) * 24) % 24];
+      s.w += d; s.x += Math.cos(h) * d; s.y += Math.sin(h) * d;
+    }
+    var best = sum.reduce(function (a, c) { return c.w > a.w ? c : a; });
+    if (best.w < px.length / 4 * 0.02) return null;
+    var hue = (Math.atan2(best.y, best.x) * 180 / Math.PI + 360) % 360;
+    return { hue: Math.round(hue), warm: hue > 10 && hue < 75 };
+  }
+  function photoTint(host, img) {
+    var src = img && img.currentSrc || img && img.src;
+    function put(t) {
+      host.classList.toggle("tint", Boolean(t));
+      host.classList.toggle("warm", Boolean(t && t.warm));
+      if (t) host.style.setProperty("--tint", "hsl(" + t.hue + " 70% 55%)"); else host.style.removeProperty("--tint");
+    }
+    if (!src) { put(null); return; }
+    if (tints.has(src)) { put(tints.get(src)); return; }
+    function read() {
+      var t = null;
+      try {
+        var c = document.createElement("canvas");
+        c.width = c.height = 24;
+        var x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 24, 24);
+        t = pickTint(x.getImageData(0, 0, 24, 24).data);
+      } catch (e) { t = null; }
+      if (tints.size > 127) tints.delete(tints.keys().next().value);
+      tints.set(src, t);
+      put(t);
+    }
+    if (img.complete && img.naturalWidth) read(); else img.addEventListener("load", read, { once: true });
+  }
+
   function dropzone(zone, opts) {
     opts = opts || {};
     var input = zone.querySelector('input[type="file"]');
@@ -413,7 +459,7 @@
     keys: keys, theme: theme,
     show: show, hide: hide, presets: PRESETS,
     guardScrim: guardScrim, dialog: dialog, toast: toast,
-    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles,
+    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles, photoTint: photoTint,
     wait: wait, stagger: stagger,
     num: num, plural: plural, ago: ago
   };

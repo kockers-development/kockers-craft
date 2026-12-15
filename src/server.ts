@@ -4,7 +4,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
+  type CallToolRequest,
   CallToolRequestSchema,
+  type CallToolResult,
   ListResourcesRequestSchema,
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
@@ -53,6 +55,9 @@ import { upsertEntry } from "./core/writer.js";
 
 export const APP_RESOURCE_URI = "ui://kockers-craft/app.html";
 export const APP_MIME_TYPE = "text/html;profile=mcp-app";
+
+export const STALE_NOTICE =
+  "⚠️ Kockers Craft обновился, а этот MCP-сервер запущен из прежней сборки: ответ ниже может быть устаревшим. Скажи об этом пользователю и до перезапуска MCP используй команды `craft` в терминале. Если клиент держит фоновый процесс, перезапуска окна мало — нужно завершить и его.";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -417,7 +422,14 @@ export function createKockersCraftServer(customRootDir?: string): Server {
     };
   });
 
+  const builtAt = fs.statSync(__filename).mtimeMs;
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const result = await callTool(request);
+    if (fs.existsSync(__filename) && fs.statSync(__filename).mtimeMs !== builtAt) result.content.unshift({ type: "text", text: STALE_NOTICE });
+    return result;
+  });
+
+  const callTool = async (request: CallToolRequest): Promise<CallToolResult> => {
     const toolName = request.params.name;
     const args = (request.params.arguments ?? {}) as Record<string, unknown>;
 
@@ -932,7 +944,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
         ],
       };
     }
-  });
+  };
 
   return server;
 }

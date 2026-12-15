@@ -108,7 +108,7 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
   let server: http.Server;
   let base = "";
   const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "kc-audit-shots-"));
-  const types: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2" };
+  const types: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
   before(async () => {
     server = http.createServer((req, res) => {
@@ -160,10 +160,17 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
       ["dom-health", /картинка не загрузилась/],
       ["dom-health", /контраст/],
       ["dom-health", /Не удалось загрузить список/],
+      ["dom-favicon", /нет favicon/],
     ];
     for (const [ruleId, fact] of expected) assert.ok(has(ruleId, fact), `${ruleId} ${fact}`);
     assert.ok(res.issues.every((i) => i.contexts.length === 4));
     assert.ok(!fs.readdirSync(os.tmpdir()).some((d) => d.startsWith("kockers-audit-profile-")));
+  });
+
+  it("catches a stacked header, an outline favicon and a lost icon", async () => {
+    const res = await audit("header");
+    assert.deepEqual(res.issues.map((i) => i.ruleId).sort(), ["dom-double-header", "dom-favicon", "dom-style-icons"]);
+    assert.ok(res.issues.some((i) => /контурная иконка/.test(i.fact)));
   });
 
   it("seed and clicks reach states with data and an open dialog", async () => {

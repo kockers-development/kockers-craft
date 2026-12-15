@@ -32,7 +32,7 @@ export function Dropzone({ onFiles, accept = "image/*", multiple = false, title 
         {preview ? (
           <>
             <img src={preview} alt="" />
-            {onRemove ? <IconButton icon="trash" label="Убрать фото" onClick={(e) => { e.preventDefault(); onRemove(); }} /> : null}
+            {onRemove ? <IconButton icon="trash" size="sm" label="Убрать фото" onClick={(e) => { e.preventDefault(); onRemove(); }} /> : null}
           </>
         ) : (
           <>
