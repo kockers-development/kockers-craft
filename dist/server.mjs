@@ -17094,9 +17094,17 @@ var PAGE_AUDIT = String.raw`(async () => {
   const px = (v) => parseFloat(v) || 0;
   const near = (v, set, tol) => set.some((t) => Math.abs(v - t) <= tol);
   const ignored = (el) => el.closest("[data-audit-ignore]");
+  const ink = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
   const rgba = (c) => {
     const m = c.match(/rgba?\(([^)]+)\)/);
-    if (!m) return [0, 0, 0, 0];
+    if (!m) {
+      ink.clearRect(0, 0, 1, 1);
+      ink.fillStyle = "transparent";
+      ink.fillStyle = c;
+      ink.fillRect(0, 0, 1, 1);
+      const d = ink.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    }
     const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
     return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
   };
@@ -17219,6 +17227,44 @@ var PAGE_AUDIT = String.raw`(async () => {
     const padT = b.top - a.top;
     if (padL < 0 || padL > 32 || Math.abs(padL - padT) > 2) continue;
     if (Math.abs(rOut - padL - rIn) > 4) add("dom-concentric-radius", "warning", el, "радиус " + rIn + " при внешнем " + rOut + " и отступе " + Math.round(padL) + " (нужно ≈" + Math.max(0, Math.round(rOut - padL)) + ")", "Внутренний радиус = внешний − отступ");
+  }
+
+  const iconLink = document.querySelector("link[rel~=icon]");
+  const iconFix = "Нарисуй знак продукта: плитка со скруглением и цельная цветная фигура, SVG — recipes/favicon";
+  if (/^https?:/.test(location.protocol) || iconLink) {
+    const href = iconLink ? iconLink.getAttribute("href") || "" : "/favicon.ico";
+    if (/^data:,?$/.test(href) || !href) add("dom-favicon", "error", "head", "favicon — пустая заглушка", iconFix);
+    else if (/\/(vite|react|next|vue|svelte|tauri|logo192)\.(svg|png|ico)(\?|$)/i.test(href)) add("dom-favicon", "error", "head", "favicon осталась от шаблона: " + href.slice(0, 80), iconFix);
+    else {
+      let res = null;
+      let unread = false;
+      try { res = await fetch(new URL(href, document.baseURI)); } catch (e) { unread = true; }
+      const type = res ? res.headers.get("content-type") || "" : "";
+      if (!unread && (!res.ok || /text\/(html|plain)/.test(type))) add("dom-favicon", "error", "head", iconLink ? "favicon не открывается: " + href.slice(0, 80) : "нет favicon", iconFix);
+      else if (!unread && /svg/.test(type + href)) {
+        const svg = new DOMParser().parseFromString(await res.text(), "image/svg+xml").documentElement;
+        const shapes = [...svg.querySelectorAll("path, rect, circle, ellipse, polygon, polyline, line")];
+        const outline = (n) => { for (let e = n; e && e.getAttribute; e = e.parentElement) { const f = e.getAttribute("fill"); if (f) return f === "none"; } return false; };
+        if (/lucide|tabler|feather|heroicon/i.test(svg.getAttribute("class") || "") || (shapes.length && shapes.every(outline))) add("dom-favicon", "error", "head", "favicon — контурная иконка интерфейса, а не знак продукта", iconFix);
+      }
+    }
+  }
+
+  const title = all("h1").find((el) => !el.closest("dialog"));
+  if (title) {
+    const a = title.getBoundingClientRect();
+    const second = all("h2").find((el) => {
+      const b = el.getBoundingClientRect();
+      return !el.closest("dialog, article, .t-card") && b.top >= a.bottom && b.top - a.bottom < 64 && Math.abs(b.left - a.left) < 8 && px(cs(el).fontSize) >= 20;
+    });
+    if (second && a.top + scrollY < 160) add("dom-double-header", "error", second, "двойная шапка: заголовок «" + second.textContent.trim().slice(0, 40) + "» сразу под «" + title.textContent.trim().slice(0, 40) + "»", "Оставь один h1 экрана, действия из шапки перенеси в его строку — anti-patterns/double-header");
+  }
+  for (const el of all("button, a.t-btn")) {
+    const r = el.getBoundingClientRect();
+    const svg = el.querySelector("svg");
+    if (ignored(el) || !svg || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
+    const size = Math.round(svg.getBoundingClientRect().width);
+    if (size < 18) add("dom-style-icons", "warning", el, "иконка " + size + " px в кнопке " + Math.round(r.width) + " px — теряется", "Иконка 20 в кнопке 40/48, 16 только в 32");
   }
 
   for (const img of document.images) if (img.complete && img.getAttribute("src") && img.naturalWidth === 0) add("dom-health", "error", img, "картинка не загрузилась: " + img.getAttribute("src").slice(0, 80), "Проверь путь или покажи заглушку");
@@ -20005,12 +20051,16 @@ function getKitComponent(rootDir, styleId, name, stack) {
     name: comp.name,
     title: comp.title,
     stack,
-    usage: stack === "android-compose" ? comp.compose?.usage ?? comp.usage : comp.usage,
+    usage: usageOf(base, comp, stack),
     registryDeps: (stack === "android-compose" ? comp.compose?.registryDeps : comp.react?.registryDeps) ?? [],
     peerDependencies: stack === "react" ? comp.react?.peerDependencies ?? [] : [],
     files: componentFiles(comp, stack).map(read),
     docs: comp.docs ? read(comp.docs).content : void 0
   };
+}
+function usageOf(base, comp, stack) {
+  if (stack === "android-compose") return comp.compose?.usage ?? comp.usage;
+  return stack === "html" && comp.html ? fs6.readFileSync(insideOf(base, comp.html), "utf8").trim() : comp.usage;
 }
 function writeFile(target, content, force, results, cwd) {
   const rel = path6.relative(cwd, target).split(path6.sep).join("/");
@@ -20111,7 +20161,7 @@ function addKitComponents(rootDir, opts) {
     components: comps.map((c) => c.name),
     files: results,
     peerDependencies: compose ? [] : [...new Set(comps.flatMap((c) => c.react?.peerDependencies ?? []))],
-    usage: comps.filter((c) => requested.has(c.name)).map((c) => ({ name: c.name, usage: compose ? c.compose?.usage ?? c.usage : c.usage }))
+    usage: comps.filter((c) => requested.has(c.name)).map((c) => ({ name: c.name, usage: usageOf(base, c, opts.stack) }))
   };
 }
 
@@ -21217,6 +21267,7 @@ function searchEntries(index, filter = {}) {
 // src/server.ts
 var APP_RESOURCE_URI = "ui://kockers-craft/app.html";
 var APP_MIME_TYPE = "text/html;profile=mcp-app";
+var STALE_NOTICE = "\u26A0\uFE0F Kockers Craft \u043E\u0431\u043D\u043E\u0432\u0438\u043B\u0441\u044F, \u0430 \u044D\u0442\u043E\u0442 MCP-\u0441\u0435\u0440\u0432\u0435\u0440 \u0437\u0430\u043F\u0443\u0449\u0435\u043D \u0438\u0437 \u043F\u0440\u0435\u0436\u043D\u0435\u0439 \u0441\u0431\u043E\u0440\u043A\u0438: \u043E\u0442\u0432\u0435\u0442 \u043D\u0438\u0436\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u044B\u0442\u044C \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u043C. \u0421\u043A\u0430\u0436\u0438 \u043E\u0431 \u044D\u0442\u043E\u043C \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0438 \u0434\u043E \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430 MCP \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043A\u043E\u043C\u0430\u043D\u0434\u044B `craft` \u0432 \u0442\u0435\u0440\u043C\u0438\u043D\u0430\u043B\u0435. \u0415\u0441\u043B\u0438 \u043A\u043B\u0438\u0435\u043D\u0442 \u0434\u0435\u0440\u0436\u0438\u0442 \u0444\u043E\u043D\u043E\u0432\u044B\u0439 \u043F\u0440\u043E\u0446\u0435\u0441\u0441, \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430 \u043E\u043A\u043D\u0430 \u043C\u0430\u043B\u043E \u2014 \u043D\u0443\u0436\u043D\u043E \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u0438 \u0435\u0433\u043E.";
 var __filename = fileURLToPath2(import.meta.url);
 var __dirname = path8.dirname(__filename);
 function resolveAppHtmlPath(rootDir) {
@@ -21564,7 +21615,13 @@ function createKockersCraftServer(customRootDir) {
       ]
     };
   });
+  const builtAt = fs8.statSync(__filename).mtimeMs;
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const result = await callTool(request);
+    if (fs8.existsSync(__filename) && fs8.statSync(__filename).mtimeMs !== builtAt) result.content.unshift({ type: "text", text: STALE_NOTICE });
+    return result;
+  });
+  const callTool = async (request) => {
     const toolName = request.params.name;
     const args = request.params.arguments ?? {};
     try {
@@ -22019,7 +22076,7 @@ ${res.imports.join("\n")}${tailwind}`;
         ]
       };
     }
-  });
+  };
   return server;
 }
 function isExecutedDirectly() {
@@ -22049,5 +22106,6 @@ if (isExecutedDirectly()) {
 export {
   APP_MIME_TYPE,
   APP_RESOURCE_URI,
+  STALE_NOTICE,
   createKockersCraftServer
 };

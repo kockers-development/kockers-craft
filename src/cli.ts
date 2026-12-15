@@ -98,6 +98,8 @@ function getStringFlag(flags: Record<string, string | boolean>, ...names: string
   return undefined;
 }
 
+const PRIMARY_HINT = 'Акцент красит фокус, выбор и метки; главная кнопка остаётся нейтральной. Акцентная главная — <html data-primary="accent">.';
+
 function printJson(payload: unknown): void {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
 }
@@ -436,7 +438,7 @@ async function run(): Promise<void> {
     if (command === "init") {
       const res = initKit(rootDir, { style, stack, cwd, dir, accent: getStringFlag(flags, "accent"), icons: Boolean(flags.icons), force, package: pkg });
       if (asJson) {
-        printJson({ ...res, agentsSnippet: agentsSnippet(res.style) });
+        printJson({ ...res, ...(res.accent ? { primaryHint: PRIMARY_HINT } : {}), agentsSnippet: agentsSnippet(res.style) });
         return;
       }
       process.stdout.write(`Набор стиля ${res.style} скопирован в ${res.dir}:\n`);
@@ -447,7 +449,7 @@ async function run(): Promise<void> {
         process.stdout.write(`\nС Tailwind v4 — в главном CSS:\n${res.tailwind.map((l) => `  ${l}`).join("\n")}\n`);
       }
       if (res.accent) {
-        process.stdout.write(`\nАкцент ${res.accent} красит фокус, выбор и метки; главная кнопка остаётся нейтральной. Акцентная главная — <html data-primary="accent">.\n`);
+        process.stdout.write(`\n${PRIMARY_HINT}\n`);
       }
       process.stdout.write(`\nДопиши в AGENTS.md или CLAUDE.md проекта:\n${agentsSnippet(res.style)}\n`);
       return;

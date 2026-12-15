@@ -85,6 +85,7 @@ body {
 .t-btn.ib { width: var(--size-md); padding: 0; }
 .t-btn.ib.s32 { width: var(--size-sm); }
 .t-btn.ib.s48 { width: var(--size-lg); }
+.t-btn.ib:not(.s32) > .t-ic { width: 20px; height: 20px; }
 .t-btn:disabled, .t-btn[aria-disabled="true"] { background: var(--raised); color: var(--dim); opacity: var(--opacity-disabled); cursor: not-allowed; font-weight: 500; }
 .t-btn.busy-able { display: inline-grid; place-items: center; }
 .t-btn.busy-able > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; opacity: 0; transition: opacity var(--dur-hover) var(--ease); }
@@ -403,6 +404,8 @@ dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-card > p { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.5; }
 .t-card > .ft { display: flex; align-items: center; gap: var(--space-8); margin-top: auto; }
 .t-card.media { gap: 0; padding: var(--space-8); }
+.t-card.tint { background: color-mix(in oklab, var(--tint) 16%, var(--cosmic)); }
+.t-card.tint.warm { background: color-mix(in oklab, var(--tint) 5%, var(--cosmic)); }
 .t-card.media > .ph { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-20); background: var(--raised); }
 .t-card.media > .ph > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .t-card.media > .bd { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-16) var(--space-16) var(--space-12); min-width: 0; }
@@ -436,7 +439,8 @@ dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-dropzone b { color: var(--fg); font-size: 14px; font-weight: 500; }
 .t-dropzone.has { padding: var(--space-8); }
 .t-dropzone.has > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-12); }
-.t-dropzone.has > .t-btn.ib { position: absolute; top: var(--space-16); right: var(--space-16); z-index: 1; }
+.t-dropzone.has > .t-btn.ib { position: absolute; top: var(--space-16); right: var(--space-16); z-index: 1; background: var(--cosmic); color: var(--fg); }
+.t-dropzone.has > .t-btn.ib:hover { background: var(--hover-strong); }
 
 .t-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: 32px var(--space-24); text-align: center; }
 .t-empty .circ { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: var(--space-8); border-radius: 50%; background: var(--raised); color: var(--dim); }

@@ -86,9 +86,17 @@ const PAGE_AUDIT = String.raw`(async () => {
   const px = (v) => parseFloat(v) || 0;
   const near = (v, set, tol) => set.some((t) => Math.abs(v - t) <= tol);
   const ignored = (el) => el.closest("[data-audit-ignore]");
+  const ink = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
   const rgba = (c) => {
     const m = c.match(/rgba?\(([^)]+)\)/);
-    if (!m) return [0, 0, 0, 0];
+    if (!m) {
+      ink.clearRect(0, 0, 1, 1);
+      ink.fillStyle = "transparent";
+      ink.fillStyle = c;
+      ink.fillRect(0, 0, 1, 1);
+      const d = ink.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    }
     const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
     return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
   };
@@ -211,6 +219,44 @@ const PAGE_AUDIT = String.raw`(async () => {
     const padT = b.top - a.top;
     if (padL < 0 || padL > 32 || Math.abs(padL - padT) > 2) continue;
     if (Math.abs(rOut - padL - rIn) > 4) add("dom-concentric-radius", "warning", el, "радиус " + rIn + " при внешнем " + rOut + " и отступе " + Math.round(padL) + " (нужно ≈" + Math.max(0, Math.round(rOut - padL)) + ")", "Внутренний радиус = внешний − отступ");
+  }
+
+  const iconLink = document.querySelector("link[rel~=icon]");
+  const iconFix = "Нарисуй знак продукта: плитка со скруглением и цельная цветная фигура, SVG — recipes/favicon";
+  if (/^https?:/.test(location.protocol) || iconLink) {
+    const href = iconLink ? iconLink.getAttribute("href") || "" : "/favicon.ico";
+    if (/^data:,?$/.test(href) || !href) add("dom-favicon", "error", "head", "favicon — пустая заглушка", iconFix);
+    else if (/\/(vite|react|next|vue|svelte|tauri|logo192)\.(svg|png|ico)(\?|$)/i.test(href)) add("dom-favicon", "error", "head", "favicon осталась от шаблона: " + href.slice(0, 80), iconFix);
+    else {
+      let res = null;
+      let unread = false;
+      try { res = await fetch(new URL(href, document.baseURI)); } catch (e) { unread = true; }
+      const type = res ? res.headers.get("content-type") || "" : "";
+      if (!unread && (!res.ok || /text\/(html|plain)/.test(type))) add("dom-favicon", "error", "head", iconLink ? "favicon не открывается: " + href.slice(0, 80) : "нет favicon", iconFix);
+      else if (!unread && /svg/.test(type + href)) {
+        const svg = new DOMParser().parseFromString(await res.text(), "image/svg+xml").documentElement;
+        const shapes = [...svg.querySelectorAll("path, rect, circle, ellipse, polygon, polyline, line")];
+        const outline = (n) => { for (let e = n; e && e.getAttribute; e = e.parentElement) { const f = e.getAttribute("fill"); if (f) return f === "none"; } return false; };
+        if (/lucide|tabler|feather|heroicon/i.test(svg.getAttribute("class") || "") || (shapes.length && shapes.every(outline))) add("dom-favicon", "error", "head", "favicon — контурная иконка интерфейса, а не знак продукта", iconFix);
+      }
+    }
+  }
+
+  const title = all("h1").find((el) => !el.closest("dialog"));
+  if (title) {
+    const a = title.getBoundingClientRect();
+    const second = all("h2").find((el) => {
+      const b = el.getBoundingClientRect();
+      return !el.closest("dialog, article, .t-card") && b.top >= a.bottom && b.top - a.bottom < 64 && Math.abs(b.left - a.left) < 8 && px(cs(el).fontSize) >= 20;
+    });
+    if (second && a.top + scrollY < 160) add("dom-double-header", "error", second, "двойная шапка: заголовок «" + second.textContent.trim().slice(0, 40) + "» сразу под «" + title.textContent.trim().slice(0, 40) + "»", "Оставь один h1 экрана, действия из шапки перенеси в его строку — anti-patterns/double-header");
+  }
+  for (const el of all("button, a.t-btn")) {
+    const r = el.getBoundingClientRect();
+    const svg = el.querySelector("svg");
+    if (ignored(el) || !svg || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
+    const size = Math.round(svg.getBoundingClientRect().width);
+    if (size < 18) add("dom-style-icons", "warning", el, "иконка " + size + " px в кнопке " + Math.round(r.width) + " px — теряется", "Иконка 20 в кнопке 40/48, 16 только в 32");
   }
 
   for (const img of document.images) if (img.complete && img.getAttribute("src") && img.naturalWidth === 0) add("dom-health", "error", img, "картинка не загрузилась: " + img.getAttribute("src").slice(0, 80), "Проверь путь или покажи заглушку");
