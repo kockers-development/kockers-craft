@@ -2972,6 +2972,33 @@ var PAGE_AUDIT = String.raw`(async () => {
     if (size < 18) add("dom-style-icons", "warning", el, "иконка " + size + " px в кнопке " + Math.round(r.width) + " px — теряется", "Иконка 20 в кнопке 40/48, 16 только в 32");
   }
 
+  for (const el of all("input[type=checkbox], input[type=radio], [role=checkbox], [role=radio], .t-ck, .t-rd")) {
+    if (ignored(el) || el.closest("td, th") || el.querySelector(".t-ck, .t-rd, input[type=checkbox], input[type=radio]")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 40 || r.height > 40) continue;
+    const forLbl = el.id ? document.querySelector('label[for="' + CSS.escape(el.id) + '"]') : null;
+    const wrapLbl = el.closest("label, .t-choice");
+    const scope = forLbl || wrapLbl || el.nextElementSibling || el.previousElementSibling;
+    if (!scope || !visible(scope)) continue;
+    const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    let node = null;
+    while (w.nextNode()) {
+      const n = w.currentNode;
+      if (n.textContent.trim() && !el.contains(n) && n.parentElement && visible(n.parentElement)) { node = n; break; }
+    }
+    if (!node) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const line = [...range.getClientRects()].find((x) => x.width > 1 && x.height > 1);
+    if (!line) continue;
+    const gapX = line.left >= r.right - 2 ? line.left - r.right : r.left >= line.right - 2 ? r.left - line.right : -1;
+    if (gapX < 0 || gapX > 40) continue;
+    const host = node.parentElement.getBoundingClientRect();
+    const cy = (r.top + r.bottom) / 2;
+    const dy = Math.min(Math.abs(cy - (line.top + line.bottom) / 2), Math.abs(cy - (host.top + host.bottom) / 2));
+    if (dy > 3) add("dom-choice-align", "error", el, "чекбокс смещён от подписи на " + Math.round(dy) + " px по вертикали", "Поставь чекбокс и подпись в один flex-ряд с align-items: center (.t-choice)");
+  }
+
   for (const img of document.images) if (img.complete && img.getAttribute("src") && img.naturalWidth === 0) add("dom-health", "error", img, "картинка не загрузилась: " + img.getAttribute("src").slice(0, 80), "Проверь путь или покажи заглушку");
   let low = 0;
   for (const el of all("body *")) {

@@ -167,10 +167,11 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
     assert.ok(!fs.readdirSync(os.tmpdir()).some((d) => d.startsWith("kockers-audit-profile-")));
   });
 
-  it("catches a stacked header, an outline favicon and a lost icon", async () => {
+  it("catches a stacked header, an outline favicon, a lost icon and a misaligned checkbox", async () => {
     const res = await audit("header");
-    assert.deepEqual(res.issues.map((i) => i.ruleId).sort(), ["dom-double-header", "dom-favicon", "dom-style-icons"]);
+    assert.deepEqual(res.issues.map((i) => i.ruleId).sort(), ["dom-choice-align", "dom-double-header", "dom-favicon", "dom-style-icons"]);
     assert.ok(res.issues.some((i) => /контурная иконка/.test(i.fact)));
+    assert.ok(res.issues.some((i) => i.ruleId === "dom-choice-align" && /смещён от подписи/.test(i.fact)));
   });
 
   it("seed and clicks reach states with data and an open dialog", async () => {
