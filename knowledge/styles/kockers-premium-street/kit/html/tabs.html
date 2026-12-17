@@ -1,0 +1,11 @@
+<div style="width:100%">
+  <div class="t-seg" role="tablist" id="demo-tabs">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tp-all">Все</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tp-top">Топ-10</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tp-new">Новые</button>
+  </div>
+  <div id="tp-all" class="t-tabpanel small-13">Все оценки сообщества за текущий сезон.</div>
+  <div id="tp-top" class="t-tabpanel small-13" hidden>Объекты рангов Platinum и Diamond.</div>
+  <div id="tp-new" class="t-tabpanel small-13" hidden>Свежие карточки за последнюю неделю.</div>
+</div>
+<script>Kockers.tabs(document.getElementById("demo-tabs"));</script>

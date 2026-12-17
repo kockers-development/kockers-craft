@@ -778,6 +778,8 @@ function applyScenePalette(el: HTMLElement, colors: StyleColorSet, style: StyleD
   el.style.setProperty("--scene-body-font", style.typography.bodyFont);
 }
 
+let kpsSceneTier = "unrated";
+
 export function renderStyleScene(
   style: StyleDefinition,
   theme: "dark" | "light",
@@ -1050,6 +1052,149 @@ export function renderStyleScene(
 
     wrap.append(topHead, h("div", { className: "scene-m3-grid" }, leftCard, rightCard));
     scene.appendChild(wrap);
+    return scene;
+  }
+
+  if (style.id === "kockers-premium-street") {
+    type TierTokenMap = Record<string, Record<"dark" | "light", string>>;
+    type TierItem = { id: string; name: string; range?: string; tokens: TierTokenMap };
+    const rawTiers = (style.tokensJson as { tiers?: { items?: TierItem[] } })?.tiers?.items ?? [];
+    const tierScores: Record<string, { score: string; pct: number; label: string }> = {
+      unrated: { score: "—", pct: 18, label: "Unrated" },
+      dirt: { score: "4.2", pct: 28, label: "Dirt" },
+      bronze: { score: "8.6", pct: 44, label: "Bronze" },
+      silver: { score: "13.4", pct: 58, label: "Silver" },
+      gold: { score: "17.8", pct: 74, label: "Gold" },
+      platinum: { score: "21.5", pct: 88, label: "Platinum" },
+      diamond: { score: "24.4", pct: 98, label: "Diamond" },
+    };
+    const outline = theme === "dark" ? "rgba(245, 248, 255, 0.28)" : "#0B1536";
+    const shadow = theme === "dark" ? "#040818" : "#0B1536";
+    scene.style.setProperty("--scene-outline", outline);
+    scene.style.setProperty("--scene-shadow", shadow);
+
+    let activeTierId = rawTiers.some((t) => t.id === kpsSceneTier) ? kpsSceneTier : (rawTiers[0]?.id ?? "unrated");
+    const stickerBadge = h("span", { className: "scene-kps-sticker", text: "— · Unrated" });
+    const barFill = h("div", { className: "scene-kps-bar__fill" });
+    const tierCaption = h("div", {
+      className: "scene-kps-caption",
+      text: "Ранг: Unrated · Обводка 2 px + жёсткая тень",
+    });
+
+    const tierBar = h("div", {
+      className: "scene-kps-tiers",
+      attrs: { role: "radiogroup", "aria-label": "Ранг темы" },
+    });
+
+    const applyTier = (tierId: string): void => {
+      activeTierId = tierId;
+      kpsSceneTier = tierId;
+      const item = rawTiers.find((t) => t.id === tierId);
+      if (item?.tokens) {
+        const map: Array<[string, string]> = [
+          ["ground", "--scene-ground"],
+          ["surface", "--scene-surface"],
+          ["raised", "--scene-raised"],
+          ["fg", "--scene-fg"],
+          ["dim", "--scene-dim"],
+          ["accent", "--scene-accent"],
+          ["accent-ink", "--scene-accent-ink"],
+        ];
+        for (const [tokName, cssVar] of map) {
+          const val = item.tokens[tokName]?.[theme];
+          if (val) scene.style.setProperty(cssVar, val);
+        }
+      }
+      const meta = tierScores[tierId] ?? { score: "17.8", pct: 70, label: item?.name ?? tierId };
+      stickerBadge.textContent = `${meta.score} · ${meta.label}`;
+      barFill.style.width = `${meta.pct}%`;
+      tierCaption.textContent = `Ранг: ${item?.name ?? meta.label}${item?.range && item.range !== "—" ? ` (${item.range})` : ""} · 2 px обводка + жёсткая тень`;
+      for (const ch of Array.from(tierBar.children) as HTMLElement[]) {
+        const on = ch.dataset.tierId === tierId;
+        ch.classList.toggle("is-active", on);
+        ch.setAttribute("aria-checked", String(on));
+      }
+    };
+
+    const tierList = rawTiers.length
+      ? rawTiers.map((t) => ({ id: t.id, label: tierScores[t.id]?.label ?? t.name }))
+      : Object.entries(tierScores).map(([id, v]) => ({ id, label: v.label }));
+
+    for (const t of tierList) {
+      const btn = h("button", {
+        className: `scene-kps-tier-btn${t.id === activeTierId ? " is-active" : ""}`,
+        text: t.label,
+        attrs: { type: "button", role: "radio", "aria-checked": String(t.id === activeTierId), "data-tier-id": t.id },
+        onClick: () => applyTier(t.id),
+      });
+      tierBar.appendChild(btn);
+    }
+
+    const posterCard = h(
+      "div",
+      { className: "scene-kps-card" },
+      h(
+        "div",
+        { className: "scene-kps-card__top" },
+        h("div", { className: "scene-kps-title", text: "Архив сезона" }),
+        stickerBadge,
+      ),
+      h("div", {
+        className: "scene-kps-desc",
+        text: "Контрастный постерный каркас: все четыре стороны в тушевой обводке, пилюльные контролы и 7 тем рангов.",
+      }),
+      h("div", { className: "scene-kps-bar" }, barFill),
+      tierCaption,
+    );
+
+    const input = h("input", {
+      className: "scene-kps-input",
+      attrs: {
+        type: "text",
+        value: "Оценка по 7 критериям",
+        "aria-label": "Пример поля в стиле Kockers Premium Street",
+      },
+    });
+
+    const rightPanel = h(
+      "div",
+      { className: "scene-kps-card" },
+      h("div", { text: "Тактильные контролы", style: { fontSize: "13px", fontWeight: "700" } }),
+      input,
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", marginTop: "auto" } },
+        h(
+          "div",
+          { style: { display: "flex", alignItems: "center", gap: "6px" } },
+          h("kbd", { className: "scene-kps-kbd", text: "1" }),
+          h("kbd", { className: "scene-kps-kbd", text: "7" }),
+        ),
+        h(
+          "div",
+          { style: { display: "flex", gap: "8px" } },
+          h("button", {
+            className: "scene-kps-btn-soft",
+            text: "Сбросить",
+            attrs: { type: "button" },
+            onClick: () => {
+              input.value = "Оценка по 7 критериям";
+              applyTier("unrated");
+              notify("Ранг и поле сброшены", "info");
+            },
+          }),
+          h("button", {
+            className: "scene-kps-btn-primary",
+            text: "Оценить",
+            attrs: { type: "button" },
+            onClick: () => notify(`Оценка сохранена (${tierScores[activeTierId]?.label ?? activeTierId})`, "ok"),
+          }),
+        ),
+      ),
+    );
+
+    applyTier(activeTierId);
+    scene.appendChild(h("div", { className: "scene-kps-wrap" }, tierBar, h("div", { className: "scene-kps-grid" }, posterCard, rightPanel)));
     return scene;
   }
 

@@ -17,13 +17,22 @@ interface TypeStyle {
 }
 export interface KitTokens {
   color: { themes: { id: string }[]; tokens: Token[]; aliases?: { tokens: Record<string, string> } };
+  tiers?: {
+    default: string;
+    items: {
+      id: string;
+      name: string;
+      range?: string;
+      tokens: Record<string, Record<string, string>>;
+    }[];
+  };
   shadow: { tokens: Token[] };
   radius: { tokens: Token[] };
   easing: { tokens: Token[] };
   type: {
     families: Record<string, string>;
     groups: { family: string; styles: TypeStyle[] }[];
-    fonts: { family: string; file: string; weight: string }[];
+    fonts: { family: string; file: string; weight: string; unicodeRange?: string }[];
   };
   [family: string]: unknown;
 }
@@ -66,6 +75,25 @@ export function renderKitCss(tokens: KitTokens): { tokensCss: string; tailwindCs
     `@media (prefers-color-scheme: ${second}) {\n${themeBlock(`:root:not([data-theme="${first}"])`, second, "  ")}\n}`,
     themeBlock(`[data-theme="${second}"]`, second),
   ];
+  if (tokens.tiers?.items?.length) {
+    const tierBlock = (selector: string, tierTokens: Record<string, Record<string, string>>, theme: string, indent = "") => {
+      const lines = [`${indent}${selector} {`];
+      for (const [name, val] of Object.entries(tierTokens)) {
+        const resolved = val[theme] ?? val[first];
+        if (resolved !== undefined) lines.push(`${indent}  --${name}: ${cssRef(resolved)};`);
+      }
+      lines.push(`${indent}}`);
+      return lines.join("\n");
+    };
+    for (const item of tokens.tiers.items) {
+      const sel = `[data-tier="${item.id}"]`;
+      out.push(
+        tierBlock(`${sel}, [data-theme="${first}"]${sel}, [data-theme="${first}"] ${sel}`, item.tokens, first),
+        `@media (prefers-color-scheme: ${second}) {\n${tierBlock(`:root:not([data-theme="${first}"]) ${sel}, :root:not([data-theme="${first}"])${sel}`, item.tokens, second, "  ")}\n}`,
+        tierBlock(`[data-theme="${second}"]${sel}, [data-theme="${second}"] ${sel}`, item.tokens, second),
+      );
+    }
+  }
   const stat = [":root {"];
   for (const [family, block] of Object.entries(tokens)) {
     const tokensList = (block as { tokens?: unknown })?.tokens;
@@ -85,13 +113,18 @@ export function renderKitCss(tokens: KitTokens): { tokensCss: string; tailwindCs
     }
   }
   for (const f of tokens.type.fonts) {
-    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap; }`);
+    const ur = f.unicodeRange ? ` unicode-range: ${f.unicodeRange};` : "";
+    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap;${ur} }`);
   }
 
-  const radiusNames: Record<string, string> = { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
+  const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");
+  const radiusNames: Record<string, string> = hasCard24
+    ? { "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" }
+    : { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
   const tw = ['@import "./tokens.css";', "", "@theme inline {"];
   tw.push(...tokens.color.tokens.map((t) => `  --color-${t.name}: var(--${t.name});`), "");
   tw.push(...tokens.radius.tokens.filter((t) => radiusNames[t.name]).map((t) => `  --radius-${radiusNames[t.name]}: ${String(t.value)};`), "");
+  if (tokens.type.families.display) tw.push(`  --font-display: ${tokens.type.families.display};`);
   tw.push(`  --font-sans: ${tokens.type.families.sans};`, `  --font-mono: ${tokens.type.families.mono};`, "");
   tw.push(...tokens.shadow.tokens.map((t) => `  --shadow-${t.name.replace(/^sh-/, "")}: var(--${t.name});`), "");
   tw.push(...tokens.easing.tokens.map((t) => `  --ease-${t.name === "ease" ? "trail" : t.name.replace(/^ease-/, "")}: ${String(t.value)};`), "");

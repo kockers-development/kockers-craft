@@ -414,6 +414,7 @@ function checkUiLines(
   fileLabel: string,
   allowHtmlTags: boolean,
   issues: CheckIssue[],
+  styleId?: string,
 ): void {
   const lines = strippedContent.split(/\r?\n/);
   const fullHasTransparent = /transparent\b/i.test(strippedContent);
@@ -544,28 +545,30 @@ function checkUiLines(
       });
     }
 
-    HARD_SHADOW_RE.lastIndex = 0;
-    let shMatch: RegExpExecArray | null;
-    while ((shMatch = HARD_SHADOW_RE.exec(clean)) !== null) {
-      const val = shMatch[2];
-      const offsetMatch = val.match(
-        /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px\s+0(?:px)?(?:\s|$|[^\d.])/,
-      );
-      if (offsetMatch) {
-        const ox = Math.abs(Number(offsetMatch[1]));
-        const oy = Math.abs(Number(offsetMatch[2]));
-        if (ox >= 2 || oy >= 2) {
-          issues.push({
-            ruleId: "no-hard-offset-shadow",
-            entryId: "anti-patterns/lazy-identical-cards-bento",
-            severity: "warning",
-            category: "anti-slop",
-            file: fileLabel,
-            line: lineNum,
-            snippet,
-            message: `Жёсткая сдвинутая тень без размытия (${offsetMatch[0].trim()})`,
-            suggestion: "Используй мягкую композитную тень или разделение поверхностей тон в тон",
-          });
+    if (styleId !== "kockers-premium-street") {
+      HARD_SHADOW_RE.lastIndex = 0;
+      let shMatch: RegExpExecArray | null;
+      while ((shMatch = HARD_SHADOW_RE.exec(clean)) !== null) {
+        const val = shMatch[2];
+        const offsetMatch = val.match(
+          /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px\s+0(?:px)?(?:\s|$|[^\d.])/,
+        );
+        if (offsetMatch) {
+          const ox = Math.abs(Number(offsetMatch[1]));
+          const oy = Math.abs(Number(offsetMatch[2]));
+          if (ox >= 2 || oy >= 2) {
+            issues.push({
+              ruleId: "no-hard-offset-shadow",
+              entryId: "anti-patterns/lazy-identical-cards-bento",
+              severity: "warning",
+              category: "anti-slop",
+              file: fileLabel,
+              line: lineNum,
+              snippet,
+              message: `Жёсткая сдвинутая тень без размытия (${offsetMatch[0].trim()})`,
+              suggestion: "Используй мягкую композитную тень или разделение поверхностей тон в тон",
+            });
+          }
         }
       }
     }
@@ -762,21 +765,23 @@ export const STRICT_STYLE_RULES = new Set([
 ]);
 
 const RADIUS_SCALE = new Set([0, 6, 12, 16, 20, 28, 999]);
-const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pocket: 20, card: 28, control: 999, full: 999 };
+const STREET_RADIUS_SCALE = new Set([0, 20, 24, 28, 999]);
+const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
+const STREET_RADIUS_TOKENS: Record<string, number> = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
 const CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
 const INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 const NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
 const CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
 
-function radiusValues(value: string): number[] | null {
+function radiusValues(value: string, tokenMap: Record<string, number> = RADIUS_TOKENS): number[] | null {
   const v = value.trim().toLowerCase();
   if (/calc\(|clamp\(|min\(|max\(|inherit|initial|unset/.test(v)) return null;
   const out: number[] = [];
   for (const part of v.split(/\s+|\//).filter(Boolean)) {
     const tok = /^var\(--radius-([\w-]+)/.exec(part);
     if (tok) {
-      if (RADIUS_TOKENS[tok[1]] === undefined) return null;
-      out.push(RADIUS_TOKENS[tok[1]]);
+      if (tokenMap[tok[1]] === undefined) return null;
+      out.push(tokenMap[tok[1]]);
     } else if (part === "50%" || part === "9999px") out.push(999);
     else if (/^0(?:px)?$/.test(part)) out.push(0);
     else if (/^\d+(?:\.\d+)?px$/.test(part)) out.push(Number.parseFloat(part));
@@ -800,7 +805,11 @@ function declarations(body: string): [string, string][] {
     .map((p) => [p[0].trim().toLowerCase(), p.slice(1).join(":").trim()] as [string, string]);
 }
 
-function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean, issues: CheckIssue[]): void {
+function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean, issues: CheckIssue[], styleId?: string): void {
+  const isStreet = styleId === "kockers-premium-street";
+  const scale = isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
+  const scaleLabel = isStreet ? "0, 20, 24, 28, 999" : "0, 6, 12, 16, 20, 28, 999";
+  const tokenMap = isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
   const lines = stripped.split(/\r?\n/);
   const push = (ruleId: string, entryId: string, severity: CheckIssue["severity"], index: number, message: string, suggestion: string) => {
     const line = lineNumberAt(stripped, index);
@@ -815,28 +824,28 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
     const decls = declarations(m[2]);
     const at = m.index + m[0].indexOf("{");
     const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
-    const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v) ?? []));
+    const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v, tokenMap) ?? []));
     const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
     const isInput = INPUT_SELECTOR_RE.test(selector) && !NON_TEXT_INPUT_RE.test(selector) && !/:focus/.test(selector);
 
     for (const [, v] of radii) {
-      const vals = radiusValues(v);
-      const bad = vals?.find((n) => !RADIUS_SCALE.has(n));
+      const vals = radiusValues(v, tokenMap);
+      const bad = vals?.find((n) => !scale.has(n));
       if (bad !== undefined) {
-        push("non-scale-radius", "principles/spacing-and-keylines", "warning", at, `Радиус ${bad}px вне шкалы стиля (0, 6, 12, 16, 20, 28, 999)`, "Возьми ближайший токен --radius-* из шкалы");
+        push("non-scale-radius", "principles/spacing-and-keylines", "warning", at, `Радиус ${bad}px вне шкалы стиля (${scaleLabel})`, "Возьми ближайший токен --radius-* из шкалы");
       }
     }
 
-    if (isInput && ((radius >= 0 && radius < 20) || border)) {
+    if (isInput && ((radius >= 0 && radius < 20) || (!isStreet && border))) {
       push(
         "input-not-pill",
         "principles/typography-and-form-rhythm",
         "error",
         at,
-        border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
-        "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
+        !isStreet && border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
+        isStreet ? "Используй .t-field / .input-street: border-radius 999px для однострочных полей и 24px для textarea" : "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
       );
-    } else if (border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
+    } else if (!isStreet && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `Видимая рамка (border: ${border[1]}) на скруглённом блоке ${radius}px`, "Убери рамку: отдели блок тоном поверхности (surface/raised), как .t-card");
     }
 
@@ -853,11 +862,16 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
     const clean = stripLineComments(lines[idx]);
     for (const r of clean.matchAll(/\bborder(?:\w*)Radius\s*:\s*["'`]?([\d.]+)(?:px)?["'`]?/g)) {
       const n = Number(r[1]);
-      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Радиус ${n}px вне шкалы стиля (0, 6, 12, 16, 20, 28, 999)`, "Возьми ближайший токен --radius-* из шкалы");
+      if (!scale.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Радиус ${n}px вне шкалы стиля (${scaleLabel})`, "Возьми ближайший токен --radius-* из шкалы");
     }
     for (const r of clean.matchAll(/\brounded(?:-[trbl]{1,2})?-\[(\d+(?:\.\d+)?)px\]/g)) {
       const n = Number(r[1]);
-      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Радиус ${n}px вне шкалы стиля (0, 6, 12, 16, 20, 28, 999)`, "Возьми ближайший токен --radius-* из шкалы");
+      if (!scale.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Радиус ${n}px вне шкалы стиля (${scaleLabel})`, "Возьми ближайший токен --radius-* из шкалы");
+    }
+    if (isStreet && isMarkup) {
+      for (const r of clean.matchAll(/\brounded(?:-(?:sm|md|lg|xl))\b/g)) {
+        push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `Класс ${r[0]} запрещён в kockers-premium-street`, "Используй rounded-full для контролов или rounded-[20px]/rounded-[24px]/rounded-[28px] для блоков");
+      }
     }
     if (isMarkup && /\bfont-(?:thin|extralight|light)\b/.test(clean) && /<(?:h[1-6]|button|input|label)\b|chip|badge|btn/i.test(clean)) {
       push("light-weight-control", "principles/typography-and-form-rhythm", "error", base + clean.search(/\bfont-(?:thin|extralight|light)\b/), "Тонкое начертание на заголовке или контроле", "Заголовки и кнопки — 700, чипы, поля и подписи — 500");
@@ -918,8 +932,8 @@ export function checkContent(content: string, filePath?: string, options: CheckO
 
   if (isCssLike || isMarkupUi || isUnknownFile) {
     const stripped = stripBlockCommentsPreservingLines(content);
-    checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
-    if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
+    checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
+    if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
   }
 
   if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);

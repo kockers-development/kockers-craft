@@ -41,7 +41,8 @@ after(() => {
 
 describe("android-compose kit", () => {
   it("оба стиля отдают набор, общие файлы совпадают байт в байт", () => {
-    assert.deepEqual(listKitStyles(REPO_ROOT), STYLES);
+    const kitStyles = listKitStyles(REPO_ROOT);
+    for (const s of STYLES) assert.ok(kitStyles.includes(s), s);
     for (const file of SHARED) {
       assert.equal(fs.readFileSync(path.join(composeDir(STYLES[0]), file), "utf8"), fs.readFileSync(path.join(composeDir(STYLES[1]), file), "utf8"), file);
     }

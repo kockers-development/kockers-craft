@@ -42,6 +42,21 @@
       },
       "notes": "Собственный визуальный язык карты станций; не менять дизайн без запроса, разрешены оптимизации и багфиксы.",
       "updated": "2026-12-06"
+    },
+    {
+      "id": "kockers-ratings",
+      "name": "Kockers Ratings",
+      "scope": "org",
+      "designMode": "adopt-style",
+      "designStatus": "approved",
+      "styleId": "kockers-premium-street",
+      "platforms": ["web"],
+      "match": {
+        "repo": "kockers-development/kockers-ratings-showcase",
+        "dirName": "Kockers Ratings"
+      },
+      "notes": "Эталон стиля kockers-premium-street, витрина — в репозитории kockers-ratings-showcase.",
+      "updated": "2026-12-17"
     }
   ]
 }

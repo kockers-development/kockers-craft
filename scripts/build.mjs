@@ -135,20 +135,50 @@ async function buildHook() {
   await buildNodeBundle("src/hook.ts", "hook.mjs", { label: "hook" });
 }
 
-const GALLERY_STYLE = "kockers-soft-minimal";
+function readKitGalleries() {
+  const stylesRoot = path.join(ROOT, "knowledge", "styles");
+  if (!fs.existsSync(stylesRoot)) return [];
+  const styleDirs = fs
+    .readdirSync(stylesRoot, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort((a, b) => {
+      if (a === "kockers-soft-minimal") return -1;
+      if (b === "kockers-soft-minimal") return 1;
+      return a.localeCompare(b);
+    });
 
-function readKitGallery() {
-  const kitDir = path.join(ROOT, "knowledge", "styles", GALLERY_STYLE, "kit");
-  const read = (rel) => fs.readFileSync(path.join(kitDir, rel), "utf8");
-  const registry = JSON.parse(read("registry.json"));
-  return {
-    style: GALLERY_STYLE,
-    css: `${read("tokens.css").replaceAll('url("fonts/', 'url("/fonts/')}\n${read("kockers.css")}`,
-    js: read("kockers.js"),
-    components: registry.components
-      .filter((c) => c.html)
-      .map((c) => ({ name: c.name, title: c.title, html: read(c.html), usage: c.usage ?? "" })),
-  };
+  const galleries = [];
+  for (const styleId of styleDirs) {
+    const styleDir = path.join(stylesRoot, styleId);
+    const kitDir = path.join(styleDir, "kit");
+    const required = ["registry.json", "tokens.css", "kockers.css", "kockers.js"];
+    if (!required.every((f) => fs.existsSync(path.join(kitDir, f)))) continue;
+    const read = (rel) => fs.readFileSync(path.join(kitDir, rel), "utf8");
+    const registry = JSON.parse(read("registry.json"));
+    const styleMetaPath = path.join(styleDir, "style.json");
+    const styleMeta = fs.existsSync(styleMetaPath)
+      ? JSON.parse(fs.readFileSync(styleMetaPath, "utf8"))
+      : {};
+    const tokensPath = path.join(styleDir, "tokens.json");
+    const tokensData = fs.existsSync(tokensPath)
+      ? JSON.parse(fs.readFileSync(tokensPath, "utf8"))
+      : {};
+    const tiers = Array.isArray(tokensData?.tiers?.items)
+      ? tokensData.tiers.items.map((t) => ({ id: t.id, name: t.name, range: t.range ?? "" }))
+      : [];
+    galleries.push({
+      style: styleId,
+      title: styleMeta.name ?? styleId,
+      css: `${read("tokens.css").replaceAll('url("fonts/', 'url("/fonts/')}\n${read("kockers.css")}`,
+      js: read("kockers.js"),
+      tiers,
+      components: registry.components
+        .filter((c) => c.html)
+        .map((c) => ({ name: c.name, title: c.title, html: read(c.html), usage: c.usage ?? "" })),
+    });
+  }
+  return galleries;
 }
 
 async function buildUi() {
@@ -172,7 +202,7 @@ async function buildUi() {
     platform: "browser",
     minify: true,
     legalComments: "none",
-    define: { __KOCKERS_KIT__: JSON.stringify(readKitGallery()) },
+    define: { __KOCKERS_KITS__: JSON.stringify(readKitGalleries()) },
   });
 
   const jsCode = bundled.outputFiles[0].text.replace(/<\/script>/gi, "<\\/script>");
