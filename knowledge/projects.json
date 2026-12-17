@@ -42,6 +42,26 @@
       },
       "notes": "Собственный визуальный язык карты станций; не менять дизайн без запроса, разрешены оптимизации и багфиксы.",
       "updated": "2026-12-06"
+    },
+    {
+      "id": "kockers-ratings",
+      "name": "Kockers Ratings",
+      "scope": "org",
+      "designMode": "adopt-style",
+      "designStatus": "approved",
+      "styleId": "kockers-premium-street",
+      "platforms": ["web"],
+      "match": {
+        "repo": "kockers-development/kockers-ratings",
+        "dirName": "kockers-ratings"
+      },
+      "ignoreRules": [
+        "card-colored-border",
+        "input-not-pill",
+        "no-hard-offset-shadow"
+      ],
+      "notes": "Стиль Kockers Premium Street: 2px обводка --kr-outline, офсетные тени --kr-shadow, 7 тем рангов --tier-*, пилюли 9999px для мелких контролов, 20–28px для крупных блоков, StreetSelect вместо нативных select, @layer components для Tailwind v4. Запрещены: бегущие строки/тикеры (StreetTicker), односторонние border-left/border-right на скруглённых карточках, прямоугольные rounded-sm..xl, лишние декоративные пилюли в Hero, градиентный прогресс-бар в шапке и preserve-3d на TiltHoloCard.",
+      "updated": "2026-12-17"
     }
   ]
 }
