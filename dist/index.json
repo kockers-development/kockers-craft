@@ -1,6 +1,6 @@
 {
-  "version": "2.0.1",
-  "builtAt": "2026-12-17T15:00:07.104Z",
+  "version": "2.2.0",
+  "builtAt": "2026-12-17T15:07:06.999Z",
   "counts": {
     "total": 62,
     "byKind": {
@@ -4558,7 +4558,7 @@
         "repo": "kockers-development/kockers-ratings",
         "dirName": "Kockers Ratings"
       },
-      "notes": "Платформа оценки объектов (7 критериев, 6 рангов dirt → diamond). Эталон стиля Kockers Premium Street.",
+      "notes": "Платформа оценки объектов (7 критериев, 6 рангов dirt → diamond). Эталон стиля Kockers Premium Street: 2px обводка --kr-outline, жёсткие офсетные тени --kr-shadow, 7 тем рангов --tier-*, пилюли 999px для контролов, 20–28px для крупных блоков, StreetSelect вместо нативных select, @layer components для Tailwind v4. Запрещены: StreetTicker, односторонние border-left/border-right на скруглённых карточках, rounded-sm..xl, лишние декоративные пилюли в Hero, градиентный прогресс-бар в шапке и preserve-3d на TiltHoloCard.",
       "updated": "2026-12-17"
     },
     {

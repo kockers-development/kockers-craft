@@ -84,6 +84,11 @@ describe("real knowledge/projects.json validation", () => {
     assert.ok(craft);
     assert.equal(craft.designMode, "adopt-style");
     assert.equal(craft.styleId, "kockers-soft-minimal");
+
+    const ratings = projects.find((p) => p.id === "kockers-ratings");
+    assert.ok(ratings);
+    assert.equal(ratings.designMode, "adopt-style");
+    assert.equal(ratings.styleId, "kockers-premium-street");
   });
 });
 
