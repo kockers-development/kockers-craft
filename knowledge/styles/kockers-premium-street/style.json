@@ -1,0 +1,82 @@
+{
+  "id": "kockers-premium-street",
+  "name": "Kockers Premium Street",
+  "tagline": "Уличный зиновый стиль с 2px тушевой обводкой, жёсткими офсет-тенями, пилюльными контролами, die-cut стикерами и 7 адаптивными темами рангов.",
+  "status": "stable",
+  "author": "kockers-development",
+  "bestFor": [
+    "Пользовательские рейтинги, каталоги медиа и коллекции с выразительными обложками",
+    "Творческие веб-сервисы и комьюнити-площадки в уличной и журнальной эстетике",
+    "Интерфейсы с динамической цветовой адаптацией под ранги и категории"
+  ],
+  "avoidFor": [
+    "Строгие корпоративные таблицы и финансовые панели с высокой плотностью данных",
+    "Системные десктопные утилиты для долгой фоновой работы (для них подходит kockers-soft-minimal)"
+  ],
+  "palette": {
+    "dark": {
+      "ground": "#0A1330",
+      "surface": "#101D47",
+      "raised": "#16265C",
+      "fg": "#F5F8FF",
+      "dim": "#A8B9E8",
+      "accent": "#3DF066",
+      "accentInk": "#08112B",
+      "danger": "#FF5C97",
+      "ok": "#3DF066",
+      "line": "#2B3D75"
+    },
+    "light": {
+      "ground": "#F3F6FF",
+      "surface": "#FFFFFF",
+      "raised": "#E6EEFF",
+      "fg": "#0B1536",
+      "dim": "#33457A",
+      "accent": "#32E05B",
+      "accentInk": "#0B1536",
+      "danger": "#D9266B",
+      "ok": "#22CC4B",
+      "line": "#0B1536"
+    }
+  },
+  "radii": {
+    "block": "20px",
+    "card": "24px",
+    "sheet": "28px",
+    "control": "9999px"
+  },
+  "motion": {
+    "philosophy": "Две кривые: пружинистый тактильный отклик для контролов и карточек, плавный спуск для фонов и переходов страниц. При prefers-reduced-motion и в режиме low-fx анимации и шейдеры отключаются.",
+    "curves": {
+      "spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "smooth": "cubic-bezier(0.22, 1, 0.36, 1)"
+    },
+    "durations": {
+      "press": "140ms",
+      "hover": "160ms",
+      "dropdown": "150ms",
+      "card": "240ms",
+      "page": "240ms",
+      "nav-pill": "300ms",
+      "toast": "280ms",
+      "theme-bg": "420ms",
+      "backdrop": "520ms",
+      "foil-sheen": "650ms"
+    }
+  },
+  "typography": {
+    "displayFont": "\"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
+    "bodyFont": "\"Space Grotesk\", ui-sans-serif, system-ui, sans-serif",
+    "monoFont": "\"Space Mono\", ui-monospace, SFMono-Regular, monospace",
+    "notes": "Self-hosted шрифты @fontsource: Syne/Unbounded (700/800) для заголовков и бренда, Space Grotesk (400/500/700) для основного текста, Space Mono (400/700) с tabular-nums для оценок, штампов и бейджей. Веса 100–300 на контролах и заголовках не используются."
+  },
+  "principles": [
+    "2px обводка --kr-outline и жёсткие офсетные тени без размытия (--kr-shadow); односторонние цветные border-left/border-right на скруглённых карточках запрещены",
+    "Запрет прямоугольных и мелкоскруглённых форм (rounded-sm..xl): все мелкие контролы, кнопки, поля, бейджи и опции — строго пилюли или круги (9999px); крупные блоки и textarea — 20–28px",
+    "Полная поддержка 7 адаптивных тем рангов (--tier-*) в светлом и тёмном режимах: unrated, dirt, bronze, silver, gold, platinum, diamond",
+    "Никаких нативных <select> и системных скроллбаров — только кастомные компоненты и стилизованный скроллбар в цветах активного ранга",
+    "Чистая композиция без визуального шума: запрещены бегущие строки/тикеры, градиентные прогресс-бары в шапке, лишние декоративные пилюли в Hero и переполнение длинного текста",
+    "WebGL-фоны и 3D-эффекты всегда работают через адаптивный профиль производительности (high/balanced/low) с CSS-фолбеком и уважением prefers-reduced-motion"
+  ],
+  "previewPreset": "kockers-premium-street"
+}

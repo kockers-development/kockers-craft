@@ -1,6 +1,6 @@
 {
-  "version": "2.0.1",
-  "builtAt": "2026-12-16T09:27:25.185Z",
+  "version": "2.1.0",
+  "builtAt": "2026-12-17T08:41:55.321Z",
   "counts": {
     "total": 62,
     "byKind": {
@@ -18,8 +18,8 @@
       "windows-tauri": 29,
       "browser-ext": 12
     },
-    "styles": 2,
-    "projects": 3
+    "styles": 3,
+    "projects": 4
   },
   "entries": [
     {
@@ -1517,6 +1517,510 @@
   ],
   "styles": [
     {
+      "id": "kockers-premium-street",
+      "name": "Kockers Premium Street",
+      "tagline": "Уличный зиновый стиль с 2px тушевой обводкой, жёсткими офсет-тенями, пилюльными контролами, die-cut стикерами и 7 адаптивными темами рангов.",
+      "status": "stable",
+      "author": "kockers-development",
+      "bestFor": [
+        "Пользовательские рейтинги, каталоги медиа и коллекции с выразительными обложками",
+        "Творческие веб-сервисы и комьюнити-площадки в уличной и журнальной эстетике",
+        "Интерфейсы с динамической цветовой адаптацией под ранги и категории"
+      ],
+      "avoidFor": [
+        "Строгие корпоративные таблицы и финансовые панели с высокой плотностью данных",
+        "Системные десктопные утилиты для долгой фоновой работы (для них подходит kockers-soft-minimal)"
+      ],
+      "palette": {
+        "dark": {
+          "ground": "#0A1330",
+          "surface": "#101D47",
+          "raised": "#16265C",
+          "fg": "#F5F8FF",
+          "dim": "#A8B9E8",
+          "accent": "#3DF066",
+          "accentInk": "#08112B",
+          "danger": "#FF5C97",
+          "ok": "#3DF066",
+          "line": "#2B3D75"
+        },
+        "light": {
+          "ground": "#F3F6FF",
+          "surface": "#FFFFFF",
+          "raised": "#E6EEFF",
+          "fg": "#0B1536",
+          "dim": "#33457A",
+          "accent": "#32E05B",
+          "accentInk": "#0B1536",
+          "danger": "#D9266B",
+          "ok": "#22CC4B",
+          "line": "#0B1536"
+        }
+      },
+      "radii": {
+        "block": "20px",
+        "card": "24px",
+        "sheet": "28px",
+        "control": "9999px"
+      },
+      "motion": {
+        "philosophy": "Две кривые: пружинистый тактильный отклик для контролов и карточек, плавный спуск для фонов и переходов страниц. При prefers-reduced-motion и в режиме low-fx анимации и шейдеры отключаются.",
+        "curves": {
+          "spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+          "smooth": "cubic-bezier(0.22, 1, 0.36, 1)"
+        },
+        "durations": {
+          "press": "140ms",
+          "hover": "160ms",
+          "dropdown": "150ms",
+          "card": "240ms",
+          "page": "240ms",
+          "nav-pill": "300ms",
+          "toast": "280ms",
+          "theme-bg": "420ms",
+          "backdrop": "520ms",
+          "foil-sheen": "650ms"
+        }
+      },
+      "typography": {
+        "displayFont": "\"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
+        "bodyFont": "\"Space Grotesk\", ui-sans-serif, system-ui, sans-serif",
+        "monoFont": "\"Space Mono\", ui-monospace, SFMono-Regular, monospace",
+        "notes": "Self-hosted шрифты @fontsource: Syne/Unbounded (700/800) для заголовков и бренда, Space Grotesk (400/500/700) для основного текста, Space Mono (400/700) с tabular-nums для оценок, штампов и бейджей. Веса 100–300 на контролах и заголовках не используются."
+      },
+      "principles": [
+        "2px обводка --kr-outline и жёсткие офсетные тени без размытия (--kr-shadow); односторонние цветные border-left/border-right на скруглённых карточках запрещены",
+        "Запрет прямоугольных и мелкоскруглённых форм (rounded-sm..xl): все мелкие контролы, кнопки, поля, бейджи и опции — строго пилюли или круги (9999px); крупные блоки и textarea — 20–28px",
+        "Полная поддержка 7 адаптивных тем рангов (--tier-*) в светлом и тёмном режимах: unrated, dirt, bronze, silver, gold, platinum, diamond",
+        "Никаких нативных <select> и системных скроллбаров — только кастомные компоненты и стилизованный скроллбар в цветах активного ранга",
+        "Чистая композиция без визуального шума: запрещены бегущие строки/тикеры, градиентные прогресс-бары в шапке, лишние декоративные пилюли в Hero и переполнение длинного текста",
+        "WebGL-фоны и 3D-эффекты всегда работают через адаптивный профиль производительности (high/balanced/low) с CSS-фолбеком и уважением prefers-reduced-motion"
+      ],
+      "previewPreset": "kockers-premium-street",
+      "guide": "# Kockers Premium Street\n\nУличный зиновый стиль для веб-сервисов с обложками, рейтингами и коллекциями (эталонный проект — [Kockers Ratings](https://github.com/kockers-development/kockers-ratings-showcase)). Сочетает плакатную кобальтово-кислотную палитру, чёткую 2px тушевую обводку, жёсткие офсетные тени без размытия, виниловые die-cut стикеры, граффити-графику и 7 динамических тем рангов (`--tier-*`) в светлом и тёмном режимах.\n\n## 1. Цветовые слои и палитра\n\nБазовая тема (`unrated`) строится на холодной бумаге, глубокой чернильной туши, постерном кобальте, кислотном лайме и розовом кримсоне:\n\n- **Светлая тема (`:root`):** фон `--kr-bg: #F3F6FF`, карточка `--kr-surface: #FFFFFF`, мягкая поверхность `--kr-surface-soft: #E6EEFF`, тушь `--kr-ink: #0B1536`, вторичный текст `--kr-muted: #33457A`, контур и тень `--kr-outline / --kr-shadow: #0B1536`, акцент `--tier-accent: #32E05B` (hover `#22CC4B`, soft `#D9FCE2`), кримсон `--kr-crimson: #FF4D8D` (ink `#D9266B`), постерный синий `#1646CE` / `#0F34A3`.\n- **Тёмная тема (`html[data-theme=\"dark\"]`):** фон `--kr-bg: #0A1330`, карточка `--kr-surface: #101D47`, мягкая поверхность `--kr-surface-soft: #16265C`, приподнятая `--kr-surface-elevated: #1B2F6E`, тушь `--kr-ink: #F5F8FF`, вторичный текст `--kr-muted: #A8B9E8`, контур `--kr-outline: rgba(245, 248, 255, 0.28)`, тень `--kr-shadow: #040818`, акцент `--tier-accent: #3DF066` (hover `#2AD953`, soft `#113826`), кримсон `#FF5C97`.\n\n### 7 адаптивных тем рангов (`--tier-*`)\n\nСтраница оценки и карточки рангов синхронизируют переменные `--tier-bg`, `--tier-light`, `--tier-surface`, `--tier-surface-soft`, `--tier-accent`, `--tier-accent-hover`, `--tier-accent-soft`, `--tier-logo`, `--tier-bar`, `--tier-ink`, `--tier-contrast-ink`, `--tier-muted`:\n\n| Ранг | Диапазон | Light фон / акцент / тушь | Dark фон / акцент / тушь |\n| :--- | :--- | :--- | :--- |\n| `unrated` | — | `#F3F6FF` / `#32E05B` / `#0B1536` | `#0A1330` / `#3DF066` / `#F5F8FF` |\n| `dirt` (T-06) | `1.00–5.99` | `#F2EAE1` / `#B89574` / `#2E2015` | `#15120F` / `#C4A07E` / `#F2EAE1` |\n| `bronze` (T-05) | `6.00–10.99` | `#FAF0E6` / `#D9945E` / `#3D2212` | `#18110D` / `#E09B64` / `#FBF0E6` |\n| `silver` (T-04) | `11.00–15.49` | `#F0F4F9` / `#A8BDD6` / `#1F2A3A` | `#12151C` / `#A8BDD6` / `#EEF3F9` |\n| `gold` (T-03) | `15.50–19.49` | `#FBF5E2` / `#F0C63D` / `#3B2806` | `#17130B` / `#F0C63D` / `#FCF4DC` |\n| `platinum` (T-02) | `19.50–22.99` | `#ECF2FA` / `#7EB0EA` / `#172336` | `#0F1521` / `#7EB0EA` / `#EDF3FC` |\n| `diamond` (T-01) | `23.00–25.00` | `#E9F4FA` / `#5AEAE2` / `#13162D` | `#0C141C` / `#5AEAE2` / `#ECF9FB` |\n\nВсе элементы интерфейса (скроллбары, выделение `::selection`, чекбоксы, ползунки, дропдауны, кнопки, карточки) обязаны читать `--tier-*` и `--kr-*`, а не захардкоженные цвета.\n\n## 2. Геометрия, скругления и тени\n\n- **Запрет прямоугольных и мелкоскруглённых форм:** классы `rounded`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl` и радиусы `2–16px` запрещены.\n- **Мелкие элементы — только пилюля или круг (`9999px`):** кнопки (`.btn-street`), однострочные поля (`.input-street`), опции выпадающего списка, бейджи, теги, хлебные крошки, чекбоксы, ползунки, аватары, счётчики, пресеты, кнопки оценок, навигационная консоль (`.street-nav-dock`).\n- **Крупные многострочные блоки — мягкое крупное скругление (`20px–28px`):** карточки (`.card-poster`, `.card-zine-deck` — `24px`), многострочные поля (`textarea.input-street` — `24px`), выпадающие меню и модалки (`24px–28px`).\n- **Обводка и тени:**\n  - Стандартная обводка всех поверхностей и контролов: `2px solid var(--kr-outline)` со всех четырёх сторон.\n  - Карточка: `box-shadow: 5px 5px 0px var(--kr-shadow)` → наведение `translate(-2px, -2px)` и `8px 8px 0px`.\n  - Стопка (`.card-zine-deck` и ранги `silver..diamond`): 3-слойная жёсткая тень с цветным смещением ранга.\n  - Кнопка (`.btn-street`): `4px 4px 0px` → наведение `translate(-1px, -1px)` и `5px 5px 0px` → нажатие `translate(3px, 3px)` и `0 0 0`.\n  - Виниловый стикер (`.sticker-diecut`, `.sticker-diecut-sm`): двойной контур `var(--kr-surface)` + `var(--kr-outline)` + жёсткая тень.\n- **Tailwind CSS v4:** все кастомные классы компонентов в `style.css` обязательно оборачивай в `@layer components`, чтобы утилиты Tailwind (`pl-10`, `md:hidden`, `bg-*`, `rounded-full`) имели приоритет.\n\n## 3. Типографика и защита от переполнения\n\n- **Self-hosted шрифты (`@fontsource`):**\n  - Display: `Syne`, `Unbounded` (`700`, `800`) — заголовки `h1–h3`, бренд, названия карточек.\n  - Body: `Space Grotesk` (`400`, `500`, `700`) — основной текст, навигация, описания.\n  - Mono: `Space Mono` (`400`, `700`) с `font-variant-numeric: tabular-nums` — оценки, штампы, коды рангов, счётчики, вертикальные корешки.\n- **Защита от переполнения текстом:**\n  - `body { overflow-x: hidden; }`, у всех текстовых блоков (`h1–h6, p, li, blockquote, .md-prose`) — `overflow-wrap: anywhere`.\n  - У flex/grid-детей всегда задавай `min-w-0`, у кнопок и бейджей — `max-w-full`.\n  - Описания объектов на странице оценки не обрезаются.\n\n## 4. Контролы, скроллбары и графика\n\n- **Выпадающие списки:** нативный `<select>` запрещён. Используй кастомный `combobox`/`listbox` с меню `rounded-[24px]`, пилюльными опциями `rounded-full` и встроенным поиском при более чем 8 пунктах.\n- **Скроллбары и выделение:** `::-webkit-scrollbar` шириной `10px` (`13px` для `html`), трек `--kr-surface-soft`, пилюльный бегунок `--tier-accent` с 2px обводкой `--kr-outline`; `::selection` красится в `--tier-accent` и `--tier-contrast-ink`.\n- **Граффити-графика (`GraffitiArt`):** единый стиль с двойными штрихами, обводкой `#08112B`, подтёками и брызгами краски (`crown`, `arrow`, `star`, `underline`, `peel-sticker`, `tape-strip`, `rate-tag`, `stencil-stamp`). Слово `RATE` в Hero рисуется в том же граффити-стиле (`rate-tag`), без белой стикерной обводки.\n\n## 5. Движение, 3D и WebGL-шейдеры\n\n- **Кривые:** пружинистая `cubic-bezier(0.34, 1.56, 0.64, 1)` для контролов, карточек, бейджей, тостов и скользящей пилюли навигации; плавная `cubic-bezier(0.22, 1, 0.36, 1)` для фонов, переходов страниц, дропдаунов и шторки хедера.\n- **Tilt-карточки:** плоский `perspective(1100px) rotateX(...) rotateY(...) scale(...)` без `transform-style: preserve-3d` и `translateZ` (иначе ломается hit-testing кликов в Chromium). Фольгированный блик (`.card-foil-glare`) располагается строго внутри `overflow-hidden rounded-[inherit]`.\n- **WebGL-шейдеры и 3D (`ShaderStreetCanvas`, `ShaderTierBackdrop`, `ChromeStage3D`):**\n  - Всегда управляются через `usePerformanceTier` (`high` / `balanced` / `low` с авто-даунгрейдом при падении ниже 30 FPS и ручным `html.low-fx`).\n  - Обязательны `#ifdef GL_FRAGMENT_PRECISION_HIGH`, дизеринг `mod(gl_FragCoord.xy, 128.0)`, проверка `gl.LINK_STATUS` и CSS-фолбек на градиентах/точках.\n  - При `prefers-reduced-motion: reduce` и `html.low-fx` анимации, зерно и шейдеры отключаются.\n\n## 6. Жёсткие визуальные запреты\n\n1. **Никаких боковых цветных рамок** (`border-left` / `border-right`) на скруглённых карточках и блоках (включая `blockquote`) — они образуют уродливые изогнутые «скобки». Только полная 2px рамка + внутренние акценты/корешки/бейджи.\n2. **Никакой бегущей строки / тикера** (marquee-полосы с рангами, шкалой или категориями) на главной или любых других страницах.\n3. **Никакого лишнего декора в Hero и шапке:** запрещены оранжевые световые лучи на главном экране, градиентный прогресс-бар скролла в шапке, яркий полнокарточный ореол и лишние декоративные пилюли вокруг Hero `RATE ME.` (`STREET APPROVED // 25.00 SCALE`, `6 TIERS / 7 CRITERIA / UNFILTERED TRUTH`).\n4. **Никаких нативных `<select>`, системных скроллбаров и прямоугольных `rounded-sm..xl`.**\n5. **Никаких стилей компонентов вне `@layer components`** при использовании Tailwind v4.",
+      "tokensCss": ":root {\n  --font-display: \"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif;\n  --font-sans: \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Space Mono\", ui-monospace, SFMono-Regular, monospace;\n\n  --kr-bg: #F3F6FF;\n  --kr-surface: #FFFFFF;\n  --kr-surface-soft: #E6EEFF;\n  --kr-surface-elevated: #FFFFFF;\n  --kr-ink: #0B1536;\n  --kr-muted: #33457A;\n  --kr-outline: #0B1536;\n  --kr-shadow: #0B1536;\n  --kr-crimson: #FF4D8D;\n  --kr-crimson-ink: #D9266B;\n  --kr-poster-blue: #1646CE;\n  --kr-poster-blue-deep: #0F34A3;\n  --kr-danger-bg: #FFE2EC;\n  --kr-skeleton: #D7E2FF;\n\n  --tier-bg: #F3F6FF;\n  --tier-light: #E6EEFF;\n  --tier-surface: #FFFFFF;\n  --tier-surface-soft: #E6EEFF;\n  --tier-accent: #32E05B;\n  --tier-accent-hover: #22CC4B;\n  --tier-accent-soft: #D9FCE2;\n  --tier-logo: #FF4D8D;\n  --tier-bar: #32E05B;\n  --tier-ink: #0B1536;\n  --tier-contrast-ink: #0B1536;\n  --tier-muted: #33457A;\n\n  --radius-block: 20px;\n  --radius-card: 24px;\n  --radius-sheet: 28px;\n  --radius-control: 9999px;\n\n  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);\n  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);\n}\n\nhtml[data-theme=\"dark\"] {\n  --kr-bg: #0A1330;\n  --kr-surface: #101D47;\n  --kr-surface-soft: #16265C;\n  --kr-surface-elevated: #1B2F6E;\n  --kr-ink: #F5F8FF;\n  --kr-muted: #A8B9E8;\n  --kr-outline: rgba(245, 248, 255, 0.28);\n  --kr-shadow: #040818;\n  --kr-crimson: #FF5C97;\n  --kr-crimson-ink: #FF78AA;\n  --kr-poster-blue: #1239B0;\n  --kr-poster-blue-deep: #091B5C;\n  --kr-danger-bg: #3E142B;\n  --kr-skeleton: #1B2D66;\n\n  --tier-bg: #0A1330;\n  --tier-light: #101D47;\n  --tier-surface: #101D47;\n  --tier-surface-soft: #16265C;\n  --tier-accent: #3DF066;\n  --tier-accent-hover: #2AD953;\n  --tier-accent-soft: #113826;\n  --tier-logo: #FF5C97;\n  --tier-bar: #3DF066;\n  --tier-ink: #F5F8FF;\n  --tier-contrast-ink: #08112B;\n  --tier-muted: #A8B9E8;\n}",
+      "tokensJson": {
+        "name": "Kockers Premium Street",
+        "version": 1,
+        "color": {
+          "themes": [
+            {
+              "id": "light",
+              "name": "Светлая"
+            },
+            {
+              "id": "dark",
+              "name": "Тёмная"
+            }
+          ],
+          "tokens": [
+            {
+              "name": "kr-bg",
+              "value": {
+                "light": "#F3F6FF",
+                "dark": "#0A1330"
+              },
+              "usage": "Базовый фон страницы (бумага / глубокий индиго)."
+            },
+            {
+              "name": "kr-surface",
+              "value": {
+                "light": "#FFFFFF",
+                "dark": "#101D47"
+              },
+              "usage": "Основная поверхность карточки, модалки, выпадающего меню."
+            },
+            {
+              "name": "kr-surface-soft",
+              "value": {
+                "light": "#E6EEFF",
+                "dark": "#16265C"
+              },
+              "usage": "Мягкая подложка, трек скроллбара, вторичный фон."
+            },
+            {
+              "name": "kr-surface-elevated",
+              "value": {
+                "light": "#FFFFFF",
+                "dark": "#1B2F6E"
+              },
+              "usage": "Поверхность поля ввода в фокусе и приподнятых элементов."
+            },
+            {
+              "name": "kr-ink",
+              "value": {
+                "light": "#0B1536",
+                "dark": "#F5F8FF"
+              },
+              "usage": "Основной текст и иконки."
+            },
+            {
+              "name": "kr-muted",
+              "value": {
+                "light": "#33457A",
+                "dark": "#A8B9E8"
+              },
+              "usage": "Вторичный текст, подписи, метаданные."
+            },
+            {
+              "name": "kr-outline",
+              "value": {
+                "light": "#0B1536",
+                "dark": "rgba(245, 248, 255, 0.28)"
+              },
+              "usage": "2px контур всех карточек, кнопок, полей и скроллбара."
+            },
+            {
+              "name": "kr-shadow",
+              "value": {
+                "light": "#0B1536",
+                "dark": "#040818"
+              },
+              "usage": "Цвет жёстких офсетных теней без размытия."
+            },
+            {
+              "name": "tier-accent",
+              "value": {
+                "light": "#32E05B",
+                "dark": "#3DF066"
+              },
+              "usage": "Главный кислотный акцент (переопределяется активным рангом)."
+            },
+            {
+              "name": "tier-accent-hover",
+              "value": {
+                "light": "#22CC4B",
+                "dark": "#2AD953"
+              },
+              "usage": "Состояние наведения акцента."
+            },
+            {
+              "name": "tier-accent-soft",
+              "value": {
+                "light": "#D9FCE2",
+                "dark": "#113826"
+              },
+              "usage": "Мягкий акцентный фон для бейджей и подсветок."
+            },
+            {
+              "name": "kr-crimson",
+              "value": {
+                "light": "#FF4D8D",
+                "dark": "#FF5C97"
+              },
+              "usage": "Вторичный плакатный акцент, логотип, опасные действия."
+            },
+            {
+              "name": "kr-crimson-ink",
+              "value": {
+                "light": "#D9266B",
+                "dark": "#FF78AA"
+              },
+              "usage": "Читаемый текстовый оттенок кримсона."
+            },
+            {
+              "name": "kr-poster-blue",
+              "value": {
+                "light": "#1646CE",
+                "dark": "#1239B0"
+              },
+              "usage": "Плакатный синий фон Hero."
+            },
+            {
+              "name": "kr-poster-blue-deep",
+              "value": {
+                "light": "#0F34A3",
+                "dark": "#091B5C"
+              },
+              "usage": "Глубокий кобальт для контрастных секций."
+            },
+            {
+              "name": "kr-danger-bg",
+              "value": {
+                "light": "#FFE2EC",
+                "dark": "#3E142B"
+              },
+              "usage": "Фон ошибок и предупреждений."
+            }
+          ]
+        },
+        "tiers": {
+          "light": {
+            "unrated": {
+              "bg": "#F3F6FF",
+              "light": "#E6EEFF",
+              "surface": "#FFFFFF",
+              "surfaceSoft": "#E6EEFF",
+              "accent": "#32E05B",
+              "accentHover": "#22CC4B",
+              "accentSoft": "#D9FCE2",
+              "logo": "#FF4D8D",
+              "bar": "#32E05B",
+              "ink": "#0B1536",
+              "contrastInk": "#0B1536",
+              "muted": "#33457A"
+            },
+            "dirt": {
+              "bg": "#F2EAE1",
+              "light": "#ECE2D7",
+              "surface": "#F7F1EA",
+              "surfaceSoft": "#E8DCCF",
+              "accent": "#B89574",
+              "accentHover": "#A37F5D",
+              "accentSoft": "#E2D1BF",
+              "logo": "#6E4D32",
+              "bar": "#73533A",
+              "ink": "#2E2015",
+              "contrastInk": "#24170D",
+              "muted": "#594230"
+            },
+            "bronze": {
+              "bg": "#FAF0E6",
+              "light": "#F7E9DC",
+              "surface": "#FDF5ED",
+              "surfaceSoft": "#F2DEC9",
+              "accent": "#D9945E",
+              "accentHover": "#C57D46",
+              "accentSoft": "#F3D7BE",
+              "logo": "#944D22",
+              "bar": "#A85F32",
+              "ink": "#3D2212",
+              "contrastInk": "#2A1508",
+              "muted": "#693F26"
+            },
+            "silver": {
+              "bg": "#F0F4F9",
+              "light": "#EBF0F7",
+              "surface": "#F6F9FD",
+              "surfaceSoft": "#E4ECF5",
+              "accent": "#A8BDD6",
+              "accentHover": "#8FA8C7",
+              "accentSoft": "#DCE6F2",
+              "logo": "#475C78",
+              "bar": "#5B708E",
+              "ink": "#1F2A3A",
+              "contrastInk": "#1A2433",
+              "muted": "#465870"
+            },
+            "gold": {
+              "bg": "#FBF5E2",
+              "light": "#FAF2DA",
+              "surface": "#FFF9E5",
+              "surfaceSoft": "#F8ECC4",
+              "accent": "#F0C63D",
+              "accentHover": "#DFB224",
+              "accentSoft": "#FCEEB5",
+              "logo": "#8A5B00",
+              "bar": "#CF9312",
+              "ink": "#3B2806",
+              "contrastInk": "#2C1D04",
+              "muted": "#664914"
+            },
+            "platinum": {
+              "bg": "#ECF2FA",
+              "light": "#E7EFF8",
+              "surface": "#F0F6FD",
+              "surfaceSoft": "#E2ECF8",
+              "accent": "#7EB0EA",
+              "accentHover": "#639BDD",
+              "accentSoft": "#D4E6FA",
+              "logo": "#315C94",
+              "bar": "#4873A8",
+              "ink": "#172336",
+              "contrastInk": "#121D2E",
+              "muted": "#354B6B"
+            },
+            "diamond": {
+              "bg": "#E9F4FA",
+              "light": "#E6F2FA",
+              "surface": "#ECF9FB",
+              "surfaceSoft": "#DFF4F7",
+              "accent": "#5AEAE2",
+              "accentHover": "#3DD8D0",
+              "accentSoft": "#CCF8F5",
+              "logo": "#097570",
+              "bar": "#1EB5B0",
+              "ink": "#13162D",
+              "contrastInk": "#13162D",
+              "muted": "#2A3958"
+            }
+          },
+          "dark": {
+            "unrated": {
+              "bg": "#0A1330",
+              "light": "#101D47",
+              "surface": "#101D47",
+              "surfaceSoft": "#16265C",
+              "accent": "#3DF066",
+              "accentHover": "#2AD953",
+              "accentSoft": "#113826",
+              "logo": "#FF5C97",
+              "bar": "#3DF066",
+              "ink": "#F5F8FF",
+              "contrastInk": "#08112B",
+              "muted": "#A8B9E8"
+            },
+            "dirt": {
+              "bg": "#15120F",
+              "light": "#1D1915",
+              "surface": "#231E19",
+              "surfaceSoft": "#2F2821",
+              "accent": "#C4A07E",
+              "accentHover": "#AE8967",
+              "accentSoft": "#342A20",
+              "logo": "#D6B89A",
+              "bar": "#C4A07E",
+              "ink": "#F2EAE1",
+              "contrastInk": "#15120F",
+              "muted": "#BBA997"
+            },
+            "bronze": {
+              "bg": "#18110D",
+              "light": "#211812",
+              "surface": "#271C15",
+              "surfaceSoft": "#34251C",
+              "accent": "#E09B64",
+              "accentHover": "#C98249",
+              "accentSoft": "#3C2518",
+              "logo": "#EBB07F",
+              "bar": "#E09B64",
+              "ink": "#FBF0E6",
+              "contrastInk": "#18110D",
+              "muted": "#D1A98C"
+            },
+            "silver": {
+              "bg": "#12151C",
+              "light": "#181C25",
+              "surface": "#1D222D",
+              "surfaceSoft": "#262D3B",
+              "accent": "#A8BDD6",
+              "accentHover": "#8FA8C7",
+              "accentSoft": "#253042",
+              "logo": "#C8DAEE",
+              "bar": "#A8BDD6",
+              "ink": "#EEF3F9",
+              "contrastInk": "#12151C",
+              "muted": "#A4B3C7"
+            },
+            "gold": {
+              "bg": "#17130B",
+              "light": "#1F1A10",
+              "surface": "#251F13",
+              "surfaceSoft": "#312817",
+              "accent": "#F0C63D",
+              "accentHover": "#DFB224",
+              "accentSoft": "#3A2E12",
+              "logo": "#F7D76B",
+              "bar": "#F0C63D",
+              "ink": "#FCF4DC",
+              "contrastInk": "#17130B",
+              "muted": "#D4BE88"
+            },
+            "platinum": {
+              "bg": "#0F1521",
+              "light": "#141D2D",
+              "surface": "#182336",
+              "surfaceSoft": "#202E46",
+              "accent": "#7EB0EA",
+              "accentHover": "#639BDD",
+              "accentSoft": "#1C2E4A",
+              "logo": "#A9CDFA",
+              "bar": "#7EB0EA",
+              "ink": "#EDF3FC",
+              "contrastInk": "#0F1521",
+              "muted": "#9FB5D4"
+            },
+            "diamond": {
+              "bg": "#0C141C",
+              "light": "#111C27",
+              "surface": "#142230",
+              "surfaceSoft": "#1B2D3E",
+              "accent": "#5AEAE2",
+              "accentHover": "#3DD8D0",
+              "accentSoft": "#16353B",
+              "logo": "#7FF6EE",
+              "bar": "#5AEAE2",
+              "ink": "#ECF9FB",
+              "contrastInk": "#0C141C",
+              "muted": "#99C5D4"
+            }
+          }
+        },
+        "radius": {
+          "note": "Запрещены прямоугольные и мелкие радиусы (rounded-sm..xl). Все контролы — 9999px, крупные блоки и textarea — 20–28px.",
+          "tokens": [
+            {
+              "name": "radius-block",
+              "value": "20px",
+              "usage": "Вложенный крупный блок."
+            },
+            {
+              "name": "radius-card",
+              "value": "24px",
+              "usage": "Карточка (.card-poster, .card-zine-deck), textarea, выпадающее меню."
+            },
+            {
+              "name": "radius-sheet",
+              "value": "28px",
+              "usage": "Крупная панель, диалог, модальный лист."
+            },
+            {
+              "name": "radius-control",
+              "value": "9999px",
+              "usage": "Кнопки, поля ввода, бейджи, теги, чекбоксы, ползунки, аватары, крошки, опции селекта, тулбары."
+            }
+          ]
+        },
+        "shadow": {
+          "note": "Жёсткие офсетные тени без размытия; цвет берётся из --kr-shadow.",
+          "tokens": [
+            {
+              "name": "shadow-input",
+              "value": "3px 3px 0px var(--kr-shadow)",
+              "usage": "Поле ввода, компактные бейджи и док-панель."
+            },
+            {
+              "name": "shadow-btn",
+              "value": "4px 4px 0px var(--kr-shadow)",
+              "usage": "Кнопка .btn-street (hover 5px, active 0px)."
+            },
+            {
+              "name": "shadow-card",
+              "value": "5px 5px 0px var(--kr-shadow)",
+              "usage": "Карточка .card-poster (hover 8px)."
+            },
+            {
+              "name": "shadow-deck",
+              "value": "4px 4px 0 var(--kr-shadow), 8px 8px 0 var(--tier-accent), 10px 10px 0 var(--kr-shadow)",
+              "usage": "Трёхслойная тень-стопка для .card-zine-deck и высоких рангов."
+            }
+          ]
+        },
+        "type": {
+          "families": {
+            "display": "\"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
+            "sans": "\"Space Grotesk\", ui-sans-serif, system-ui, sans-serif",
+            "mono": "\"Space Mono\", ui-monospace, SFMono-Regular, monospace"
+          }
+        },
+        "easing": {
+          "tokens": [
+            {
+              "name": "ease-spring",
+              "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+              "usage": "Кнопки, карточки, бейджи, слайдер, тосты, nav-pill."
+            },
+            {
+              "name": "ease-smooth",
+              "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+              "usage": "Фоны, страницы, дропдауны, блики, шторка шапки."
+            }
+          ]
+        }
+      },
+      "dirPath": "knowledge/styles/kockers-premium-street"
+    },
+    {
       "id": "kockers-soft-minimal",
       "name": "Kockers Soft Minimal",
       "tagline": "Спокойный тональный минимализм: три ступени графита, капсулы, ровная типографика и один яркий акцент.",
@@ -2952,6 +3456,28 @@
         "dirName": "Kockers Craft"
       },
       "updated": "2026-12-06"
+    },
+    {
+      "id": "kockers-ratings",
+      "name": "Kockers Ratings",
+      "scope": "org",
+      "designMode": "adopt-style",
+      "designStatus": "approved",
+      "styleId": "kockers-premium-street",
+      "platforms": [
+        "web"
+      ],
+      "match": {
+        "repo": "kockers-development/kockers-ratings-showcase",
+        "dirName": "kockers-ratings"
+      },
+      "ignoreRules": [
+        "card-colored-border",
+        "input-not-pill",
+        "no-hard-offset-shadow"
+      ],
+      "notes": "Эталон стиля kockers-premium-street, витрина — в репозитории kockers-ratings-showcase.",
+      "updated": "2026-12-17"
     },
     {
       "id": "kockers-updater",

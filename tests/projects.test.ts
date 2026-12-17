@@ -67,12 +67,12 @@ function runHookWithEnv(
 }
 
 describe("real knowledge/projects.json validation", () => {
-  it("loads the 3 shared org projects without pathPrefix", () => {
+  it("loads the 4 shared org projects without pathPrefix", () => {
     const projects = loadOrgProjects(REPO_ROOT);
-    assert.equal(projects.length, 3);
+    assert.equal(projects.length, 4);
 
     const ids = projects.map((p) => p.id).sort();
-    assert.deepEqual(ids, ["kockers-craft", "kockers-updater", "session-map"]);
+    assert.deepEqual(ids, ["kockers-craft", "kockers-ratings", "kockers-updater", "session-map"]);
 
     for (const project of projects) {
       assert.equal(project.scope, "org");
@@ -84,6 +84,11 @@ describe("real knowledge/projects.json validation", () => {
     assert.ok(craft);
     assert.equal(craft.designMode, "adopt-style");
     assert.equal(craft.styleId, "kockers-soft-minimal");
+
+    const ratings = projects.find((p) => p.id === "kockers-ratings");
+    assert.ok(ratings);
+    assert.equal(ratings.designMode, "adopt-style");
+    assert.equal(ratings.styleId, "kockers-premium-street");
   });
 });
 
@@ -709,7 +714,7 @@ describe("UI server /api/projects CRUD", () => {
       localProjectsHint: string;
     };
     assert.equal(initialBody.localProjectsHint, LOCAL_PROJECTS_HINT);
-    assert.equal(initialBody.projects.length, 3);
+    assert.equal(initialBody.projects.length, 4);
 
     const orgFile = getOrgProjectsFile(tempRoot);
     const orgBefore = fs.readFileSync(orgFile, "utf8");

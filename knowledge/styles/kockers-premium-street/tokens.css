@@ -1,0 +1,71 @@
+:root {
+  --font-display: "Syne", "Unbounded", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --kr-bg: #F3F6FF;
+  --kr-surface: #FFFFFF;
+  --kr-surface-soft: #E6EEFF;
+  --kr-surface-elevated: #FFFFFF;
+  --kr-ink: #0B1536;
+  --kr-muted: #33457A;
+  --kr-outline: #0B1536;
+  --kr-shadow: #0B1536;
+  --kr-crimson: #FF4D8D;
+  --kr-crimson-ink: #D9266B;
+  --kr-poster-blue: #1646CE;
+  --kr-poster-blue-deep: #0F34A3;
+  --kr-danger-bg: #FFE2EC;
+  --kr-skeleton: #D7E2FF;
+
+  --tier-bg: #F3F6FF;
+  --tier-light: #E6EEFF;
+  --tier-surface: #FFFFFF;
+  --tier-surface-soft: #E6EEFF;
+  --tier-accent: #32E05B;
+  --tier-accent-hover: #22CC4B;
+  --tier-accent-soft: #D9FCE2;
+  --tier-logo: #FF4D8D;
+  --tier-bar: #32E05B;
+  --tier-ink: #0B1536;
+  --tier-contrast-ink: #0B1536;
+  --tier-muted: #33457A;
+
+  --radius-block: 20px;
+  --radius-card: 24px;
+  --radius-sheet: 28px;
+  --radius-control: 9999px;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="dark"] {
+  --kr-bg: #0A1330;
+  --kr-surface: #101D47;
+  --kr-surface-soft: #16265C;
+  --kr-surface-elevated: #1B2F6E;
+  --kr-ink: #F5F8FF;
+  --kr-muted: #A8B9E8;
+  --kr-outline: rgba(245, 248, 255, 0.28);
+  --kr-shadow: #040818;
+  --kr-crimson: #FF5C97;
+  --kr-crimson-ink: #FF78AA;
+  --kr-poster-blue: #1239B0;
+  --kr-poster-blue-deep: #091B5C;
+  --kr-danger-bg: #3E142B;
+  --kr-skeleton: #1B2D66;
+
+  --tier-bg: #0A1330;
+  --tier-light: #101D47;
+  --tier-surface: #101D47;
+  --tier-surface-soft: #16265C;
+  --tier-accent: #3DF066;
+  --tier-accent-hover: #2AD953;
+  --tier-accent-soft: #113826;
+  --tier-logo: #FF5C97;
+  --tier-bar: #3DF066;
+  --tier-ink: #F5F8FF;
+  --tier-contrast-ink: #08112B;
+  --tier-muted: #A8B9E8;
+}
