@@ -1,0 +1,14 @@
+<div class="t-field-wrap" style="width:100%;max-width:280px">
+  <span class="t-field-label">Категория</span>
+  <div class="t-select" id="demo-select">
+    <button type="button" class="t-field"><span class="val ph">Выбери категорию</span><i data-icon="chevron"></i></button>
+    <div class="t-menu" role="listbox" hidden>
+      <div role="option" data-value="film" aria-selected="true">Фильмы</div>
+      <div role="option" data-value="game">Игры</div>
+      <div role="option" data-value="music">Музыка</div>
+      <div role="option" data-value="series">Сериалы</div>
+    </div>
+    <input type="hidden" name="category" value="film">
+  </div>
+</div>
+<script>Kockers.select(document.getElementById("demo-select"));</script>

@@ -35,6 +35,19 @@ const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const SAFE_FONT_NAME_RE = /^[A-Za-z0-9._-]+\.woff2$/;
 const ALLOWED_LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
+function resolveFontFile(rootDir: string, fontName: string): string | null {
+  const direct = path.join(rootDir, "assets", "fonts", fontName);
+  if (fs.existsSync(direct)) return direct;
+  const stylesDir = path.join(rootDir, "knowledge", "styles");
+  if (!fs.existsSync(stylesDir)) return null;
+  for (const entry of fs.readdirSync(stylesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const candidate = path.join(stylesDir, entry.name, "kit", "fonts", fontName);
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 class HttpError extends Error {
   constructor(
     readonly statusCode: number,
@@ -345,8 +358,8 @@ export function createUiRequestHandler(
           sendError(res, 400, "Недопустимое имя шрифта");
           return;
         }
-        const fontPath = path.join(rootDir, "assets", "fonts", fontName);
-        if (!fs.existsSync(fontPath)) {
+        const fontPath = resolveFontFile(rootDir, fontName);
+        if (!fontPath) {
           sendError(res, 404, "Шрифт не найден");
           return;
         }

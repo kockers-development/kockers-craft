@@ -19952,6 +19952,27 @@ ${themeBlock(`:root:not([data-theme="${first}"])`, second, "  ")}
 }`,
     themeBlock(`[data-theme="${second}"]`, second)
   ];
+  if (tokens.tiers?.items?.length) {
+    const tierBlock = (selector, tierTokens, theme, indent = "") => {
+      const lines = [`${indent}${selector} {`];
+      for (const [name, val] of Object.entries(tierTokens)) {
+        const resolved = val[theme] ?? val[first];
+        if (resolved !== void 0) lines.push(`${indent}  --${name}: ${cssRef(resolved)};`);
+      }
+      lines.push(`${indent}}`);
+      return lines.join("\n");
+    };
+    for (const item of tokens.tiers.items) {
+      const sel = `[data-tier="${item.id}"]`;
+      out.push(
+        tierBlock(`${sel}, [data-theme="${first}"]${sel}, [data-theme="${first}"] ${sel}`, item.tokens, first),
+        `@media (prefers-color-scheme: ${second}) {
+${tierBlock(`:root:not([data-theme="${first}"]) ${sel}, :root:not([data-theme="${first}"])${sel}`, item.tokens, second, "  ")}
+}`,
+        tierBlock(`[data-theme="${second}"]${sel}, [data-theme="${second}"] ${sel}`, item.tokens, second)
+      );
+    }
+  }
   const stat = [":root {"];
   for (const [family, block] of Object.entries(tokens)) {
     const tokensList = block?.tokens;
@@ -19971,12 +19992,15 @@ ${themeBlock(`:root:not([data-theme="${first}"])`, second, "  ")}
     }
   }
   for (const f of tokens.type.fonts) {
-    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap; }`);
+    const ur = f.unicodeRange ? ` unicode-range: ${f.unicodeRange};` : "";
+    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap;${ur} }`);
   }
-  const radiusNames = { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
+  const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");
+  const radiusNames = hasCard24 ? { "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" } : { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
   const tw = ['@import "./tokens.css";', "", "@theme inline {"];
   tw.push(...tokens.color.tokens.map((t) => `  --color-${t.name}: var(--${t.name});`), "");
   tw.push(...tokens.radius.tokens.filter((t) => radiusNames[t.name]).map((t) => `  --radius-${radiusNames[t.name]}: ${String(t.value)};`), "");
+  if (tokens.type.families.display) tw.push(`  --font-display: ${tokens.type.families.display};`);
   tw.push(`  --font-sans: ${tokens.type.families.sans};`, `  --font-mono: ${tokens.type.families.mono};`, "");
   tw.push(...tokens.shadow.tokens.map((t) => `  --shadow-${t.name.replace(/^sh-/, "")}: var(--${t.name});`), "");
   tw.push(...tokens.easing.tokens.map((t) => `  --ease-${t.name === "ease" ? "trail" : t.name.replace(/^ease-/, "")}: ${String(t.value)};`), "");
@@ -20535,7 +20559,7 @@ function extractRussianUiStrings(line, treatAsPlain) {
   }
   return results;
 }
-function checkUiLines(strippedContent, fileLabel, allowHtmlTags, issues) {
+function checkUiLines(strippedContent, fileLabel, allowHtmlTags, issues, styleId) {
   const lines = strippedContent.split(/\r?\n/);
   const fullHasTransparent = /transparent\b/i.test(strippedContent);
   for (let idx = 0; idx < lines.length; idx += 1) {
@@ -20651,28 +20675,30 @@ ${clean.slice(0, sbMatch.index)}`)) continue;
         suggestion: "\u041E\u0441\u0442\u0430\u0432\u044C \u043C\u043E\u043D\u043E\u0445\u0440\u043E\u043C\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u0430\u0441\u0442\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442 (fg) \u0438 \u043D\u043E\u0440\u043C\u0430\u043B\u044C\u043D\u0443\u044E \u0438\u0435\u0440\u0430\u0440\u0445\u0438\u044E \u0440\u0430\u0437\u043C\u0435\u0440\u043E\u0432"
       });
     }
-    HARD_SHADOW_RE.lastIndex = 0;
-    let shMatch;
-    while ((shMatch = HARD_SHADOW_RE.exec(clean)) !== null) {
-      const val = shMatch[2];
-      const offsetMatch = val.match(
-        /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px\s+0(?:px)?(?:\s|$|[^\d.])/
-      );
-      if (offsetMatch) {
-        const ox = Math.abs(Number(offsetMatch[1]));
-        const oy = Math.abs(Number(offsetMatch[2]));
-        if (ox >= 2 || oy >= 2) {
-          issues.push({
-            ruleId: "no-hard-offset-shadow",
-            entryId: "anti-patterns/lazy-identical-cards-bento",
-            severity: "warning",
-            category: "anti-slop",
-            file: fileLabel,
-            line: lineNum,
-            snippet,
-            message: `\u0416\u0451\u0441\u0442\u043A\u0430\u044F \u0441\u0434\u0432\u0438\u043D\u0443\u0442\u0430\u044F \u0442\u0435\u043D\u044C \u0431\u0435\u0437 \u0440\u0430\u0437\u043C\u044B\u0442\u0438\u044F (${offsetMatch[0].trim()})`,
-            suggestion: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043C\u044F\u0433\u043A\u0443\u044E \u043A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u0443\u044E \u0442\u0435\u043D\u044C \u0438\u043B\u0438 \u0440\u0430\u0437\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0435\u0439 \u0442\u043E\u043D \u0432 \u0442\u043E\u043D"
-          });
+    if (styleId !== "kockers-premium-street") {
+      HARD_SHADOW_RE.lastIndex = 0;
+      let shMatch;
+      while ((shMatch = HARD_SHADOW_RE.exec(clean)) !== null) {
+        const val = shMatch[2];
+        const offsetMatch = val.match(
+          /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px\s+0(?:px)?(?:\s|$|[^\d.])/
+        );
+        if (offsetMatch) {
+          const ox = Math.abs(Number(offsetMatch[1]));
+          const oy = Math.abs(Number(offsetMatch[2]));
+          if (ox >= 2 || oy >= 2) {
+            issues.push({
+              ruleId: "no-hard-offset-shadow",
+              entryId: "anti-patterns/lazy-identical-cards-bento",
+              severity: "warning",
+              category: "anti-slop",
+              file: fileLabel,
+              line: lineNum,
+              snippet,
+              message: `\u0416\u0451\u0441\u0442\u043A\u0430\u044F \u0441\u0434\u0432\u0438\u043D\u0443\u0442\u0430\u044F \u0442\u0435\u043D\u044C \u0431\u0435\u0437 \u0440\u0430\u0437\u043C\u044B\u0442\u0438\u044F (${offsetMatch[0].trim()})`,
+              suggestion: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043C\u044F\u0433\u043A\u0443\u044E \u043A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u0443\u044E \u0442\u0435\u043D\u044C \u0438\u043B\u0438 \u0440\u0430\u0437\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0435\u0439 \u0442\u043E\u043D \u0432 \u0442\u043E\u043D"
+            });
+          }
         }
       }
     }
@@ -20839,20 +20865,22 @@ var STRICT_STYLE_RULES = /* @__PURE__ */ new Set([
   "compose-side-stripe"
 ]);
 var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
-var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, card: 28, control: 999, full: 999 };
+var STREET_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 20, 24, 28, 999]);
+var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
+var STREET_RADIUS_TOKENS = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
 var CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
 var INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 var NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
 var CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
-function radiusValues(value) {
+function radiusValues(value, tokenMap = RADIUS_TOKENS) {
   const v = value.trim().toLowerCase();
   if (/calc\(|clamp\(|min\(|max\(|inherit|initial|unset/.test(v)) return null;
   const out = [];
   for (const part of v.split(/\s+|\//).filter(Boolean)) {
     const tok = /^var\(--radius-([\w-]+)/.exec(part);
     if (tok) {
-      if (RADIUS_TOKENS[tok[1]] === void 0) return null;
-      out.push(RADIUS_TOKENS[tok[1]]);
+      if (tokenMap[tok[1]] === void 0) return null;
+      out.push(tokenMap[tok[1]]);
     } else if (part === "50%" || part === "9999px") out.push(999);
     else if (/^0(?:px)?$/.test(part)) out.push(0);
     else if (/^\d+(?:\.\d+)?px$/.test(part)) out.push(Number.parseFloat(part));
@@ -20869,7 +20897,11 @@ function borderIsVisible(value) {
 function declarations(body) {
   return body.split(";").map((d) => d.split(":")).filter((p) => p.length >= 2).map((p) => [p[0].trim().toLowerCase(), p.slice(1).join(":").trim()]);
 }
-function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
+function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
+  const isStreet = styleId === "kockers-premium-street";
+  const scale = isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
+  const scaleLabel = isStreet ? "0, 20, 24, 28, 999" : "0, 6, 12, 16, 20, 28, 999";
+  const tokenMap = isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
   const lines = stripped.split(/\r?\n/);
   const push = (ruleId, entryId, severity, index, message, suggestion) => {
     const line = lineNumberAt(stripped, index);
@@ -20883,26 +20915,26 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
     const decls = declarations(m[2]);
     const at = m.index + m[0].indexOf("{");
     const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
-    const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v) ?? []));
+    const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v, tokenMap) ?? []));
     const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
     const isInput = INPUT_SELECTOR_RE.test(selector) && !NON_TEXT_INPUT_RE.test(selector) && !/:focus/.test(selector);
     for (const [, v] of radii) {
-      const vals = radiusValues(v);
-      const bad = vals?.find((n) => !RADIUS_SCALE.has(n));
+      const vals = radiusValues(v, tokenMap);
+      const bad = vals?.find((n) => !scale.has(n));
       if (bad !== void 0) {
-        push("non-scale-radius", "principles/spacing-and-keylines", "warning", at, `\u0420\u0430\u0434\u0438\u0443\u0441 ${bad}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (0, 6, 12, 16, 20, 28, 999)`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+        push("non-scale-radius", "principles/spacing-and-keylines", "warning", at, `\u0420\u0430\u0434\u0438\u0443\u0441 ${bad}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (${scaleLabel})`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
       }
     }
-    if (isInput && (radius >= 0 && radius < 20 || border)) {
+    if (isInput && (radius >= 0 && radius < 20 || !isStreet && border)) {
       push(
         "input-not-pill",
         "principles/typography-and-form-rhythm",
         "error",
         at,
-        border ? `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441 \u0440\u0430\u043C\u043A\u043E\u0439 (border: ${border[1]}) \u0432\u043C\u0435\u0441\u0442\u043E \u0444\u043E\u043D\u0430 raised` : `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u043A\u0430\u043F\u0441\u0443\u043B\u044B`,
-        "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
+        !isStreet && border ? `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441 \u0440\u0430\u043C\u043A\u043E\u0439 (border: ${border[1]}) \u0432\u043C\u0435\u0441\u0442\u043E \u0444\u043E\u043D\u0430 raised` : `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u043A\u0430\u043F\u0441\u0443\u043B\u044B`,
+        isStreet ? "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field / .input-street: border-radius 999px \u0434\u043B\u044F \u043E\u0434\u043D\u043E\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0445 \u043F\u043E\u043B\u0435\u0439 \u0438 24px \u0434\u043B\u044F textarea" : "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
       );
-    } else if (border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
+    } else if (!isStreet && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `\u0412\u0438\u0434\u0438\u043C\u0430\u044F \u0440\u0430\u043C\u043A\u0430 (border: ${border[1]}) \u043D\u0430 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u043C \u0431\u043B\u043E\u043A\u0435 ${radius}px`, "\u0423\u0431\u0435\u0440\u0438 \u0440\u0430\u043C\u043A\u0443: \u043E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438 (surface/raised), \u043A\u0430\u043A .t-card");
     }
     const light = decls.find(([p, v]) => p === "font-weight" && /^(?:100|200|300|lighter)\b/.test(v));
@@ -20917,11 +20949,16 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues) {
     const clean = stripLineComments(lines[idx]);
     for (const r of clean.matchAll(/\bborder(?:\w*)Radius\s*:\s*["'`]?([\d.]+)(?:px)?["'`]?/g)) {
       const n = Number(r[1]);
-      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u0420\u0430\u0434\u0438\u0443\u0441 ${n}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (0, 6, 12, 16, 20, 28, 999)`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+      if (!scale.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u0420\u0430\u0434\u0438\u0443\u0441 ${n}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (${scaleLabel})`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
     }
     for (const r of clean.matchAll(/\brounded(?:-[trbl]{1,2})?-\[(\d+(?:\.\d+)?)px\]/g)) {
       const n = Number(r[1]);
-      if (!RADIUS_SCALE.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u0420\u0430\u0434\u0438\u0443\u0441 ${n}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (0, 6, 12, 16, 20, 28, 999)`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+      if (!scale.has(n)) push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u0420\u0430\u0434\u0438\u0443\u0441 ${n}px \u0432\u043D\u0435 \u0448\u043A\u0430\u043B\u044B \u0441\u0442\u0438\u043B\u044F (${scaleLabel})`, "\u0412\u043E\u0437\u044C\u043C\u0438 \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0438\u0439 \u0442\u043E\u043A\u0435\u043D --radius-* \u0438\u0437 \u0448\u043A\u0430\u043B\u044B");
+    }
+    if (isStreet && isMarkup) {
+      for (const r of clean.matchAll(/\brounded(?:-(?:sm|md|lg|xl))\b/g)) {
+        push("non-scale-radius", "principles/spacing-and-keylines", "warning", base + (r.index ?? 0), `\u041A\u043B\u0430\u0441\u0441 ${r[0]} \u0437\u0430\u043F\u0440\u0435\u0449\u0451\u043D \u0432 kockers-premium-street`, "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 rounded-full \u0434\u043B\u044F \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043E\u0432 \u0438\u043B\u0438 rounded-[20px]/rounded-[24px]/rounded-[28px] \u0434\u043B\u044F \u0431\u043B\u043E\u043A\u043E\u0432");
+      }
     }
     if (isMarkup && /\bfont-(?:thin|extralight|light)\b/.test(clean) && /<(?:h[1-6]|button|input|label)\b|chip|badge|btn/i.test(clean)) {
       push("light-weight-control", "principles/typography-and-form-rhythm", "error", base + clean.search(/\bfont-(?:thin|extralight|light)\b/), "\u0422\u043E\u043D\u043A\u043E\u0435 \u043D\u0430\u0447\u0435\u0440\u0442\u0430\u043D\u0438\u0435 \u043D\u0430 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0435 \u0438\u043B\u0438 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u0435", "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u0438 \u043A\u043D\u043E\u043F\u043A\u0438 \u2014 700, \u0447\u0438\u043F\u044B, \u043F\u043E\u043B\u044F \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u0438 \u2014 500");
@@ -20970,8 +21007,8 @@ function checkContent(content, filePath, options = {}) {
   const isUnknownFile = !filePath || !ext;
   if (isCssLike || isMarkupUi || isUnknownFile) {
     const stripped = stripBlockCommentsPreservingLines(content);
-    checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
-    if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues);
+    checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
+    if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
   }
   if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
   if (!isCssLike) {
