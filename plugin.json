@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "kockers-craft",
   "displayName": "Kockers Craft",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Единый справочник инженерных практик, принципов дизайна, подстилей, анти-паттернов против AI-slop и правил живого русского текста с MCP, CLI, мягкими хуками и GUI-дашбордом.",
   "logo": "assets/logo.svg",
   "author": {
