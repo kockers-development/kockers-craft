@@ -337,7 +337,6 @@ export function upsertEntry(
   try {
     fs.writeFileSync(targetAbsPath, markdown, "utf8");
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
     const saved = rebuilt.index.entries.find((e) => e.id === cleanId) ?? validation.entry;
     return {
       filePath: targetRelFromRoot,
@@ -378,7 +377,6 @@ export function deleteEntry(
   fs.unlinkSync(absPath);
   try {
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
     return {
       deletedFile: existing.filePath,
       index: rebuilt.index,
@@ -501,7 +499,6 @@ export function upsertStyle(
     }
 
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
     const saved = rebuilt.index.styles.find((s) => s.id === cleanId) ?? validation.style;
     return {
       dirPath: styleRelDir,

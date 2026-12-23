@@ -304,13 +304,19 @@ describe("dist/hook.mjs pre-invocation integration", () => {
     assert.match(notice, /spacing-grid/);
   });
 
-  it("blocks git commit containing Co-Authored-By: Claude with exit code 2", () => {
-    const res = runHook({
-      toolName: "run_command",
-      toolInput: {
-        CommandLine: 'git commit -m "feat(ui): обновить карточки\n\nCo-Authored-By: Claude <noreply@anthropic.com>"',
+  it("blocks git commit containing Co-Authored-By: Claude with exit code 2 when the setting is on", () => {
+    const localDir = fs.mkdtempSync(path.join(os.tmpdir(), "kc-hook-settings-"));
+    fs.writeFileSync(path.join(localDir, "settings.json"), '{ "blockAiAttribution": true }');
+    const res = runHook(
+      {
+        toolName: "run_command",
+        toolInput: {
+          CommandLine: 'git commit -m "feat(ui): обновить карточки\n\nCo-Authored-By: Claude <noreply@anthropic.com>"',
+        },
       },
-    });
+      { KOCKERS_CRAFT_LOCAL_DIR: localDir },
+    );
+    fs.rmSync(localDir, { recursive: true, force: true });
 
     assert.equal(res.status, 2);
     const out = JSON.parse(res.stdout) as { decision?: string; reason?: string };

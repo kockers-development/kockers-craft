@@ -8,6 +8,7 @@
     <img src="https://img.shields.io/badge/Node.js-22.4%2B-5fc98a?style=flat-square" alt="Node.js 22.4+" />
     <img src="https://img.shields.io/badge/license-MIT-a8a8af?style=flat-square" alt="MIT License" />
   </p>
+  <img src="assets/screenshot.png" width="900" alt="Дашборд Kockers Craft: поиск по базе знаний и карточки" />
 </div>
 
 ---
@@ -51,6 +52,20 @@ curl -fsSL https://raw.githubusercontent.com/kockers-development/kockers-craft/m
 
 Установщик требует Node.js 22.4+ и сам запускает `craft setup --apply`: кладёт команду `craft` в `~/.local/bin` (на Windows добавляет папку в `PATH` пользователя), копирует скилл `kockers-craft` и прописывает MCP-сервер найденным агентам. После установки перезапусти агентов.
 
+Скрипты для Windows, macOS и Linux ставят последний релиз, а не текущее состояние `main` (из `main` скачивается только сам скрипт установки). Какую версию берёт `agy plugin install`, решает Antigravity. Повторный запуск обновляет плагин до свежего релиза и сохраняет твои карточки. Если обновить папку на месте нельзя, прежняя целиком переезжает в `~/.kockers-craft/backup/`: свои карточки перенеси оттуда вручную.
+
+## Удаление
+
+1. Удали папку плагина `~/.gemini/config/plugins/kockers-craft`. Если ставишь через Antigravity CLI — `agy plugin uninstall kockers-craft`.
+2. Удали команду `craft`: файлы `craft` и `craft.cmd` в `~/.local/bin`. Саму папку оставь в `PATH`, если в ней лежат другие программы.
+3. Удали скилл — папку `kockers-craft` в `~/.agents/skills/`, `~/.claude/skills/`, `~/.config/opencode/skills/` и `~/.kimi-code/skills/`.
+4. Убери сервер `kockers-craft` из конфигов агентов:
+   - Claude Code — `claude mcp remove --scope user kockers-craft`;
+   - OpenCode, Cursor и Kimi — ключ `kockers-craft` в файлах из таблицы ниже;
+   - Codex — секция `[mcp_servers.kockers-craft]` в `~/.codex/config.toml`.
+5. В `~/.kockers-craft` лежат личные проекты, настройки и копии прежних установок. Удаляй папку, только если они не нужны.
+6. Рядом с конфигами агентов могли остаться копии `*.kockers.bak`: удали их, если они не нужны.
+
 ## Подключение к разным агентам
 
 ```sh
@@ -73,12 +88,12 @@ craft setup --apply  # записать
 
 Чтобы агент не переписывал существующий визуальный язык проектов, реестр разделён на три слоя:
 
-1. **Общие проекты организации (`knowledge/projects.json`, `scope: "org"`)** — хранятся в Git-репозитории `kockers-development/kockers-craft`. Валидатор запрещает в этом файле локальные пути `pathPrefix`, личные данные и секреты. Стартовые проекты: `kockers-craft`, `session-map`, `kockers-updater`.
+1. **Общие проекты организации (`knowledge/projects.json`, `scope: "org"`)** — хранятся в Git-репозитории `kockers-development/kockers-craft`. Валидатор запрещает в этом файле локальные пути `pathPrefix`, личные данные и секреты. Стартовые проекты: `kockers-craft`, `kockers-updater` и [`kockers-ratings`](https://github.com/kockers-development/kockers-ratings-showcase).
 2. **Личные проекты (`~/.kockers-craft/projects.local.json`, `scope: "local"`)** — хранятся только на компьютере разработчика, никогда не попадают в Git и не пересобирают `dist/index.json`. Папку можно переопределить через переменную среды `KOCKERS_CRAFT_LOCAL_DIR`.
 3. **Маркер проекта (`.kockers-craft.json`)** — файл в корне проекта с наивысшим приоритетом при определении режима.
 
 Режимы дизайна (`designMode`):
-- `preserve` — дизайн защищён: палитра, типографика и скругления не меняются без прямого запроса пользователя; хук пропускает стилевые и layout-замечания, оставляя производительность, `ru-text` и защиту коммитов.
+- `preserve` — дизайн защищён: палитра, типографика и скругления не меняются без прямого запроса пользователя; хук пропускает стилевые и layout-замечания, оставляя производительность и `ru-text`.
 - `audit-only` — дизайн-код проекта сохраняется, предлагаются точечные исправления анти-паттернов и оптимизация производительности.
 - `extract-style` — у проекта свой стиль, который стоит вынести в общую базу `knowledge/styles/`.
 - `adopt-style` — проект использует привязанный стиль `styleId` из базы (`kockers-soft-minimal` и др.).
@@ -98,7 +113,7 @@ craft setup --apply  # записать
 | `craft_check` | Проверяет код, русские строки и сообщения коммитов: сетку `4px/8px`, боковые `border-left/right`, `scrollbar-width`, нативные пикеры, градиентный текст, `animation: both`, `ru-text` и маркеры AI. С `styleId` или в проекте `adopt-style` — строгий режим: рамки на скруглённых блоках, поля не-капсулы, тонкие начертания контролов, нативные пикеры и отсутствие кастомного скроллбара становятся ошибками |
 | `craft_kit` | Готовый набор стиля: список компонентов (`list`), код компонента (`get`), копирование токенов, CSS, JS и шрифтов в проект (`init`) и компонентов React или HTML с зависимостями (`add`); для Android — тема и компоненты Jetpack Compose (`stack: android-compose`) |
 | `craft_audit` | Открывает страницу в системном Edge или Chrome на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: переполнение, нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, карточки, радиусы, консоль, картинки и контраст; возвращает селекторы и скриншоты |
-| `craft_add_entry` | Добавляет или обновляет карточку в `knowledge/`, проверяет секреты и пересобирает индекс |
+| `craft_add_entry` | Добавляет или обновляет карточку в `knowledge/`, проверяет секреты. `dist/index.json` пересобирают `pnpm run build` и коммит из дашборда |
 | `open_kockers_craft` | Открывает встроенный MCP App дашборда (`ui://kockers-craft/app.html`) |
 
 ## CLI `craft`
@@ -127,13 +142,25 @@ craft ui --port 4177
 ## GUI-дашборд и хук проверки
 
 - **`craft ui`** запускает локальный сервер `http://127.0.0.1:4177` с быстрым поиском по клавише `/`, галереей примеров анти-паттернов, интерактивными сценами стилей, вкладкой реестра проектов, созданием карточек, живым чекером и отправкой изменений `knowledge/` в Git.
-- **`dist/hook.mjs`** работает как `PreInvocation`-хук: при правках UI-файлов и русских строк подсказывает проблемные места со ссылками на карточки, учитывает `designMode` и `ignoreRules` проекта из реестра и блокирует коммит при упоминании AI/Claude/Anthropic.
+- **`dist/hook.mjs`** работает как `PreInvocation`-хук: при правках UI-файлов и русских строк подсказывает проблемные места со ссылками на карточки, учитывает `designMode` и `ignoreRules` проекта из реестра.
+
+### Запрет упоминаний AI в коммитах
+
+По умолчанию выключен. Чтобы хук и дашборд не пропускали коммиты с `Co-Authored-By` и другими упоминаниями AI, создай файл `~/.kockers-craft/settings.json`:
+
+```json
+{ "blockAiAttribution": true }
+```
+
+`craft check --commit-msg` и `craft_check` находят такие упоминания при любой настройке.
+
+В репозитории, где в настройках Git заданы свои фильтры (`filter.*`), хук пропускает проверку `git diff`: фильтр запускал бы команды из чужого проекта.
 
 ## Структура репозитория
 
 ```text
 Kockers Craft/
-├── assets/          # Логотип и шрифт Kockers Sans
+├── assets/          # Логотип, снимок экрана и шрифт Kockers Sans
 ├── knowledge/       # База знаний (Markdown + YAML frontmatter + styles/ + projects.json)
 ├── src/
 │   ├── core/        # types, frontmatter, loader, projects, search, brief, writer, checker
@@ -164,4 +191,4 @@ pnpm run check
 
 ## Лицензия
 
-[MIT](LICENSE)
+[MIT](LICENSE). Лицензии встроенных библиотек, иконок и шрифтов — в [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

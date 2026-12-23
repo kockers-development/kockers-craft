@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { STRICT_STYLE_RULES, checkCommitMessage, checkContent, isTextCheckableFile, isUiFile } from "./core/checker.js";
 import { resolveRootDir } from "./core/loader.js";
-import { resolveProject, strictStyleOf } from "./core/projects.js";
+import { blocksAiAttribution, resolveProject, strictStyleOf } from "./core/projects.js";
 import type { CheckIssue, ProjectProfile } from "./core/types.js";
 
 const STYLE_ANTI_SLOP_RULES = new Set([
@@ -19,6 +19,7 @@ function filterIssuesForProject(
   issues: CheckIssue[],
   project: ProjectProfile | null,
 ): CheckIssue[] {
+  issues = issues.filter((issue) => issue.ruleId !== "line-too-long");
   if (!project) return issues;
   const ignored = new Set(project.ignoreRules ?? []);
   const isProtected =
@@ -182,25 +183,39 @@ function parseDiffAddedByFile(diffText: string, root: string): Map<string, strin
   return files;
 }
 
+function runUntrustedGit(cwd: string, args: string[]): string {
+  return execFileSync("git", ["-C", path.resolve(cwd), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", ...args], {
+    cwd: os.homedir(),
+    encoding: "utf8",
+    timeout: 4000,
+    maxBuffer: 8 << 20,
+    stdio: ["ignore", "pipe", "ignore"],
+    env: { ...process.env, GIT_ALLOW_PROTOCOL: "none", GIT_NO_LAZY_FETCH: "1" },
+  });
+}
+
+function hasProjectFilters(root: string): boolean {
+  try {
+    const found = runUntrustedGit(root, ["config", "--show-scope", "--get-regexp", "^(filter|lfs\\.extension)\\."]);
+    return /^(?:local|worktree)\t/m.test(found);
+  } catch (err) {
+    return (err as { status?: number }).status !== 1;
+  }
+}
+
 function getGitAddedLines(cwd: string): Map<string, string> {
   try {
-    const root = execFileSync("git", ["-C", cwd, "rev-parse", "--show-toplevel"], {
-      encoding: "utf8",
-      timeout: 3000,
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-
-    const diff = execFileSync(
-      "git",
-      ["-C", root, "diff", "HEAD", "-U0", "--no-color", "--no-ext-diff"],
-      {
-        encoding: "utf8",
-        timeout: 4000,
-        maxBuffer: 8 << 20,
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    );
-
+    const root = runUntrustedGit(cwd, ["rev-parse", "--show-toplevel"]).trim();
+    if (hasProjectFilters(root)) return new Map();
+    const diff = runUntrustedGit(root, [
+      "diff",
+      "HEAD",
+      "-U0",
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--ignore-submodules=all",
+    ]);
     return parseDiffAddedByFile(diff, root);
   } catch {
     return new Map();
@@ -244,7 +259,7 @@ export function evaluateHookPayload(payload: HookPayload): HookEvaluation {
     const cmd = String(
       toolInput.CommandLine ?? toolInput.command ?? toolInput.cmd ?? "",
     );
-    const commitMsg = extractCommitMessageFromCommand(cmd);
+    const commitMsg = blocksAiAttribution() ? extractCommitMessageFromCommand(cmd) : null;
     if (commitMsg) {
       const commitIssues = checkCommitMessage(commitMsg);
       const blocking = commitIssues.filter((i) => i.ruleId === "no-ai-attribution");

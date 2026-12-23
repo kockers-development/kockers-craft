@@ -791,32 +791,6 @@ export function loadKnowledge(
   return { index, errors, warnings };
 }
 
-function getMaxMtimeMs(dir: string): number {
-  let maxTime = 0;
-  const stack = [dir];
-  while (stack.length > 0) {
-    const current = stack.pop()!;
-    let list: fs.Dirent[];
-    try {
-      list = fs.readdirSync(current, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const item of list) {
-      const full = path.join(current, item.name);
-      try {
-        const stat = fs.statSync(full);
-        if (stat.mtimeMs > maxTime) maxTime = stat.mtimeMs;
-      } catch {
-      }
-      if (item.isDirectory()) {
-        stack.push(full);
-      }
-    }
-  }
-  return maxTime;
-}
-
 function readDistIndex(distIndexPath: string): KnowledgeIndex | null {
   try {
     if (!fs.existsSync(distIndexPath)) return null;
@@ -839,18 +813,6 @@ export function loadIndexFromDiskOrDist(rootDir?: string): KnowledgeIndex {
     const prebuilt = readDistIndex(distIndexPath);
     if (prebuilt) return prebuilt;
     return buildEmptyIndex(readPackageVersion(resolvedRoot));
-  }
-
-  if (fs.existsSync(distIndexPath)) {
-    try {
-      const distStat = fs.statSync(distIndexPath);
-      const maxKnowledgeTime = getMaxMtimeMs(knowledgeDir);
-      if (maxKnowledgeTime > 0 && distStat.mtimeMs >= maxKnowledgeTime) {
-        const prebuilt = readDistIndex(distIndexPath);
-        if (prebuilt) return prebuilt;
-      }
-    } catch {
-    }
   }
 
   const loaded = loadKnowledge(resolvedRoot, { strict: false });

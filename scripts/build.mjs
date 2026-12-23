@@ -88,12 +88,40 @@ async function buildTokens() {
   }
 }
 
+const bundledPackages = new Map();
+
+function collectPackages(metafile) {
+  for (const input of Object.keys(metafile.inputs)) {
+    const match = /^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(input);
+    if (match) bundledPackages.set(path.resolve(ROOT, match[1]), match[2]);
+  }
+}
+
+function writeThirdPartyLicenses() {
+  const sections = [...bundledPackages]
+    .map(([dir, name]) => {
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+      const file = fs.readdirSync(dir).find((f) => /^licen[cs]e(?:\.|-|$)/i.test(f));
+      if (!file) throw new Error(`[build:licenses] у пакета ${name} нет файла лицензии`);
+      const text = fs.readFileSync(path.join(dir, file), "utf8").replace(/\r\n/g, "\n").trim();
+      return `${name} ${pkg.version} (${pkg.license})\n\n${text}`;
+    })
+    .sort();
+  const assets = fs.readFileSync(path.join(__dirname, "asset-licenses.txt"), "utf8").trim();
+  const rule = `\n\n${"=".repeat(80)}\n\n`;
+  const intro = "Kockers Craft распространяется по лицензии MIT (файл LICENSE).\nНиже — лицензии сторонних библиотек из dist/, а также иконок и шрифтов из knowledge/ и dist/app.html.";
+  fs.writeFileSync(path.join(ROOT, "THIRD_PARTY_LICENSES"), `${[intro, ...sections, assets].join(rule)}\n`, "utf8");
+  console.log(`[build:licenses] пакетов: ${sections.length}`);
+}
+
 async function buildNodeBundle(entryRel, outName, options = {}) {
   ensureDist();
 
   const outPath = path.join(DIST, outName);
-  await esbuild.build({
+  const result = await esbuild.build({
     entryPoints: [path.join(ROOT, entryRel)],
+    absWorkingDir: ROOT,
+    metafile: true,
     bundle: true,
     outfile: outPath,
     platform: "node",
@@ -104,6 +132,8 @@ async function buildNodeBundle(entryRel, outName, options = {}) {
       js: NODE_ESM_BANNER,
     },
   });
+
+  collectPackages(result.metafile);
 
   if (options.shebang) {
     let text = fs.readFileSync(outPath, "utf8");
@@ -195,6 +225,8 @@ async function buildUi() {
 
   const bundled = await esbuild.build({
     entryPoints: [mainTsPath],
+    absWorkingDir: ROOT,
+    metafile: true,
     bundle: true,
     write: false,
     format: "iife",
@@ -204,6 +236,8 @@ async function buildUi() {
     legalComments: "none",
     define: { __KOCKERS_KITS__: JSON.stringify(readKitGalleries()) },
   });
+
+  collectPackages(bundled.metafile);
 
   const jsCode = bundled.outputFiles[0].text.replace(/<\/script>/gi, "<\\/script>");
   const cssCode = fs.existsSync(stylesCssPath)
@@ -280,6 +314,7 @@ if (target === "tokens") {
   await buildCli();
   await buildHook();
   await buildUi();
+  writeThirdPartyLicenses();
 } else {
   console.error(`Неизвестная цель сборки: ${target}`);
   process.exit(1);

@@ -9,7 +9,7 @@ Kockers — общий язык; каждый продукт подписыва�
 | `acc-cobalt` | #3d8bff / #141416 | #0062d6 / #ffffff |
 | `acc-gold` | #f7b500 / #2e2400 | #8a6400 / #ffffff |
 
-Старые имена `acc-echo`, `acc-markdown`, `acc-horizon`, `acc-buffer` пока работают как алиасы и удаляются в v2.1.
+Старые имена `acc-echo`, `acc-markdown`, `acc-horizon`, `acc-buffer` работают как алиасы. В новом коде их не используй.
 
 ## Как продукт подключает акцент
 

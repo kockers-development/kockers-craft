@@ -19,7 +19,6 @@ import type {
   ProjectProfile,
   ProjectScope,
 } from "./types.js";
-import { rebuildDistIndexIfExists } from "./writer.js";
 
 export const PROJECT_ID_RE = /^[a-z0-9-]+$/;
 export const PROJECT_SCOPES: readonly ProjectScope[] = ["org", "local"];
@@ -129,6 +128,18 @@ export function getLocalProjectsDir(): string {
 
 export function getLocalProjectsFile(): string {
   return path.join(getLocalProjectsDir(), "projects.local.json");
+}
+
+export function blocksAiAttribution(): boolean {
+  const file = path.join(getLocalProjectsDir(), "settings.json");
+  if (!fs.existsSync(file)) return false;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as { blockAiAttribution?: unknown } | null;
+    return parsed?.blockAiAttribution === true;
+  } catch {
+    process.stderr.write(`[kockers-craft] ${file} не разобран как JSON, личные настройки не применены\n`);
+    return false;
+  }
 }
 
 export function getOrgProjectsFile(rootDir?: string): string {
@@ -847,7 +858,6 @@ export function upsertProject(
     try {
       writeProjectsFile(orgFile, next);
       const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-      rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
       return {
         project: validation.project,
         filePath: "knowledge/projects.json",
@@ -933,7 +943,6 @@ export function deleteProject(
   try {
     writeProjectsFile(orgFile, next);
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
     return {
       deletedId: cleanId,
       scope,

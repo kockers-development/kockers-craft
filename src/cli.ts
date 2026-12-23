@@ -123,6 +123,7 @@ function printHelp(): void {
     "  craft component add <имена...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     "  craft check <files...> [--style <id>] [--commit-msg \"...\"] [--json]",
     "  craft audit <url|file.html> [--out <dir>] [--seed data.js] [--click \"<селектор> | <селектор>\"] [--json]",
+    "    file.html открывается через временный сервер на 127.0.0.1: странице видна только её папка, без имён с точки",
     "    --seed — скрипт в странице до проверки (например, заполнить localStorage), после него страница перезагружается",
     "    --click — по очереди нажать элементы и проверить каждое состояние: карточки, открытые диалоги, переходы",
     "  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body \"...\"] [--json]",
@@ -134,6 +135,7 @@ function printHelp(): void {
 }
 
 async function run(): Promise<void> {
+  process.env.NoDefaultCurrentDirectoryInExePath = "1";
   const rootDir = resolveRootDir();
   const rawArgs = process.argv.slice(2);
   const { positionals, flags } = parseArgs(rawArgs);

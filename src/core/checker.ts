@@ -188,10 +188,21 @@ function stripLineComments(line: string): string {
   return line;
 }
 
+function blankBetween(text: string, open: string, close: string): string {
+  let out = "";
+  let pos = 0;
+  for (;;) {
+    const start = text.indexOf(open, pos);
+    const end = start < 0 ? -1 : text.indexOf(close, start + open.length);
+    if (end < 0) return out + text.slice(pos);
+    const next = end + close.length;
+    out += text.slice(pos, start) + text.slice(start, next).replace(/[^\r\n]/g, " ");
+    pos = next;
+  }
+}
+
 function stripBlockCommentsPreservingLines(content: string): string {
-  return content
-    .replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\r\n]/g, " "))
-    .replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\r\n]/g, " "));
+  return blankBetween(blankBetween(content, "/*", "*/"), "<!--", "-->");
 }
 
 function nearestGrid(val: number): number {
@@ -324,11 +335,15 @@ function isInsideKeyframes(lines: string[], lineIndex: number): boolean {
   return false;
 }
 
+let lastLine = { text: "", index: 0, line: 1 };
+
 function lineNumberAt(text: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index && i < text.length; i += 1) {
+  const resume = lastLine.text === text && lastLine.index <= index;
+  let line = resume ? lastLine.line : 1;
+  for (let i = resume ? lastLine.index : 0; i < index && i < text.length; i += 1) {
     if (text.charCodeAt(i) === 10) line += 1;
   }
+  lastLine = { text, index, line };
   return line;
 }
 
@@ -629,7 +644,7 @@ function checkUiLines(
     }
 
     const nativeInputRe =
-      /<input\b[^>]*\btype\s*=\s*["'](?:date|time|datetime-local|month|week)["'][^>]*>/gi;
+      /<input\b[^>]{0,5000}\btype\s*=\s*["'](?:date|time|datetime-local|month|week)["'][^>]*>/gi;
     while ((m = nativeInputRe.exec(strippedContent)) !== null) {
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
@@ -645,7 +660,7 @@ function checkUiLines(
       });
     }
 
-    const btnTitleRe = /<button\b[^>]*?(?<![-\w])title\s*=\s*["'{][^>]*>/gi;
+    const btnTitleRe = /<button\b[^>]{0,5000}?(?<![-\w])title\s*=\s*["'{][^>]*>/gi;
     while ((m = btnTitleRe.exec(strippedContent)) !== null) {
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
@@ -768,7 +783,7 @@ const RADIUS_SCALE = new Set([0, 6, 12, 16, 20, 28, 999]);
 const STREET_RADIUS_SCALE = new Set([0, 20, 24, 28, 999]);
 const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
 const STREET_RADIUS_TOKENS: Record<string, number> = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
-const CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
+const CSS_BODY_RE = /\{([^{}]*)\}/g;
 const INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 const NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
 const CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
@@ -816,13 +831,13 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
     issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
   };
 
-  CSS_BLOCK_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = CSS_BLOCK_RE.exec(stripped)) !== null) {
-    const selector = m[1].trim().split(/\n/).pop()!.trim();
+  for (const m of stripped.matchAll(CSS_BODY_RE)) {
+    const at = m.index;
+    let start = at;
+    while (start > 0 && !"{};".includes(stripped[start - 1])) start -= 1;
+    const selector = stripped.slice(start, at).trim().split(/\n/).pop()!.trim();
     if (!selector || selector.startsWith("@") || /^(?:from|to|\d+%)/.test(selector) || /=>|\bfunction\b|\breturn\b/.test(selector)) continue;
-    const decls = declarations(m[2]);
-    const at = m.index + m[0].indexOf("{");
+    const decls = declarations(m[1]);
     const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
     const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v, tokenMap) ?? []));
     const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
@@ -915,9 +930,38 @@ function checkComposeLines(stripped: string, fileLabel: string, issues: CheckIss
   }
 }
 
+const MAX_LINE_LENGTH = 5000;
+
+function blankLongLines(text: string): string {
+  if (text.length <= MAX_LINE_LENGTH) return text;
+  return text
+    .split("\n")
+    .map((line) => (line.length > MAX_LINE_LENGTH ? "" : line))
+    .join("\n");
+}
+
+function reportLongLines(content: string, fileLabel: string, issues: CheckIssue[]): void {
+  if (content.length <= MAX_LINE_LENGTH) return;
+  for (const [idx, line] of content.split("\n").entries()) {
+    if (line.length <= MAX_LINE_LENGTH) continue;
+    issues.push({
+      ruleId: "line-too-long",
+      entryId: "engineering-qa/live-cdp-verification",
+      severity: "info",
+      category: "performance",
+      file: fileLabel,
+      line: idx + 1,
+      snippet: line.trim().slice(0, 140),
+      message: `Строка длиной ${line.length} знаков не проверена (предел — ${MAX_LINE_LENGTH})`,
+      suggestion: "Проверь исходник до минификации или разбей строку",
+    });
+  }
+}
+
 export function checkContent(content: string, filePath?: string, options: CheckOptions = {}): CheckIssue[] {
   const issues: CheckIssue[] = [];
   const fileLabel = filePath?.trim() || "snippet";
+  reportLongLines(content, fileLabel, issues);
   const ext = filePath ? path.extname(filePath).toLowerCase() : "";
 
   const isCssLike = ext === ".css" || ext === ".scss" || ext === ".sass" || ext === ".less";
@@ -931,16 +975,16 @@ export function checkContent(content: string, filePath?: string, options: CheckO
   const isUnknownFile = !filePath || !ext;
 
   if (isCssLike || isMarkupUi || isUnknownFile) {
-    const stripped = stripBlockCommentsPreservingLines(content);
+    const stripped = blankLongLines(stripBlockCommentsPreservingLines(content));
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
     if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
   }
 
-  if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
+  if (ext === ".kt") checkComposeLines(blankLongLines(stripBlockCommentsPreservingLines(content)), fileLabel, issues);
 
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
-    checkRuTextLines(content, fileLabel, treatAsPlain, issues);
+    checkRuTextLines(blankLongLines(content), fileLabel, treatAsPlain, issues);
   }
 
   if (options.styleId) {
@@ -954,7 +998,7 @@ export function checkCommitMessage(msg: string): CheckIssue[] {
   const lines = String(msg || "").split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = lines[i].slice(0, MAX_LINE_LENGTH);
     for (const rule of AI_COMMIT_RULES) {
       if (rule.re.test(line)) {
         issues.push({

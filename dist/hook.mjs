@@ -150,8 +150,20 @@ function stripLineComments(line) {
   }
   return line;
 }
+function blankBetween(text, open, close) {
+  let out = "";
+  let pos = 0;
+  for (; ; ) {
+    const start = text.indexOf(open, pos);
+    const end = start < 0 ? -1 : text.indexOf(close, start + open.length);
+    if (end < 0) return out + text.slice(pos);
+    const next = end + close.length;
+    out += text.slice(pos, start) + text.slice(start, next).replace(/[^\r\n]/g, " ");
+    pos = next;
+  }
+}
 function stripBlockCommentsPreservingLines(content) {
-  return content.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\r\n]/g, " ")).replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\r\n]/g, " "));
+  return blankBetween(blankBetween(content, "/*", "*/"), "<!--", "-->");
 }
 function nearestGrid(val) {
   const abs = Math.abs(val);
@@ -275,11 +287,14 @@ function isInsideKeyframes(lines, lineIndex) {
   }
   return false;
 }
+var lastLine = { text: "", index: 0, line: 1 };
 function lineNumberAt(text, index) {
-  let line = 1;
-  for (let i = 0; i < index && i < text.length; i += 1) {
+  const resume = lastLine.text === text && lastLine.index <= index;
+  let line = resume ? lastLine.line : 1;
+  for (let i = resume ? lastLine.index : 0; i < index && i < text.length; i += 1) {
     if (text.charCodeAt(i) === 10) line += 1;
   }
+  lastLine = { text, index, line };
   return line;
 }
 var STRAIGHT_CYRILLIC_QUOTES_RE = /(?:^|[\s(«—–:,;])"([^"\n]*[А-Яа-яЁё][^"\n]*)"(?=[\s).,;:!?»—–-]|$)/g;
@@ -535,7 +550,7 @@ ${clean.slice(0, sbMatch.index)}`)) continue;
         suggestion: "\u0421\u0434\u0435\u043B\u0430\u0439 \u043A\u0430\u0441\u0442\u043E\u043C\u043D\u044B\u0439 \u0432\u044B\u043F\u0430\u0434\u0430\u044E\u0449\u0438\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0438\u043B\u0438 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u043D\u044B\u0439 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u044C \u0432 \u0442\u043E\u043A\u0435\u043D\u0430\u0445 \u043F\u0440\u043E\u0435\u043A\u0442\u0430"
       });
     }
-    const nativeInputRe = /<input\b[^>]*\btype\s*=\s*["'](?:date|time|datetime-local|month|week)["'][^>]*>/gi;
+    const nativeInputRe = /<input\b[^>]{0,5000}\btype\s*=\s*["'](?:date|time|datetime-local|month|week)["'][^>]*>/gi;
     while ((m = nativeInputRe.exec(strippedContent)) !== null) {
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
@@ -550,7 +565,7 @@ ${clean.slice(0, sbMatch.index)}`)) continue;
         suggestion: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043A\u0430\u0441\u0442\u043E\u043C\u043D\u044B\u0439 \u043F\u0438\u043A\u0435\u0440 \u0438\u043B\u0438 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u0439 \u0432\u0432\u043E\u0434 \u0441 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442\u0430"
       });
     }
-    const btnTitleRe = /<button\b[^>]*?(?<![-\w])title\s*=\s*["'{][^>]*>/gi;
+    const btnTitleRe = /<button\b[^>]{0,5000}?(?<![-\w])title\s*=\s*["'{][^>]*>/gi;
     while ((m = btnTitleRe.exec(strippedContent)) !== null) {
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
@@ -649,7 +664,7 @@ var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
 var STREET_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 20, 24, 28, 999]);
 var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
 var STREET_RADIUS_TOKENS = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
-var CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
+var CSS_BODY_RE = /\{([^{}]*)\}/g;
 var INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 var NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
 var CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
@@ -688,13 +703,13 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
     const line = lineNumberAt(stripped, index);
     issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
   };
-  CSS_BLOCK_RE.lastIndex = 0;
-  let m;
-  while ((m = CSS_BLOCK_RE.exec(stripped)) !== null) {
-    const selector = m[1].trim().split(/\n/).pop().trim();
+  for (const m of stripped.matchAll(CSS_BODY_RE)) {
+    const at = m.index;
+    let start = at;
+    while (start > 0 && !"{};".includes(stripped[start - 1])) start -= 1;
+    const selector = stripped.slice(start, at).trim().split(/\n/).pop().trim();
     if (!selector || selector.startsWith("@") || /^(?:from|to|\d+%)/.test(selector) || /=>|\bfunction\b|\breturn\b/.test(selector)) continue;
-    const decls = declarations(m[2]);
-    const at = m.index + m[0].indexOf("{");
+    const decls = declarations(m[1]);
     const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
     const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v, tokenMap) ?? []));
     const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
@@ -779,22 +794,45 @@ function checkComposeLines(stripped, fileLabel, issues) {
     }
   }
 }
+var MAX_LINE_LENGTH = 5e3;
+function blankLongLines(text) {
+  if (text.length <= MAX_LINE_LENGTH) return text;
+  return text.split("\n").map((line) => line.length > MAX_LINE_LENGTH ? "" : line).join("\n");
+}
+function reportLongLines(content, fileLabel, issues) {
+  if (content.length <= MAX_LINE_LENGTH) return;
+  for (const [idx, line] of content.split("\n").entries()) {
+    if (line.length <= MAX_LINE_LENGTH) continue;
+    issues.push({
+      ruleId: "line-too-long",
+      entryId: "engineering-qa/live-cdp-verification",
+      severity: "info",
+      category: "performance",
+      file: fileLabel,
+      line: idx + 1,
+      snippet: line.trim().slice(0, 140),
+      message: `\u0421\u0442\u0440\u043E\u043A\u0430 \u0434\u043B\u0438\u043D\u043E\u0439 ${line.length} \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u0430 (\u043F\u0440\u0435\u0434\u0435\u043B \u2014 ${MAX_LINE_LENGTH})`,
+      suggestion: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u0438\u043A \u0434\u043E \u043C\u0438\u043D\u0438\u0444\u0438\u043A\u0430\u0446\u0438\u0438 \u0438\u043B\u0438 \u0440\u0430\u0437\u0431\u0435\u0439 \u0441\u0442\u0440\u043E\u043A\u0443"
+    });
+  }
+}
 function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
+  reportLongLines(content, fileLabel, issues);
   const ext = filePath ? path.extname(filePath).toLowerCase() : "";
   const isCssLike = ext === ".css" || ext === ".scss" || ext === ".sass" || ext === ".less";
   const isMarkupUi = ext === ".tsx" || ext === ".jsx" || ext === ".html" || ext === ".htm" || ext === ".vue" || ext === ".svelte";
   const isUnknownFile = !filePath || !ext;
   if (isCssLike || isMarkupUi || isUnknownFile) {
-    const stripped = stripBlockCommentsPreservingLines(content);
+    const stripped = blankLongLines(stripBlockCommentsPreservingLines(content));
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
     if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
   }
-  if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
+  if (ext === ".kt") checkComposeLines(blankLongLines(stripBlockCommentsPreservingLines(content)), fileLabel, issues);
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
-    checkRuTextLines(content, fileLabel, treatAsPlain, issues);
+    checkRuTextLines(blankLongLines(content), fileLabel, treatAsPlain, issues);
   }
   if (options.styleId) {
     for (const issue of issues) if (STRICT_STYLE_RULES.has(issue.ruleId)) issue.severity = "error";
@@ -805,7 +843,7 @@ function checkCommitMessage(msg) {
   const issues = [];
   const lines = String(msg || "").split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = lines[i].slice(0, MAX_LINE_LENGTH);
     for (const rule of AI_COMMIT_RULES) {
       if (rule.re.test(line)) {
         issues.push({
@@ -896,6 +934,18 @@ function getLocalProjectsDir() {
 }
 function getLocalProjectsFile() {
   return path2.join(getLocalProjectsDir(), "projects.local.json");
+}
+function blocksAiAttribution() {
+  const file = path2.join(getLocalProjectsDir(), "settings.json");
+  if (!fs.existsSync(file)) return false;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    return parsed?.blockAiAttribution === true;
+  } catch {
+    process.stderr.write(`[kockers-craft] ${file} \u043D\u0435 \u0440\u0430\u0437\u043E\u0431\u0440\u0430\u043D \u043A\u0430\u043A JSON, \u043B\u0438\u0447\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u044B
+`);
+    return false;
+  }
 }
 function getOrgProjectsFile(rootDir) {
   return path2.join(resolveRootDir(rootDir), "knowledge", "projects.json");
@@ -1419,6 +1469,7 @@ var STYLE_ANTI_SLOP_RULES = /* @__PURE__ */ new Set([
   "no-hard-offset-shadow"
 ]);
 function filterIssuesForProject(issues, project) {
+  issues = issues.filter((issue) => issue.ruleId !== "line-too-long");
   if (!project) return issues;
   const ignored = new Set(project.ignoreRules ?? []);
   const isProtected = project.designMode === "preserve" || project.designStatus === "frozen";
@@ -1527,23 +1578,37 @@ function parseDiffAddedByFile(diffText, root) {
   flush();
   return files;
 }
+function runUntrustedGit(cwd, args) {
+  return execFileSync("git", ["-C", path4.resolve(cwd), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", ...args], {
+    cwd: os2.homedir(),
+    encoding: "utf8",
+    timeout: 4e3,
+    maxBuffer: 8 << 20,
+    stdio: ["ignore", "pipe", "ignore"],
+    env: { ...process.env, GIT_ALLOW_PROTOCOL: "none", GIT_NO_LAZY_FETCH: "1" }
+  });
+}
+function hasProjectFilters(root) {
+  try {
+    const found = runUntrustedGit(root, ["config", "--show-scope", "--get-regexp", "^(filter|lfs\\.extension)\\."]);
+    return /^(?:local|worktree)\t/m.test(found);
+  } catch (err) {
+    return err.status !== 1;
+  }
+}
 function getGitAddedLines(cwd) {
   try {
-    const root = execFileSync("git", ["-C", cwd, "rev-parse", "--show-toplevel"], {
-      encoding: "utf8",
-      timeout: 3e3,
-      stdio: ["ignore", "pipe", "ignore"]
-    }).trim();
-    const diff = execFileSync(
-      "git",
-      ["-C", root, "diff", "HEAD", "-U0", "--no-color", "--no-ext-diff"],
-      {
-        encoding: "utf8",
-        timeout: 4e3,
-        maxBuffer: 8 << 20,
-        stdio: ["ignore", "pipe", "ignore"]
-      }
-    );
+    const root = runUntrustedGit(cwd, ["rev-parse", "--show-toplevel"]).trim();
+    if (hasProjectFilters(root)) return /* @__PURE__ */ new Map();
+    const diff = runUntrustedGit(root, [
+      "diff",
+      "HEAD",
+      "-U0",
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--ignore-submodules=all"
+    ]);
     return parseDiffAddedByFile(diff, root);
   } catch {
     return /* @__PURE__ */ new Map();
@@ -1573,7 +1638,7 @@ function evaluateHookPayload(payload) {
     const cmd = String(
       toolInput.CommandLine ?? toolInput.command ?? toolInput.cmd ?? ""
     );
-    const commitMsg = extractCommitMessageFromCommand(cmd);
+    const commitMsg = blocksAiAttribution() ? extractCommitMessageFromCommand(cmd) : null;
     if (commitMsg) {
       const commitIssues = checkCommitMessage(commitMsg);
       const blocking = commitIssues.filter((i) => i.ruleId === "no-ai-attribution");

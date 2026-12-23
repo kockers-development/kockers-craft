@@ -2,6 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $Repo = "kockers-development/kockers-craft"
 $PluginDir = Join-Path $HOME ".gemini\config\plugins\kockers-craft"
+$BackupRoot = Join-Path $HOME ".kockers-craft\backup"
 
 function Require-Node {
   if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
@@ -14,34 +15,58 @@ function Require-Node {
 }
 
 Require-Node
-New-Item -ItemType Directory -Force -Path (Split-Path $PluginDir) | Out-Null
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$Tag = (Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$Repo/releases/latest").tag_name
+if ($Tag -notmatch '^v\d') { throw "Не удалось узнать последний релиз kockers-craft. Проверь сеть и повтори запуск." }
+New-Item -ItemType Directory -Force -Path (Split-Path $PluginDir), $BackupRoot | Out-Null
+$HasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
 
-if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $PluginDir ".git"))) {
-  Write-Host "Обновляю kockers-craft..."
-  git -C $PluginDir pull --ff-only
-} elseif ((Get-Command git -ErrorAction SilentlyContinue) -and (-not (Test-Path $PluginDir))) {
-  Write-Host "Устанавливаю kockers-craft из GitHub..."
-  git clone --depth 1 "https://github.com/$Repo.git" $PluginDir
+function Update-InPlace {
+  git -C $PluginDir fetch --quiet --force origin "refs/tags/${Tag}:refs/tags/${Tag}"
+  if ($LASTEXITCODE -ne 0) { throw "Не удалось скачать релиз $Tag. Проверь сеть и повтори запуск." }
+  git -C $PluginDir merge-base --is-ancestor HEAD $Tag
+  if ($LASTEXITCODE -ne 0) { return $false }
+  git -C $PluginDir checkout --quiet HEAD -- dist
+  if ($LASTEXITCODE -ne 0) { return $false }
+  git -C $PluginDir checkout --quiet --detach $Tag
+  return ($LASTEXITCODE -eq 0)
+}
+
+if ($HasGit -and (Test-Path (Join-Path $PluginDir ".git")) -and (Update-InPlace)) {
+  Write-Host "kockers-craft обновлён до $Tag."
 } else {
-  $zipPath = Join-Path $env:TEMP "kockers-craft-main.zip"
-  $extractDir = Join-Path $env:TEMP "kockers-craft-extract"
+  $NewDir = Join-Path $BackupRoot ("new." + [Guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $NewDir | Out-Null
   try {
-    Write-Host "Скачиваю архив kockers-craft..."
-    Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/archive/refs/heads/main.zip" -OutFile $zipPath
-    if (Test-Path $extractDir) { Remove-Item $extractDir -Recurse -Force }
-    Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
-    $src = Join-Path $extractDir "kockers-craft-main"
-    New-Item -ItemType Directory -Force -Path "$PluginDir\assets", "$PluginDir\dist", "$PluginDir\skills" | Out-Null
-    Copy-Item "$src\plugin.json", "$src\mcp_config.json", "$src\hooks.json", "$src\README.md", "$src\LICENSE", "$src\SECURITY.md" "$PluginDir\" -Force
-    Copy-Item "$src\assets\*" "$PluginDir\assets\" -Recurse -Force
-    Copy-Item "$src\dist\*" "$PluginDir\dist\" -Recurse -Force
-    Copy-Item "$src\skills\*" "$PluginDir\skills\" -Recurse -Force
-    if (Test-Path "$src\knowledge") {
-      Copy-Item "$src\knowledge" "$PluginDir\" -Recurse -Force
+    Write-Host "Скачиваю kockers-craft $Tag..."
+    $src = Join-Path $NewDir "plugin"
+    if ($HasGit) {
+      git -c advice.detachedHead=false clone --quiet --depth 1 --branch $Tag "https://github.com/$Repo.git" $src
+      if ($LASTEXITCODE -ne 0) { throw "Не удалось скачать релиз $Tag. Проверь сеть и повтори запуск." }
+    } else {
+      $zipPath = Join-Path $NewDir "plugin.zip"
+      Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/archive/refs/tags/$Tag.zip" -OutFile $zipPath
+      Expand-Archive -Path $zipPath -DestinationPath $NewDir -Force
+      $src = (Get-ChildItem $NewDir -Directory | Select-Object -First 1).FullName
+    }
+    $BackupDir = $null
+    if (Test-Path $PluginDir) {
+      $BackupDir = Join-Path $BackupRoot ("kockers-craft-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-$PID")
+      try {
+        [IO.Directory]::Move($PluginDir, $BackupDir)
+      } catch {
+        throw "Папка $PluginDir занята. Закрой агентов, которые используют kockers-craft, и повтори запуск. ($($_.Exception.Message))"
+      }
+      Write-Host "Прежняя папка сохранена: $BackupDir. Свои карточки перенеси оттуда из knowledge\."
+    }
+    try {
+      [IO.Directory]::Move($src, $PluginDir)
+    } catch {
+      if ($BackupDir) { [IO.Directory]::Move($BackupDir, $PluginDir) }
+      throw "Не удалось поставить новую версию, прежняя папка возвращена на место. ($($_.Exception.Message))"
     }
   } finally {
-    Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
-    Remove-Item $extractDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $NewDir -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
 

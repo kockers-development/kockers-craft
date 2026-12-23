@@ -7,12 +7,12 @@ import path10 from "node:path";
 import { pathToFileURL } from "node:url";
 
 // src/core/brief.ts
-import fs4 from "node:fs";
-import path4 from "node:path";
-
-// src/core/loader.ts
 import fs3 from "node:fs";
 import path3 from "node:path";
+
+// src/core/loader.ts
+import fs2 from "node:fs";
+import path2 from "node:path";
 import { fileURLToPath } from "node:url";
 
 // src/core/frontmatter.ts
@@ -387,422 +387,9 @@ function extractSectionText(markdown, headings) {
 }
 
 // src/core/projects.ts
-import fs2 from "node:fs";
-import os from "node:os";
-import path2 from "node:path";
-
-// src/core/writer.ts
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-var PLATFORM_GROUP_DIR = {
-  "windows-tauri": "desktop-tauri",
-  desktop: "desktop-tauri",
-  "desktop-tauri": "desktop-tauri",
-  "android-compose": "android-compose",
-  web: "web-fullstack",
-  "web-fullstack": "web-fullstack",
-  "browser-ext": "browser-extensions",
-  "browser-extensions": "browser-extensions",
-  "ru-text": "ru-text",
-  qa: "engineering-qa",
-  "engineering-qa": "engineering-qa"
-};
-function todayIsoDate() {
-  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-}
-function isPlainObject(val) {
-  return Boolean(val) && typeof val === "object" && !Array.isArray(val);
-}
-function assertStringField(val, field) {
-  if (typeof val !== "string") {
-    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439`);
-  }
-  return val;
-}
-function assertOptionalStringField(val, field) {
-  if (val === void 0) return void 0;
-  if (typeof val !== "string") {
-    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439`);
-  }
-  return val;
-}
-function assertStringArrayField(val, field) {
-  if (!Array.isArray(val) || !val.every((item) => typeof item === "string")) {
-    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043C\u0430\u0441\u0441\u0438\u0432\u043E\u043C \u0441\u0442\u0440\u043E\u043A`);
-  }
-  return val;
-}
-function assertObjectField(val, field) {
-  if (!isPlainObject(val)) {
-    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C`);
-  }
-  return val;
-}
-function assertValidEntryId(id) {
-  if (typeof id !== "string") {
-    throw new Error("\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id: \u043E\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044F \u043D\u0435\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430");
-  }
-  const clean = id.trim();
-  if (!clean || clean.includes("..") || clean.includes("\\") || !ENTRY_ID_RE.test(clean)) {
-    throw new Error(
-      `\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id "${id}": \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E [a-z0-9-] \u0438 \u043E\u0434\u0438\u043D \u0440\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u0435\u043B\u044C / (\u0431\u0435\u0437 .. \u0438 \u043F\u0440\u043E\u0431\u0435\u043B\u043E\u0432)`
-    );
-  }
-  return clean;
-}
-function assertValidStyleId(id) {
-  if (typeof id !== "string") {
-    throw new Error("\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: \u043E\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044F \u043D\u0435\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430");
-  }
-  const clean = id.trim();
-  if (!clean || clean.includes("..") || clean.includes("\\") || !STYLE_ID_RE.test(clean)) {
-    throw new Error(
-      `\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F "${id}": \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u0441\u0438\u043C\u0432\u043E\u043B\u044B [a-z0-9-]`
-    );
-  }
-  return clean;
-}
-function resolveInsideKnowledge(knowledgeDir, relativePath) {
-  const base = path.resolve(knowledgeDir);
-  const target = path.resolve(base, relativePath);
-  const rel = path.relative(base, target);
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
-    throw new Error(`\u041D\u0435\u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u0430\u043C\u0438 knowledge/: ${relativePath}`);
-  }
-  return target;
-}
-function inferPlatformDir(domain, platforms) {
-  if (domain === "copy") return "ru-text";
-  if (domain === "qa") return "engineering-qa";
-  for (const plat of platforms) {
-    if (plat !== "all" && PLATFORM_GROUP_DIR[plat]) {
-      return PLATFORM_GROUP_DIR[plat];
-    }
-  }
-  return "engineering-qa";
-}
-function resolveEntryRelativePath(id, kind, domain, platforms) {
-  const cleanId = assertValidEntryId(id);
-  const parts = cleanId.split("/");
-  const hasGroup = parts.length === 2;
-  const group = hasGroup ? parts[0] : "";
-  const name = hasGroup ? parts[1] : parts[0];
-  if (kind === "principle") {
-    const fileSlug = hasGroup && group !== "principles" ? `${group}-${name}` : name;
-    return `principles/${fileSlug}.md`;
-  }
-  if (kind === "anti-pattern") {
-    const fileSlug = hasGroup && group !== "anti-patterns" ? `${group}-${name}` : name;
-    return `anti-patterns/${fileSlug}.md`;
-  }
-  if (kind === "checklist") {
-    const fileSlug = hasGroup && group !== "checklists" ? `${group}-${name}` : name;
-    return `checklists/${fileSlug}.md`;
-  }
-  if (hasGroup) {
-    if (group === "recipes") {
-      return `recipes/${name}.md`;
-    }
-    const mapped = PLATFORM_GROUP_DIR[group] ?? group;
-    return `platforms/${mapped}/${name}.md`;
-  }
-  if (kind === "recipe") {
-    return `recipes/${name}.md`;
-  }
-  return `platforms/${inferPlatformDir(domain, platforms)}/${name}.md`;
-}
-function rebuildDistIndexIfExists(rootDir, index) {
-  const distDir = path.join(rootDir, "dist");
-  if (!fs.existsSync(distDir)) return;
-  const outPath = path.join(distDir, "index.json");
-  fs.writeFileSync(outPath, `${JSON.stringify(index, null, 2)}
-`, "utf8");
-}
-function buildDefaultTokensCss(style) {
-  const lines = [":root {"];
-  for (const [k, v] of Object.entries(style.palette.dark)) {
-    lines.push(`  --kc-${k}: ${v};`);
-  }
-  for (const [k, v] of Object.entries(style.radii)) {
-    lines.push(`  --kc-radius-${k}: ${v};`);
-  }
-  lines.push(`  --kc-font-display: ${style.typography.displayFont};`);
-  lines.push(`  --kc-font-body: ${style.typography.bodyFont};`);
-  lines.push(`  --kc-font-mono: ${style.typography.monoFont};`);
-  lines.push("}");
-  lines.push("");
-  lines.push('[data-theme="light"] {');
-  for (const [k, v] of Object.entries(style.palette.light)) {
-    lines.push(`  --kc-${k}: ${v};`);
-  }
-  lines.push("}");
-  return `${lines.join("\n")}
-`;
-}
-function buildDefaultGuide(style) {
-  const lines = [
-    `# ${style.name}`,
-    "",
-    style.tagline,
-    "",
-    "## \u041F\u0440\u0438\u043D\u0446\u0438\u043F\u044B",
-    ...style.principles.map((p) => `- ${p}`),
-    "",
-    "## \u0422\u0438\u043F\u043E\u0433\u0440\u0430\u0444\u0438\u043A\u0430 \u0438 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435",
-    `- \u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438: ${style.typography.displayFont}`,
-    `- \u041E\u0441\u043D\u043E\u0432\u043D\u043E\u0439 \u0442\u0435\u043A\u0441\u0442: ${style.typography.bodyFont}`,
-    `- \u041C\u043E\u043D\u043E\u0448\u0438\u0440\u0438\u043D\u043D\u044B\u0439: ${style.typography.monoFont}`,
-    `- \u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435: ${style.motion.philosophy}`
-  ];
-  return `${lines.join("\n")}
-`;
-}
-function upsertEntry(rootDir, input) {
-  if (!isPlainObject(input)) {
-    throw new Error("\u0414\u0430\u043D\u043D\u044B\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
-  }
-  const rawId = assertStringField(input.id, "id");
-  const title = assertStringField(input.title, "title");
-  const kind = assertStringField(input.kind, "kind");
-  const domain = assertStringField(input.domain, "domain");
-  const platforms = assertStringArrayField(input.platforms, "platforms");
-  const severity = assertStringField(input.severity, "severity");
-  const tags = assertStringArrayField(input.tags, "tags");
-  const summary = assertStringField(input.summary, "summary");
-  const body = assertStringField(input.body, "body");
-  const rawUpdated = assertOptionalStringField(input.updated, "updated");
-  const demoId = assertOptionalStringField(input.demoId, "demoId");
-  const ruleId = assertOptionalStringField(input.ruleId, "ruleId");
-  const source = assertOptionalStringField(input.source, "source");
-  const avoid = assertOptionalStringField(input.avoid, "avoid");
-  const instead = assertOptionalStringField(input.instead, "instead");
-  const resolvedRoot = resolveRootDir(rootDir);
-  const knowledgeDir = path.join(resolvedRoot, "knowledge");
-  fs.mkdirSync(knowledgeDir, { recursive: true });
-  const cleanId = assertValidEntryId(rawId);
-  const updated = rawUpdated?.trim() || todayIsoDate();
-  const existingLoad = loadKnowledge(resolvedRoot, { strict: false });
-  const existingEntry = existingLoad.index.entries.find((e) => e.id === cleanId);
-  let targetRelFromKnowledge;
-  if (existingEntry) {
-    targetRelFromKnowledge = existingEntry.filePath.replace(/^knowledge\//, "");
-  } else {
-    targetRelFromKnowledge = resolveEntryRelativePath(
-      cleanId,
-      kind,
-      domain,
-      platforms
-    );
-  }
-  const targetAbsPath = resolveInsideKnowledge(knowledgeDir, targetRelFromKnowledge);
-  const targetRelFromRoot = `knowledge/${targetRelFromKnowledge.split(path.sep).join("/")}`;
-  const hadPrevious = fs.existsSync(targetAbsPath);
-  if (hadPrevious) {
-    const isSameEntry = Boolean(existingEntry) && path.resolve(resolvedRoot, existingEntry.filePath) === path.resolve(targetAbsPath);
-    if (!isSameEntry) {
-      const occupant = existingLoad.index.entries.find(
-        (e) => path.resolve(resolvedRoot, e.filePath) === path.resolve(targetAbsPath)
-      );
-      const occupantDesc = occupant ? ` (\u0437\u0430\u043D\u044F\u0442 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u043E\u0439 "${occupant.id}")` : "";
-      throw new Error(`\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442 \u043F\u0443\u0442\u0438: \u0444\u0430\u0439\u043B "${targetRelFromRoot}" \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442${occupantDesc}`);
-    }
-  }
-  const fmData = {
-    id: cleanId,
-    title: title.trim(),
-    kind,
-    domain,
-    platforms,
-    severity,
-    tags,
-    summary: summary.trim(),
-    ...demoId?.trim() ? { demoId: demoId.trim() } : {},
-    ...ruleId?.trim() ? { ruleId: ruleId.trim() } : {},
-    ...source?.trim() ? { source: source.trim() } : {},
-    updated,
-    ...avoid?.trim() ? { avoid: avoid.trim() } : {},
-    ...instead?.trim() ? { instead: instead.trim() } : {}
-  };
-  const validation = validateEntryRecord(fmData, body, targetRelFromRoot);
-  if (validation.errors.length > 0 || !validation.entry) {
-    throw new KnowledgeValidationError(validation.errors);
-  }
-  const markdown = serializeFrontmatter(fmData, body);
-  const secretIssues = scanForSecrets(markdown, targetRelFromRoot);
-  if (secretIssues.length > 0) {
-    throw new KnowledgeValidationError(secretIssues);
-  }
-  const previousContent = hadPrevious ? fs.readFileSync(targetAbsPath) : null;
-  fs.mkdirSync(path.dirname(targetAbsPath), { recursive: true });
-  try {
-    fs.writeFileSync(targetAbsPath, markdown, "utf8");
-    const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
-    const saved = rebuilt.index.entries.find((e) => e.id === cleanId) ?? validation.entry;
-    return {
-      filePath: targetRelFromRoot,
-      entry: saved,
-      index: rebuilt.index
-    };
-  } catch (err) {
-    if (previousContent !== null) {
-      fs.writeFileSync(targetAbsPath, previousContent);
-    } else if (fs.existsSync(targetAbsPath)) {
-      fs.unlinkSync(targetAbsPath);
-    }
-    throw err;
-  }
-}
-function deleteEntry(rootDir, id) {
-  const resolvedRoot = resolveRootDir(rootDir);
-  const knowledgeDir = path.join(resolvedRoot, "knowledge");
-  const cleanId = assertValidEntryId(id);
-  const loaded = loadKnowledge(resolvedRoot, { strict: false });
-  const existing = loaded.index.entries.find((e) => e.id === cleanId);
-  if (!existing) {
-    throw new Error(`\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 "${cleanId}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0432 \u0431\u0430\u0437\u0435 \u0437\u043D\u0430\u043D\u0438\u0439`);
-  }
-  const relFromKnowledge = existing.filePath.replace(/^knowledge\//, "");
-  const absPath = resolveInsideKnowledge(knowledgeDir, relFromKnowledge);
-  if (!fs.existsSync(absPath)) {
-    throw new Error(`\u0424\u0430\u0439\u043B \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${existing.filePath}`);
-  }
-  const backupContent = fs.readFileSync(absPath);
-  fs.unlinkSync(absPath);
-  try {
-    const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
-    return {
-      deletedFile: existing.filePath,
-      index: rebuilt.index
-    };
-  } catch (err) {
-    fs.writeFileSync(absPath, backupContent);
-    throw err;
-  }
-}
-function upsertStyle(rootDir, input) {
-  if (!isPlainObject(input)) {
-    throw new Error("\u0414\u0430\u043D\u043D\u044B\u0435 \u0441\u0442\u0438\u043B\u044F \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
-  }
-  const rawId = assertStringField(input.id, "id");
-  const name = assertStringField(input.name, "name");
-  const tagline = assertStringField(input.tagline, "tagline");
-  const status = assertOptionalStringField(input.status, "status");
-  const author = assertOptionalStringField(input.author, "author");
-  const bestFor = assertStringArrayField(input.bestFor, "bestFor");
-  const avoidFor = input.avoidFor !== void 0 ? assertStringArrayField(input.avoidFor, "avoidFor") : [];
-  const paletteObj = assertObjectField(input.palette, "palette");
-  assertObjectField(paletteObj.dark, "palette.dark");
-  assertObjectField(paletteObj.light, "palette.light");
-  const radii = assertObjectField(input.radii, "radii");
-  const motion = assertObjectField(input.motion, "motion");
-  const typography = assertObjectField(input.typography, "typography");
-  const principles = assertStringArrayField(input.principles, "principles");
-  const previewPreset = assertOptionalStringField(input.previewPreset, "previewPreset");
-  const rawTokensCssInput = assertOptionalStringField(input.tokensCss, "tokensCss");
-  const rawGuideInput = assertOptionalStringField(input.guide, "guide");
-  const tokensJsonInput = input.tokensJson !== void 0 ? assertObjectField(input.tokensJson, "tokensJson") : void 0;
-  const resolvedRoot = resolveRootDir(rootDir);
-  const knowledgeDir = path.join(resolvedRoot, "knowledge");
-  const cleanId = assertValidStyleId(rawId);
-  const styleDirAbs = resolveInsideKnowledge(knowledgeDir, `styles/${cleanId}`);
-  const styleRelDir = `knowledge/styles/${cleanId}`;
-  const styleJsonPayload = {
-    id: cleanId,
-    name: name.trim(),
-    tagline: tagline.trim(),
-    status: status ?? "custom",
-    author: author?.trim() || "kockers-development",
-    bestFor,
-    avoidFor,
-    palette: paletteObj,
-    radii,
-    motion,
-    typography,
-    principles,
-    previewPreset: previewPreset?.trim() || cleanId
-  };
-  const kitManaged = fs.existsSync(path.join(styleDirAbs, "kit", "tokens.css"));
-  const tokensJson = kitManaged ? JSON.parse(fs.readFileSync(path.join(styleDirAbs, "tokens.json"), "utf8")) : tokensJsonInput ?? {
-    id: cleanId,
-    palette: paletteObj,
-    radii,
-    motion,
-    typography
-  };
-  const tokensCss = kitManaged ? fs.readFileSync(styleTokensCssPath(styleDirAbs), "utf8") : rawTokensCssInput?.trim() || buildDefaultTokensCss(styleJsonPayload);
-  const guide = rawGuideInput?.trim() || buildDefaultGuide(styleJsonPayload);
-  const validation = validateStyleRecord(
-    styleJsonPayload,
-    guide,
-    tokensJson,
-    tokensCss,
-    styleRelDir,
-    cleanId
-  );
-  if (validation.errors.length > 0 || !validation.style) {
-    throw new KnowledgeValidationError(validation.errors);
-  }
-  const rawStyleJson = `${JSON.stringify(styleJsonPayload, null, 2)}
-`;
-  const rawTokensJson = `${JSON.stringify(tokensJson, null, 2)}
-`;
-  const rawGuide = `${guide.trim()}
-`;
-  const rawTokensCss = `${tokensCss.trim()}
-`;
-  const secretIssues = [
-    ...scanForSecrets(rawStyleJson, `${styleRelDir}/style.json`),
-    ...scanForSecrets(rawGuide, `${styleRelDir}/GUIDE.md`),
-    ...scanForSecrets(rawTokensJson, `${styleRelDir}/tokens.json`),
-    ...scanForSecrets(rawTokensCss, `${styleRelDir}/tokens.css`)
-  ];
-  if (secretIssues.length > 0) {
-    throw new KnowledgeValidationError(secretIssues);
-  }
-  const styleFileNames = ["style.json", "GUIDE.md", "tokens.json", "tokens.css"];
-  const dirExisted = fs.existsSync(styleDirAbs);
-  const backups = /* @__PURE__ */ new Map();
-  for (const fname of styleFileNames) {
-    const fpath = path.join(styleDirAbs, fname);
-    backups.set(fname, fs.existsSync(fpath) ? fs.readFileSync(fpath) : null);
-  }
-  fs.mkdirSync(styleDirAbs, { recursive: true });
-  try {
-    fs.writeFileSync(path.join(styleDirAbs, "style.json"), rawStyleJson, "utf8");
-    fs.writeFileSync(path.join(styleDirAbs, "GUIDE.md"), rawGuide, "utf8");
-    if (!kitManaged) {
-      fs.writeFileSync(path.join(styleDirAbs, "tokens.json"), rawTokensJson, "utf8");
-      fs.writeFileSync(path.join(styleDirAbs, "tokens.css"), rawTokensCss, "utf8");
-    }
-    const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
-    const saved = rebuilt.index.styles.find((s) => s.id === cleanId) ?? validation.style;
-    return {
-      dirPath: styleRelDir,
-      style: saved,
-      index: rebuilt.index
-    };
-  } catch (err) {
-    if (!dirExisted) {
-      fs.rmSync(styleDirAbs, { recursive: true, force: true });
-    } else {
-      for (const fname of styleFileNames) {
-        const fpath = path.join(styleDirAbs, fname);
-        const prev = backups.get(fname) ?? null;
-        if (prev !== null) {
-          fs.writeFileSync(fpath, prev);
-        } else if (fs.existsSync(fpath)) {
-          fs.unlinkSync(fpath);
-        }
-      }
-    }
-    throw err;
-  }
-}
-
-// src/core/projects.ts
 var PROJECT_ID_RE = /^[a-z0-9-]+$/;
 var PROJECT_SCOPES = ["org", "local"];
 var PROJECT_DESIGN_MODES = [
@@ -820,17 +407,17 @@ var PROJECT_DESIGN_STATUSES = [
 ];
 var LOCAL_PROJECTS_HINT = "~/.kockers-craft/projects.local.json";
 var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-function todayIsoDate2() {
+function todayIsoDate() {
   return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
 }
-function isPlainObject2(val) {
+function isPlainObject(val) {
   return Boolean(val) && typeof val === "object" && !Array.isArray(val);
 }
 function isNonEmptyString(val) {
   return typeof val === "string" && val.trim().length > 0;
 }
 function normalizePath(targetPath) {
-  const resolved = path2.resolve(targetPath).replace(/\\/g, "/").replace(/\/+$/, "");
+  const resolved = path.resolve(targetPath).replace(/\\/g, "/").replace(/\/+$/, "");
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 function isSubPath(childDir, parentDir) {
@@ -861,18 +448,30 @@ function slugifyId(raw) {
 }
 function getLocalProjectsDir() {
   const envDir = process.env.KOCKERS_CRAFT_LOCAL_DIR?.trim();
-  return envDir ? path2.resolve(envDir) : path2.join(os.homedir(), ".kockers-craft");
+  return envDir ? path.resolve(envDir) : path.join(os.homedir(), ".kockers-craft");
 }
 function getLocalProjectsFile() {
-  return path2.join(getLocalProjectsDir(), "projects.local.json");
+  return path.join(getLocalProjectsDir(), "projects.local.json");
+}
+function blocksAiAttribution() {
+  const file = path.join(getLocalProjectsDir(), "settings.json");
+  if (!fs.existsSync(file)) return false;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    return parsed?.blockAiAttribution === true;
+  } catch {
+    process.stderr.write(`[kockers-craft] ${file} \u043D\u0435 \u0440\u0430\u0437\u043E\u0431\u0440\u0430\u043D \u043A\u0430\u043A JSON, \u043B\u0438\u0447\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u044B
+`);
+    return false;
+  }
 }
 function getOrgProjectsFile(rootDir) {
-  return path2.join(resolveRootDir(rootDir), "knowledge", "projects.json");
+  return path.join(resolveRootDir(rootDir), "knowledge", "projects.json");
 }
 function validateProjectRecord(raw, fileLabel, options = {}) {
   const errors = [];
   const pushErr = (message) => errors.push({ file: fileLabel, message });
-  if (!isPlainObject2(raw)) {
+  if (!isPlainObject(raw)) {
     pushErr("\u0417\u0430\u043F\u0438\u0441\u044C \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u0434\u043E\u043B\u0436\u043D\u0430 \u0431\u044B\u0442\u044C JSON-\u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
     return { errors };
   }
@@ -924,7 +523,7 @@ function validateProjectRecord(raw, fileLabel, options = {}) {
     }
   }
   const normalizedMatch = {};
-  if (!isPlainObject2(raw.match)) {
+  if (!isPlainObject(raw.match)) {
     pushErr("\u041F\u043E\u043B\u0435 match \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
   } else {
     if (options.forbidPathPrefix && raw.match.pathPrefix !== void 0) {
@@ -991,7 +590,7 @@ function parseProjectsPayload(rawText, fileLabel, options) {
     });
     return { projects: [], errors };
   }
-  if (!isPlainObject2(parsed)) {
+  if (!isPlainObject(parsed)) {
     errors.push({ file: fileLabel, message: "\u0424\u0430\u0439\u043B \u043F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 \u0434\u043E\u043B\u0436\u0435\u043D \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u0442\u044C JSON-\u043E\u0431\u044A\u0435\u043A\u0442" });
     return { projects: [], errors };
   }
@@ -1023,10 +622,10 @@ function parseProjectsPayload(rawText, fileLabel, options) {
 }
 function loadOrgProjectsWithIssues(rootDir) {
   const filePath = getOrgProjectsFile(rootDir);
-  if (!fs2.existsSync(filePath)) {
+  if (!fs.existsSync(filePath)) {
     return { projects: [], errors: [] };
   }
-  const raw = fs2.readFileSync(filePath, "utf8");
+  const raw = fs.readFileSync(filePath, "utf8");
   if (!raw.trim()) {
     return { projects: [], errors: [] };
   }
@@ -1045,10 +644,10 @@ function loadOrgProjects(rootDir) {
 }
 function loadLocalProjects() {
   const filePath = getLocalProjectsFile();
-  if (!fs2.existsSync(filePath)) {
+  if (!fs.existsSync(filePath)) {
     return [];
   }
-  const raw = fs2.readFileSync(filePath, "utf8");
+  const raw = fs.readFileSync(filePath, "utf8");
   if (!raw.trim()) {
     return [];
   }
@@ -1077,20 +676,20 @@ function loadAllProjects(rootDir) {
 }
 function readProjectMarker(startDir) {
   if (!startDir || !startDir.trim()) return null;
-  let dir = path2.resolve(startDir.trim());
+  let dir = path.resolve(startDir.trim());
   try {
-    if (fs2.existsSync(dir) && fs2.statSync(dir).isFile()) {
-      dir = path2.dirname(dir);
+    if (fs.existsSync(dir) && fs.statSync(dir).isFile()) {
+      dir = path.dirname(dir);
     }
   } catch {
   }
   for (let depth = 0; depth < 6; depth += 1) {
-    const markerPath = path2.join(dir, ".kockers-craft.json");
+    const markerPath = path.join(dir, ".kockers-craft.json");
     try {
-      if (fs2.existsSync(markerPath) && fs2.statSync(markerPath).isFile()) {
-        const parsed = JSON.parse(fs2.readFileSync(markerPath, "utf8"));
-        if (!isPlainObject2(parsed)) return null;
-        const folderName = path2.basename(dir) || "local-project";
+      if (fs.existsSync(markerPath) && fs.statSync(markerPath).isFile()) {
+        const parsed = JSON.parse(fs.readFileSync(markerPath, "utf8"));
+        if (!isPlainObject(parsed)) return null;
+        const folderName = path.basename(dir) || "local-project";
         const candidate = {
           id: isNonEmptyString(parsed.id) ? parsed.id.trim() : slugifyId(folderName),
           name: isNonEmptyString(parsed.name) ? parsed.name.trim() : folderName,
@@ -1099,11 +698,11 @@ function readProjectMarker(startDir) {
           designStatus: isNonEmptyString(parsed.designStatus) ? parsed.designStatus.trim() : "approved",
           ...parsed.styleId !== void 0 ? { styleId: parsed.styleId } : {},
           platforms: parsed.platforms !== void 0 ? parsed.platforms : ["all"],
-          match: isPlainObject2(parsed.match) ? parsed.match : { dirName: folderName, pathPrefix: dir },
+          match: isPlainObject(parsed.match) ? parsed.match : { dirName: folderName, pathPrefix: dir },
           ...parsed.ignoreRules !== void 0 ? { ignoreRules: parsed.ignoreRules } : {},
           ...parsed.notes !== void 0 ? { notes: parsed.notes } : {},
           ...parsed.folderIcon !== void 0 ? { folderIcon: parsed.folderIcon } : {},
-          updated: isNonEmptyString(parsed.updated) ? parsed.updated.trim() : todayIsoDate2()
+          updated: isNonEmptyString(parsed.updated) ? parsed.updated.trim() : todayIsoDate()
         };
         const validated = validateProjectRecord(candidate, markerPath, {
           forceLocalScope: true
@@ -1113,10 +712,10 @@ function readProjectMarker(startDir) {
     } catch {
       return null;
     }
-    if (fs2.existsSync(path2.join(dir, ".git"))) {
+    if (fs.existsSync(path.join(dir, ".git"))) {
       break;
     }
-    const parent = path2.dirname(dir);
+    const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -1125,19 +724,19 @@ function readProjectMarker(startDir) {
 function readGitRemoteUrl(dotGitPath) {
   try {
     let configPath = "";
-    const stat = fs2.statSync(dotGitPath);
+    const stat = fs.statSync(dotGitPath);
     if (stat.isDirectory()) {
-      configPath = path2.join(dotGitPath, "config");
+      configPath = path.join(dotGitPath, "config");
     } else if (stat.isFile()) {
-      const text = fs2.readFileSync(dotGitPath, "utf8");
+      const text = fs.readFileSync(dotGitPath, "utf8");
       const m = text.match(/^gitdir:\s*(.+)$/im);
       if (m) {
-        const gitDir = path2.resolve(path2.dirname(dotGitPath), m[1].trim());
-        configPath = path2.join(gitDir, "config");
+        const gitDir = path.resolve(path.dirname(dotGitPath), m[1].trim());
+        configPath = path.join(gitDir, "config");
       }
     }
-    if (!configPath || !fs2.existsSync(configPath)) return null;
-    const rawConfig = fs2.readFileSync(configPath, "utf8");
+    if (!configPath || !fs.existsSync(configPath)) return null;
+    const rawConfig = fs.readFileSync(configPath, "utf8");
     let currentRemote = null;
     let fallbackUrl = null;
     for (const rawLine of rawConfig.split(/\r?\n/)) {
@@ -1170,16 +769,16 @@ function readGitRemoteUrl(dotGitPath) {
 }
 function findGitContext(startDir) {
   if (!startDir) return { gitRoot: null, repo: null };
-  let dir = path2.resolve(startDir);
+  let dir = path.resolve(startDir);
   for (let depth = 0; depth < 6; depth += 1) {
-    const dotGitPath = path2.join(dir, ".git");
-    if (fs2.existsSync(dotGitPath)) {
+    const dotGitPath = path.join(dir, ".git");
+    if (fs.existsSync(dotGitPath)) {
       return {
         gitRoot: dir,
         repo: readGitRemoteUrl(dotGitPath)
       };
     }
-    const parent = path2.dirname(dir);
+    const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -1253,23 +852,23 @@ function resolveProject(rootDir, query = {}) {
   let explicitCwd = null;
   let searchDir = "";
   if (rawFile) {
-    if (path2.isAbsolute(rawFile)) {
-      const fileDir = path2.dirname(path2.resolve(rawFile));
+    if (path.isAbsolute(rawFile)) {
+      const fileDir = path.dirname(path.resolve(rawFile));
       searchDir = fileDir;
       if (rawCwd) {
-        const resolvedCwd = path2.resolve(rawCwd);
+        const resolvedCwd = path.resolve(rawCwd);
         if (isSubPath(fileDir, resolvedCwd)) {
           explicitCwd = resolvedCwd;
         }
       }
     } else if (rawCwd) {
-      explicitCwd = path2.resolve(rawCwd);
-      searchDir = path2.dirname(path2.resolve(explicitCwd, rawFile));
+      explicitCwd = path.resolve(rawCwd);
+      searchDir = path.dirname(path.resolve(explicitCwd, rawFile));
     } else {
-      searchDir = path2.dirname(path2.resolve(rawFile));
+      searchDir = path.dirname(path.resolve(rawFile));
     }
   } else if (rawCwd) {
-    explicitCwd = path2.resolve(rawCwd);
+    explicitCwd = path.resolve(rawCwd);
     searchDir = explicitCwd;
   }
   const marker = readProjectMarker(searchDir) ?? (explicitCwd && explicitCwd !== searchDir ? readProjectMarker(explicitCwd) : null);
@@ -1289,13 +888,13 @@ function resolveProject(rootDir, query = {}) {
   }
   const candidateDirNames = [];
   if (gitCtx.gitRoot) {
-    candidateDirNames.push(path2.basename(gitCtx.gitRoot));
+    candidateDirNames.push(path.basename(gitCtx.gitRoot));
   }
   if (explicitCwd) {
-    candidateDirNames.push(path2.basename(explicitCwd));
+    candidateDirNames.push(path.basename(explicitCwd));
   }
   if (!gitCtx.gitRoot && !explicitCwd) {
-    candidateDirNames.push(path2.basename(searchDir));
+    candidateDirNames.push(path.basename(searchDir));
   }
   const localMatched = matchByPrefix(localProjects, candidatePaths) ?? matchByRepo(localProjects, gitCtx.repo) ?? matchByDirName(localProjects, candidateDirNames);
   if (localMatched) {
@@ -1308,12 +907,12 @@ function writeProjectsFile(filePath, projects) {
     version: 1,
     projects: [...projects].sort((a, b) => a.id.localeCompare(b.id))
   };
-  fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
-  fs2.writeFileSync(filePath, `${JSON.stringify(payload, null, 2)}
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `${JSON.stringify(payload, null, 2)}
 `, "utf8");
 }
 function upsertProject(rootDir, input) {
-  if (!isPlainObject2(input)) {
+  if (!isPlainObject(input)) {
     throw new Error("\u0414\u0430\u043D\u043D\u044B\u0435 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
   }
   const rawId = typeof input.id === "string" ? input.id.trim() : "";
@@ -1354,7 +953,7 @@ function upsertProject(rootDir, input) {
   }
   const normalizedMatch = {};
   if (input.match !== void 0) {
-    if (!isPlainObject2(input.match)) {
+    if (!isPlainObject(input.match)) {
       throw new Error("\u041F\u043E\u043B\u0435 match \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
     }
     const rawMatch = input.match;
@@ -1394,7 +993,7 @@ function upsertProject(rootDir, input) {
   if (input.updated !== void 0 && typeof input.updated !== "string") {
     throw new Error("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439");
   }
-  const updated = typeof input.updated === "string" && input.updated.trim() ? input.updated.trim() : todayIsoDate2();
+  const updated = typeof input.updated === "string" && input.updated.trim() ? input.updated.trim() : todayIsoDate();
   if (!DATE_RE.test(updated)) {
     throw new Error("\u041F\u043E\u043B\u0435 updated \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439 \u0434\u0430\u0442\u044B \u0444\u043E\u0440\u043C\u0430\u0442\u0430 YYYY-MM-DD");
   }
@@ -1432,12 +1031,11 @@ function upsertProject(rootDir, input) {
     const existing = loadOrgProjects(resolvedRoot);
     const next = existing.filter((p) => p.id !== validation2.project.id);
     next.push(validation2.project);
-    const existedBefore = fs2.existsSync(orgFile);
-    const prevContent = existedBefore ? fs2.readFileSync(orgFile) : null;
+    const existedBefore = fs.existsSync(orgFile);
+    const prevContent = existedBefore ? fs.readFileSync(orgFile) : null;
     try {
       writeProjectsFile(orgFile, next);
       const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-      rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
       return {
         project: validation2.project,
         filePath: "knowledge/projects.json",
@@ -1447,9 +1045,9 @@ function upsertProject(rootDir, input) {
       };
     } catch (err) {
       if (prevContent !== null) {
-        fs2.writeFileSync(orgFile, prevContent);
-      } else if (fs2.existsSync(orgFile)) {
-        fs2.unlinkSync(orgFile);
+        fs.writeFileSync(orgFile, prevContent);
+      } else if (fs.existsSync(orgFile)) {
+        fs.unlinkSync(orgFile);
       }
       throw err;
     }
@@ -1502,11 +1100,10 @@ function deleteProject(rootDir, id, scope) {
     throw new Error(`\u041F\u0440\u043E\u0435\u043A\u0442 "${cleanId}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0440\u0435\u0435\u0441\u0442\u0440\u0435 \u043E\u0440\u0433\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438`);
   }
   const next = existing.filter((p) => p.id !== cleanId);
-  const prevContent = fs2.existsSync(orgFile) ? fs2.readFileSync(orgFile) : null;
+  const prevContent = fs.existsSync(orgFile) ? fs.readFileSync(orgFile) : null;
   try {
     writeProjectsFile(orgFile, next);
     const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
-    rebuildDistIndexIfExists(resolvedRoot, rebuilt.index);
     return {
       deletedId: cleanId,
       scope,
@@ -1516,7 +1113,7 @@ function deleteProject(rootDir, id, scope) {
     };
   } catch (err) {
     if (prevContent !== null) {
-      fs2.writeFileSync(orgFile, prevContent);
+      fs.writeFileSync(orgFile, prevContent);
     }
     throw err;
   }
@@ -1623,36 +1220,36 @@ ${details}`);
 };
 function resolveRootDir(hintDir) {
   if (hintDir && hintDir.trim()) {
-    return path3.resolve(hintDir.trim());
+    return path2.resolve(hintDir.trim());
   }
   if (process.env.KOCKERS_CRAFT_ROOT && process.env.KOCKERS_CRAFT_ROOT.trim()) {
-    return path3.resolve(process.env.KOCKERS_CRAFT_ROOT.trim());
+    return path2.resolve(process.env.KOCKERS_CRAFT_ROOT.trim());
   }
   const starts = [
-    path3.dirname(fileURLToPath(import.meta.url)),
+    path2.dirname(fileURLToPath(import.meta.url)),
     process.cwd()
   ];
   for (const start of starts) {
-    let dir = path3.resolve(start);
+    let dir = path2.resolve(start);
     for (let depth = 0; depth < 6; depth += 1) {
-      if (fs3.existsSync(path3.join(dir, "plugin.json")) || fs3.existsSync(path3.join(dir, "knowledge")) || fs3.existsSync(path3.join(dir, "dist", "index.json"))) {
+      if (fs2.existsSync(path2.join(dir, "plugin.json")) || fs2.existsSync(path2.join(dir, "knowledge")) || fs2.existsSync(path2.join(dir, "dist", "index.json"))) {
         return dir;
       }
-      const parent = path3.dirname(dir);
+      const parent = path2.dirname(dir);
       if (parent === dir) break;
       dir = parent;
     }
   }
-  return path3.resolve(process.cwd());
+  return path2.resolve(process.cwd());
 }
 function toPosixRelative(rootDir, targetPath) {
-  return path3.relative(rootDir, targetPath).split(path3.sep).join("/");
+  return path2.relative(rootDir, targetPath).split(path2.sep).join("/");
 }
 function readPackageVersion(rootDir) {
   try {
-    const pkgPath = path3.join(rootDir, "package.json");
-    if (fs3.existsSync(pkgPath)) {
-      const parsed = JSON.parse(fs3.readFileSync(pkgPath, "utf8"));
+    const pkgPath = path2.join(rootDir, "package.json");
+    if (fs2.existsSync(pkgPath)) {
+      const parsed = JSON.parse(fs2.readFileSync(pkgPath, "utf8"));
       if (typeof parsed.version === "string" && parsed.version.trim()) {
         return parsed.version.trim();
       }
@@ -1660,9 +1257,9 @@ function readPackageVersion(rootDir) {
   } catch {
   }
   try {
-    const pluginPath = path3.join(rootDir, "plugin.json");
-    if (fs3.existsSync(pluginPath)) {
-      const parsed = JSON.parse(fs3.readFileSync(pluginPath, "utf8"));
+    const pluginPath = path2.join(rootDir, "plugin.json");
+    if (fs2.existsSync(pluginPath)) {
+      const parsed = JSON.parse(fs2.readFileSync(pluginPath, "utf8"));
       if (typeof parsed.version === "string" && parsed.version.trim()) {
         return parsed.version.trim();
       }
@@ -1713,7 +1310,7 @@ function isNonEmptyString2(val) {
 function isStringArray(val) {
   return Array.isArray(val) && val.every((item) => typeof item === "string" && item.trim().length > 0);
 }
-function isPlainObject3(val) {
+function isPlainObject2(val) {
   return Boolean(val) && typeof val === "object" && !Array.isArray(val);
 }
 function validateEntryRecord(raw, body, filePath) {
@@ -1797,7 +1394,7 @@ function validateEntryRecord(raw, body, filePath) {
   return { entry, errors: [] };
 }
 function validateColorSet(raw, themeName, filePath, errors) {
-  if (!isPlainObject3(raw)) {
+  if (!isPlainObject2(raw)) {
     errors.push({ file: filePath, message: `\u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043E\u0431\u044A\u0435\u043A\u0442 palette.${themeName}` });
     return void 0;
   }
@@ -1812,7 +1409,7 @@ function validateColorSet(raw, themeName, filePath, errors) {
   return result;
 }
 function validateStringRecord(raw, fieldLabel, filePath, errors) {
-  if (!isPlainObject3(raw)) {
+  if (!isPlainObject2(raw)) {
     errors.push({ file: filePath, message: `\u041F\u043E\u043B\u0435 ${fieldLabel} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C` });
     return {};
   }
@@ -1829,7 +1426,7 @@ function validateStringRecord(raw, fieldLabel, filePath, errors) {
 function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, expectedId) {
   const errors = [];
   const styleFile = `${dirPath}/style.json`;
-  if (!isPlainObject3(styleJson)) {
+  if (!isPlainObject2(styleJson)) {
     errors.push({ file: styleFile, message: "style.json \u0434\u043E\u043B\u0436\u0435\u043D \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u0442\u044C JSON-\u043E\u0431\u044A\u0435\u043A\u0442" });
     return { errors };
   }
@@ -1867,7 +1464,7 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
   }
   let darkPalette;
   let lightPalette;
-  if (!isPlainObject3(styleJson.palette)) {
+  if (!isPlainObject2(styleJson.palette)) {
     errors.push({ file: styleFile, message: "\u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043E\u0431\u044A\u0435\u043A\u0442 palette" });
   } else {
     darkPalette = validateColorSet(styleJson.palette.dark, "dark", styleFile, errors);
@@ -1879,7 +1476,7 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
     curves: {},
     durations: {}
   };
-  if (!isPlainObject3(styleJson.motion)) {
+  if (!isPlainObject2(styleJson.motion)) {
     errors.push({ file: styleFile, message: "\u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043E\u0431\u044A\u0435\u043A\u0442 motion" });
   } else {
     if (!isNonEmptyString2(styleJson.motion.philosophy)) {
@@ -1899,7 +1496,7 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
     monoFont: "",
     notes: ""
   };
-  if (!isPlainObject3(styleJson.typography)) {
+  if (!isPlainObject2(styleJson.typography)) {
     errors.push({ file: styleFile, message: "\u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043E\u0431\u044A\u0435\u043A\u0442 typography" });
   } else {
     for (const k of ["displayFont", "bodyFont", "monoFont", "notes"]) {
@@ -1917,7 +1514,7 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
   if (!guide.trim()) {
     errors.push({ file: `${dirPath}/GUIDE.md`, message: "\u0424\u0430\u0439\u043B GUIDE.md \u043D\u0435 \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C" });
   }
-  if (!isPlainObject3(tokensJson)) {
+  if (!isPlainObject2(tokensJson)) {
     errors.push({ file: `${dirPath}/tokens.json`, message: "\u0424\u0430\u0439\u043B tokens.json \u0434\u043E\u043B\u0436\u0435\u043D \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u0442\u044C JSON-\u043E\u0431\u044A\u0435\u043A\u0442" });
   }
   if (!tokensCss.trim()) {
@@ -1953,17 +1550,17 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
   };
 }
 function styleTokensCssPath(styleAbsDir) {
-  const kitPath = path3.join(styleAbsDir, "kit", "tokens.css");
-  return fs3.existsSync(kitPath) ? kitPath : path3.join(styleAbsDir, "tokens.css");
+  const kitPath = path2.join(styleAbsDir, "kit", "tokens.css");
+  return fs2.existsSync(kitPath) ? kitPath : path2.join(styleAbsDir, "tokens.css");
 }
 function collectMarkdownFiles(dir, stylesRoot) {
   const result = [];
-  if (!fs3.existsSync(dir)) return result;
-  const items = fs3.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  if (!fs2.existsSync(dir)) return result;
+  const items = fs2.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
   for (const item of items) {
-    const fullPath = path3.join(dir, item.name);
+    const fullPath = path2.join(dir, item.name);
     if (item.isDirectory()) {
-      if (path3.resolve(fullPath) === path3.resolve(stylesRoot)) {
+      if (path2.resolve(fullPath) === path2.resolve(stylesRoot)) {
         continue;
       }
       result.push(...collectMarkdownFiles(fullPath, stylesRoot));
@@ -1998,12 +1595,12 @@ function buildCounts(entries, styles, projects = []) {
 }
 function loadKnowledge(rootDir, options = {}) {
   const resolvedRoot = resolveRootDir(rootDir);
-  const knowledgeDir = path3.join(resolvedRoot, "knowledge");
-  const stylesDir = path3.join(knowledgeDir, "styles");
+  const knowledgeDir = path2.join(resolvedRoot, "knowledge");
+  const stylesDir = path2.join(knowledgeDir, "styles");
   const version = readPackageVersion(resolvedRoot);
   const errors = [];
   const warnings = [];
-  if (!fs3.existsSync(knowledgeDir)) {
+  if (!fs2.existsSync(knowledgeDir)) {
     warnings.push({
       file: "knowledge",
       message: "\u041A\u0430\u0442\u0430\u043B\u043E\u0433 knowledge/ \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D, \u0441\u043E\u0431\u0440\u0430\u043D \u043F\u0443\u0441\u0442\u043E\u0439 \u0438\u043D\u0434\u0435\u043A\u0441"
@@ -2019,7 +1616,7 @@ function loadKnowledge(rootDir, options = {}) {
   const seenEntryIds = /* @__PURE__ */ new Map();
   for (const absPath of mdFiles) {
     const relPath = toPosixRelative(resolvedRoot, absPath);
-    const raw = fs3.readFileSync(absPath, "utf8");
+    const raw = fs2.readFileSync(absPath, "utf8");
     errors.push(...scanForSecrets(raw, relPath));
     let parsed;
     try {
@@ -2055,14 +1652,14 @@ function loadKnowledge(rootDir, options = {}) {
   }
   const styles = [];
   const seenStyleIds = /* @__PURE__ */ new Map();
-  if (fs3.existsSync(stylesDir)) {
-    const dirs = fs3.readdirSync(stylesDir, { withFileTypes: true }).filter((d) => d.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+  if (fs2.existsSync(stylesDir)) {
+    const dirs = fs2.readdirSync(stylesDir, { withFileTypes: true }).filter((d) => d.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
     for (const dirEntry of dirs) {
-      const styleAbsDir = path3.join(stylesDir, dirEntry.name);
+      const styleAbsDir = path2.join(stylesDir, dirEntry.name);
       const styleRelDir = toPosixRelative(resolvedRoot, styleAbsDir);
-      const styleJsonPath = path3.join(styleAbsDir, "style.json");
-      const guidePath = path3.join(styleAbsDir, "GUIDE.md");
-      const tokensJsonPath = path3.join(styleAbsDir, "tokens.json");
+      const styleJsonPath = path2.join(styleAbsDir, "style.json");
+      const guidePath = path2.join(styleAbsDir, "GUIDE.md");
+      const tokensJsonPath = path2.join(styleAbsDir, "tokens.json");
       const tokensCssPath = styleTokensCssPath(styleAbsDir);
       const missingFiles = [];
       for (const [fname, fpath] of [
@@ -2071,7 +1668,7 @@ function loadKnowledge(rootDir, options = {}) {
         ["tokens.json", tokensJsonPath],
         ["tokens.css", tokensCssPath]
       ]) {
-        if (!fs3.existsSync(fpath)) {
+        if (!fs2.existsSync(fpath)) {
           missingFiles.push(fname);
           errors.push({
             file: `${styleRelDir}/${fname}`,
@@ -2082,10 +1679,10 @@ function loadKnowledge(rootDir, options = {}) {
       if (missingFiles.length > 0) {
         continue;
       }
-      const rawStyleJson = fs3.readFileSync(styleJsonPath, "utf8");
-      const rawGuide = fs3.readFileSync(guidePath, "utf8");
-      const rawTokensJson = fs3.readFileSync(tokensJsonPath, "utf8");
-      const rawTokensCss = fs3.readFileSync(tokensCssPath, "utf8");
+      const rawStyleJson = fs2.readFileSync(styleJsonPath, "utf8");
+      const rawGuide = fs2.readFileSync(guidePath, "utf8");
+      const rawTokensJson = fs2.readFileSync(tokensJsonPath, "utf8");
+      const rawTokensCss = fs2.readFileSync(tokensCssPath, "utf8");
       errors.push(
         ...scanForSecrets(rawStyleJson, `${styleRelDir}/style.json`),
         ...scanForSecrets(rawGuide, `${styleRelDir}/GUIDE.md`),
@@ -2130,9 +1727,9 @@ function loadKnowledge(rootDir, options = {}) {
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
-          const registryPath = path3.join(styleAbsDir, "kit", "registry.json");
-          if (fs3.existsSync(registryPath)) {
-            const core = JSON.parse(fs3.readFileSync(registryPath, "utf8")).core;
+          const registryPath = path2.join(styleAbsDir, "kit", "registry.json");
+          if (fs2.existsSync(registryPath)) {
+            const core = JSON.parse(fs2.readFileSync(registryPath, "utf8")).core;
             validatedStyle.style.kit = true;
             validatedStyle.style.kitStacks = [
               ...core?.files?.length ? ["react", "html"] : [],
@@ -2168,35 +1765,10 @@ function loadKnowledge(rootDir, options = {}) {
   };
   return { index, errors, warnings };
 }
-function getMaxMtimeMs(dir) {
-  let maxTime = 0;
-  const stack = [dir];
-  while (stack.length > 0) {
-    const current = stack.pop();
-    let list;
-    try {
-      list = fs3.readdirSync(current, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const item of list) {
-      const full = path3.join(current, item.name);
-      try {
-        const stat = fs3.statSync(full);
-        if (stat.mtimeMs > maxTime) maxTime = stat.mtimeMs;
-      } catch {
-      }
-      if (item.isDirectory()) {
-        stack.push(full);
-      }
-    }
-  }
-  return maxTime;
-}
 function readDistIndex(distIndexPath) {
   try {
-    if (!fs3.existsSync(distIndexPath)) return null;
-    const parsed = JSON.parse(fs3.readFileSync(distIndexPath, "utf8"));
+    if (!fs2.existsSync(distIndexPath)) return null;
+    const parsed = JSON.parse(fs2.readFileSync(distIndexPath, "utf8"));
     if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.styles)) {
       return parsed;
     }
@@ -2206,24 +1778,13 @@ function readDistIndex(distIndexPath) {
 }
 function loadIndexFromDiskOrDist(rootDir) {
   const resolvedRoot = resolveRootDir(rootDir);
-  const knowledgeDir = path3.join(resolvedRoot, "knowledge");
-  const distIndexPath = path3.join(resolvedRoot, "dist", "index.json");
-  const hasKnowledge = fs3.existsSync(knowledgeDir);
+  const knowledgeDir = path2.join(resolvedRoot, "knowledge");
+  const distIndexPath = path2.join(resolvedRoot, "dist", "index.json");
+  const hasKnowledge = fs2.existsSync(knowledgeDir);
   if (!hasKnowledge) {
     const prebuilt = readDistIndex(distIndexPath);
     if (prebuilt) return prebuilt;
     return buildEmptyIndex(readPackageVersion(resolvedRoot));
-  }
-  if (fs3.existsSync(distIndexPath)) {
-    try {
-      const distStat = fs3.statSync(distIndexPath);
-      const maxKnowledgeTime = getMaxMtimeMs(knowledgeDir);
-      if (maxKnowledgeTime > 0 && distStat.mtimeMs >= maxKnowledgeTime) {
-        const prebuilt = readDistIndex(distIndexPath);
-        if (prebuilt) return prebuilt;
-      }
-    } catch {
-    }
   }
   const loaded = loadKnowledge(resolvedRoot, { strict: false });
   if (loaded.index.entries.length === 0 && loaded.index.styles.length === 0) {
@@ -2553,17 +2114,17 @@ function buildBrief(index, options = {}) {
   return { ...data, markdown };
 }
 function hasFolderIcon(dir) {
-  const ini = path4.join(dir, "desktop.ini");
-  if (!fs4.existsSync(ini)) return false;
-  const buf = fs4.readFileSync(ini);
+  const ini = path3.join(dir, "desktop.ini");
+  if (!fs3.existsSync(ini)) return false;
+  const buf = fs3.readFileSync(ini);
   const text = buf[0] === 255 && buf[1] === 254 ? buf.toString("utf16le") : buf.toString("utf8");
   return /^\s*Icon(?:Resource|File)\s*=/im.test(text);
 }
 
 // src/core/adapters.ts
-import fs5 from "node:fs";
+import fs4 from "node:fs";
 import os2 from "node:os";
-import path5 from "node:path";
+import path4 from "node:path";
 var SERVER_ID = "kockers-craft";
 function agentsSnippet(styleId = "kockers-soft-minimal") {
   return [
@@ -2574,9 +2135,9 @@ function agentsSnippet(styleId = "kockers-soft-minimal") {
     "- \u0412 \u043E\u0442\u0447\u0451\u0442\u0435 \u2014 \u0438\u0442\u043E\u0433 \u043E\u0431\u0435\u0438\u0445 \u043F\u0440\u043E\u0432\u0435\u0440\u043E\u043A \u0438 \u0447\u0442\u043E \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u043E."
   ].join("\n");
 }
-var slash = (p) => p.split(path5.sep).join("/");
+var slash = (p) => p.split(path4.sep).join("/");
 function readText(file) {
-  return fs5.existsSync(file) ? fs5.readFileSync(file, "utf8") : null;
+  return fs4.existsSync(file) ? fs4.readFileSync(file, "utf8") : null;
 }
 function parseJson(raw) {
   return JSON.parse(raw.charCodeAt(0) === 65279 ? raw.slice(1) : raw);
@@ -2592,12 +2153,12 @@ ${utf8}node "${rel}" %*\r
 }
 function writeText(file, content, apply, mode) {
   if (!apply) return;
-  fs5.mkdirSync(path5.dirname(file), { recursive: true });
+  fs4.mkdirSync(path4.dirname(file), { recursive: true });
   const prev = readText(file);
-  if (prev !== null && !fs5.existsSync(`${file}.kockers.bak`)) {
-    fs5.writeFileSync(`${file}.kockers.bak`, prev);
+  if (prev !== null && !fs4.existsSync(`${file}.kockers.bak`)) {
+    fs4.writeFileSync(`${file}.kockers.bak`, prev);
   }
-  fs5.writeFileSync(file, content, mode ? { mode } : void 0);
+  fs4.writeFileSync(file, content, mode ? { mode } : void 0);
 }
 function syncFile(agent, file, content, apply, mode) {
   if (readText(file) === content) return { agent, target: file, status: "ok" };
@@ -2631,17 +2192,17 @@ function setServer(data, key, value) {
   return true;
 }
 function syncSkillDir(agent, srcDir, destDir, apply) {
-  const files = fs5.readdirSync(srcDir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile());
+  const files = fs4.readdirSync(srcDir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile());
   let changed = false;
   for (const d of files) {
-    const src = path5.join(d.parentPath, d.name);
-    const dest = path5.join(destDir, path5.relative(srcDir, src));
-    const content = fs5.readFileSync(src, "utf8");
+    const src = path4.join(d.parentPath, d.name);
+    const dest = path4.join(destDir, path4.relative(srcDir, src));
+    const content = fs4.readFileSync(src, "utf8");
     if (readText(dest) === content) continue;
     changed = true;
     if (apply) {
-      fs5.mkdirSync(path5.dirname(dest), { recursive: true });
-      fs5.writeFileSync(dest, content);
+      fs4.mkdirSync(path4.dirname(dest), { recursive: true });
+      fs4.writeFileSync(dest, content);
     }
   }
   return { agent, target: destDir, status: changed ? "update" : "ok" };
@@ -2650,18 +2211,18 @@ function setupAgents(options) {
   const home = options.home ?? os2.homedir();
   const apply = Boolean(options.apply);
   const isWin = (options.platform ?? process.platform) === "win32";
-  const serverPath = slash(path5.join(options.rootDir, "dist", "server.mjs"));
-  const cliPath = slash(path5.join(options.rootDir, "dist", "cli.mjs"));
-  const skillSrc = path5.join(options.rootDir, "skills", "kockers-craft");
-  const binDir = path5.join(home, ".local", "bin");
-  const at = (...parts) => path5.join(home, ...parts);
-  const has = (...parts) => fs5.existsSync(at(...parts));
+  const serverPath = slash(path4.join(options.rootDir, "dist", "server.mjs"));
+  const cliPath = slash(path4.join(options.rootDir, "dist", "cli.mjs"));
+  const skillSrc = path4.join(options.rootDir, "skills", "kockers-craft");
+  const binDir = path4.join(home, ".local", "bin");
+  const at = (...parts) => path4.join(home, ...parts);
+  const has = (...parts) => fs4.existsSync(at(...parts));
   const actions = [];
-  actions.push(syncFile("craft", path5.join(binDir, "craft"), `#!/bin/sh
+  actions.push(syncFile("craft", path4.join(binDir, "craft"), `#!/bin/sh
 exec node "${cliPath}" "$@"
 `, apply, 493));
   if (isWin) {
-    actions.push(syncFile("craft", path5.join(binDir, "craft.cmd"), cmdShim(path5.join(options.rootDir, "dist", "cli.mjs"), home), apply));
+    actions.push(syncFile("craft", path4.join(binDir, "craft.cmd"), cmdShim(path4.join(options.rootDir, "dist", "cli.mjs"), home), apply));
   }
   actions.push(syncSkillDir("agents", skillSrc, at(".agents", "skills", SERVER_ID), apply));
   if (has(".claude")) {
@@ -2750,9 +2311,11 @@ function formatSetupReport(result) {
 
 // src/core/auditor.ts
 import { spawn, spawnSync } from "node:child_process";
-import fs6 from "node:fs";
+import fs5 from "node:fs";
+import http from "node:http";
 import os3 from "node:os";
-import path6 from "node:path";
+import path5 from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 var AUDIT_VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 }
@@ -3023,18 +2586,18 @@ var MAC_BROWSERS = [
 var LINUX_BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable"];
 function findBrowser() {
   const env = process.env.KOCKERS_BROWSER?.trim();
-  if (env && fs6.existsSync(env)) return env;
+  if (env && fs5.existsSync(env)) return env;
   if (process.platform === "win32") {
     const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
     for (const root of roots) {
       for (const rel of ["Microsoft\\Edge\\Application\\msedge.exe", "Google\\Chrome\\Application\\chrome.exe"]) {
-        const p = path6.join(root, rel);
-        if (fs6.existsSync(p)) return p;
+        const p = path5.join(root, rel);
+        if (fs5.existsSync(p)) return p;
       }
     }
     return null;
   }
-  if (process.platform === "darwin") return MAC_BROWSERS.find((p) => fs6.existsSync(p)) ?? null;
+  if (process.platform === "darwin") return MAC_BROWSERS.find((p) => fs5.existsSync(p)) ?? null;
   for (const name of LINUX_BROWSERS) {
     const r = spawnSync("which", [name], { encoding: "utf8" });
     if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
@@ -3102,7 +2665,6 @@ function launch(browser, profileDir, timeoutMs) {
       "--disable-background-networking",
       "--disable-sync",
       "--mute-audio",
-      "--allow-file-access-from-files",
       "about:blank"
     ],
     { stdio: ["ignore", "ignore", "pipe"] }
@@ -3137,12 +2699,54 @@ async function killTree(proc) {
 async function removeDir(dir) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      fs6.rmSync(dir, { recursive: true, force: true });
+      fs5.rmSync(dir, { recursive: true, force: true });
       return;
     } catch {
       await new Promise((r) => setTimeout(r, 250));
     }
   }
+}
+var PAGE_TYPES = {
+  ".html": "text/html",
+  ".htm": "text/html",
+  ".xhtml": "application/xhtml+xml",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".wasm": "application/wasm"
+};
+async function servePage(fileUrl) {
+  const source = new URL(fileUrl);
+  const pagePath = fileURLToPath2(source);
+  if (!fs5.existsSync(pagePath) || !fs5.statSync(pagePath).isFile()) throw new Error(`\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u043B\u0430\u0441\u044C: \u0444\u0430\u0439\u043B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D (${pagePath})`);
+  const page = fs5.realpathSync.native(pagePath);
+  const root = path5.dirname(page);
+  const server = http.createServer((req, res) => {
+    try {
+      const file = fs5.realpathSync.native(path5.join(root, decodeURIComponent(new URL(req.url ?? "/", "http://127.0.0.1").pathname)));
+      const rel = path5.relative(root, file);
+      if (path5.isAbsolute(rel) || rel.split(path5.sep).some((part) => part.startsWith("."))) throw new Error("outside");
+      const body = fs5.readFileSync(file);
+      const type = PAGE_TYPES[path5.extname(file).toLowerCase()];
+      res.writeHead(200, { "Cache-Control": "no-store", ...type ? { "Content-Type": type } : {} }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = server.address();
+  return {
+    url: `http://127.0.0.1:${port}/${encodeURIComponent(path5.basename(page))}${source.search}${source.hash}`,
+    close: () => {
+      server.close();
+      server.closeAllConnections();
+    }
+  };
 }
 async function runAudit(options) {
   if (typeof WebSocket === "undefined") throw new Error("craft audit \u0442\u0440\u0435\u0431\u0443\u0435\u0442 Node.js 22+ (\u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0439 WebSocket)");
@@ -3152,13 +2756,16 @@ async function runAudit(options) {
   const viewports = options.viewports ?? AUDIT_VIEWPORTS;
   const themes = options.themes ?? ["dark", "light"];
   const timeoutMs = options.timeoutMs ?? 2e4;
-  const outDir = path6.resolve(options.outDir ?? path6.join(os3.tmpdir(), `kockers-audit-${Date.now()}`));
-  const profileDir = fs6.mkdtempSync(path6.join(os3.tmpdir(), "kockers-audit-profile-"));
+  const outDir = path5.resolve(options.outDir ?? path5.join(os3.tmpdir(), `kockers-audit-${Date.now()}`));
+  const profileDir = fs5.mkdtempSync(path5.join(os3.tmpdir(), "kockers-audit-profile-"));
   let proc = null;
   let cdp = null;
+  let local = null;
   const merged = /* @__PURE__ */ new Map();
   const screenshots = [];
   try {
+    if (/^file:/i.test(options.url)) local = await servePage(options.url);
+    const pageUrl = local?.url ?? options.url;
     const launched = await launch(browser, profileDir, timeoutMs);
     proc = launched.proc;
     cdp = await Cdp.connect(launched.wsUrl);
@@ -3182,7 +2789,7 @@ async function runAudit(options) {
     await s("Page.enable");
     await s("Runtime.enable");
     await s("Log.enable");
-    fs6.mkdirSync(outDir, { recursive: true });
+    fs5.mkdirSync(outDir, { recursive: true });
     for (const vp of viewports) {
       for (const theme of themes) {
         const ctx = `${vp.width} ${theme}`;
@@ -3191,7 +2798,7 @@ async function runAudit(options) {
         await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
         const open = async () => {
           const loaded = cdp.waitFor("Page.loadEventFired", sessionId, timeoutMs);
-          const nav = await s("Page.navigate", { url: options.url });
+          const nav = await s("Page.navigate", { url: pageUrl });
           if (nav.errorText) throw new Error(`\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u043B\u0430\u0441\u044C: ${nav.errorText}`);
           await loaded;
         };
@@ -3221,8 +2828,8 @@ async function runAudit(options) {
           healthLog = [];
           record(found, where);
           const shot = await s("Page.captureScreenshot", { format: "png" });
-          const file = path6.join(outDir, `${shotName}.png`);
-          fs6.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
+          const file = path5.join(outDir, `${shotName}.png`);
+          fs5.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
           screenshots.push(file);
         };
         const base = vp === viewports[0] ? theme : `${theme}-${vp.width}`;
@@ -3245,6 +2852,7 @@ async function runAudit(options) {
   } finally {
     cdp?.close();
     if (proc) await killTree(proc);
+    local?.close();
     await removeDir(profileDir);
   }
   const issues = [...merged.values()].sort((a, b) => a.severity === b.severity ? a.ruleId.localeCompare(b.ruleId) : a.severity === "error" ? -1 : 1);
@@ -3269,8 +2877,8 @@ function formatAuditReport(result) {
 }
 
 // src/core/kit.ts
-import fs7 from "node:fs";
-import path7 from "node:path";
+import fs6 from "node:fs";
+import path6 from "node:path";
 
 // src/core/kit-tokens.ts
 var KIT_ACCENTS = ["amber", "sand", "cobalt", "gold"];
@@ -3379,22 +2987,22 @@ var DEFAULT_PACKAGE = "ui.kockers";
 var STYLE_ID_RE2 = /^[a-z0-9][a-z0-9-]*$/;
 function kitRoot(rootDir, styleId) {
   if (!STYLE_ID_RE2.test(styleId)) throw new Error(`\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: "${styleId}".`);
-  const dir = path7.join(rootDir, "knowledge", "styles", styleId, "kit");
-  if (!fs7.existsSync(path7.join(dir, "registry.json"))) {
+  const dir = path6.join(rootDir, "knowledge", "styles", styleId, "kit");
+  if (!fs6.existsSync(path6.join(dir, "registry.json"))) {
     throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${styleId}" \u043D\u0435\u0442 \u0433\u043E\u0442\u043E\u0432\u043E\u0433\u043E \u043D\u0430\u0431\u043E\u0440\u0430 kit/registry.json.`);
   }
   return dir;
 }
 function insideOf(base, rel) {
-  const abs = path7.resolve(base, rel);
-  const relBack = path7.relative(base, abs);
-  if (relBack.startsWith("..") || path7.isAbsolute(relBack)) {
+  const abs = path6.resolve(base, rel);
+  const relBack = path6.relative(base, abs);
+  if (relBack.startsWith("..") || path6.isAbsolute(relBack)) {
     throw new Error(`\u041F\u0443\u0442\u044C "${rel}" \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u044B "${base}".`);
   }
   return abs;
 }
 function loadKitRegistry(rootDir, styleId) {
-  return JSON.parse(fs7.readFileSync(path7.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
+  return JSON.parse(fs6.readFileSync(path6.join(kitRoot(rootDir, styleId), "registry.json"), "utf8"));
 }
 function listKitComponents(rootDir, styleId) {
   return loadKitRegistry(rootDir, styleId).components.map((c) => ({
@@ -3442,24 +3050,24 @@ function composeDir(pkg) {
   return `app/src/main/java/${pkg.replaceAll(".", "/")}`;
 }
 function readKitFile(abs, pkg) {
-  return pkg === null ? fs7.readFileSync(abs) : fs7.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
+  return pkg === null ? fs6.readFileSync(abs) : fs6.readFileSync(abs, "utf8").replaceAll("__PACKAGE__", pkg);
 }
 function usageOf(base, comp, stack) {
   if (stack === "android-compose") return comp.compose?.usage ?? comp.usage;
-  return stack === "html" && comp.html ? fs7.readFileSync(insideOf(base, comp.html), "utf8").trim() : comp.usage;
+  return stack === "html" && comp.html ? fs6.readFileSync(insideOf(base, comp.html), "utf8").trim() : comp.usage;
 }
 function writeFile(target, content, force, results, cwd) {
-  const rel = path7.relative(cwd, target).split(path7.sep).join("/");
-  if (fs7.existsSync(target) && !force) {
+  const rel = path6.relative(cwd, target).split(path6.sep).join("/");
+  if (fs6.existsSync(target) && !force) {
     results.push({ path: rel, status: "skipped" });
     return;
   }
-  fs7.mkdirSync(path7.dirname(target), { recursive: true });
-  fs7.writeFileSync(target, content);
+  fs6.mkdirSync(path6.dirname(target), { recursive: true });
+  fs6.writeFileSync(target, content);
   results.push({ path: rel, status: "written" });
 }
 function importDir(cwd, abs) {
-  const rel = path7.relative(cwd, abs).split(path7.sep).join("/");
+  const rel = path6.relative(cwd, abs).split(path6.sep).join("/");
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 function initKit(rootDir, opts) {
@@ -3475,17 +3083,17 @@ function initKit(rootDir, opts) {
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results = [];
   for (const rel of registry.core.files) {
-    let content = fs7.readFileSync(insideOf(base, rel));
+    let content = fs6.readFileSync(insideOf(base, rel));
     if (rel === "tokens.css" && opts.accent) {
-      const tokens = JSON.parse(fs7.readFileSync(path7.join(base, "..", "tokens.json"), "utf8"));
+      const tokens = JSON.parse(fs6.readFileSync(path6.join(base, "..", "tokens.json"), "utf8"));
       content = renderKitCss(withAccent(tokens, opts.accent)).tokensCss;
     }
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);
   }
   if (opts.icons) {
-    const iconsDir = path7.join(base, "icons");
-    for (const f of fs7.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
-      writeFile(insideOf(target, `icons/${f}`), fs7.readFileSync(path7.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
+    const iconsDir = path6.join(base, "icons");
+    for (const f of fs6.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
+      writeFile(insideOf(target, `icons/${f}`), fs6.readFileSync(path6.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
     }
   }
   const dir = importDir(opts.cwd, target);
@@ -3508,7 +3116,7 @@ function initComposeKit(base, registry, opts) {
   const target = insideOf(opts.cwd, opts.dir ?? composeDir(pkg));
   const results = [];
   for (const rel of core.files) {
-    writeFile(insideOf(target, path7.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+    writeFile(insideOf(target, path6.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
   }
   return {
     style: opts.style,
@@ -3536,7 +3144,7 @@ function addKitComponents(rootDir, opts) {
     for (const rel of componentFiles(comp, opts.stack)) {
       if (done.has(rel)) continue;
       done.add(rel);
-      writeFile(insideOf(target, path7.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
+      writeFile(insideOf(target, path6.basename(rel)), readKitFile(insideOf(base, rel), pkg), Boolean(opts.force), results, opts.cwd);
     }
   }
   const requested = new Set(opts.names.map((n) => n.trim().toLowerCase()));
@@ -3552,8 +3160,8 @@ function addKitComponents(rootDir, opts) {
 }
 
 // src/core/checker.ts
-import fs8 from "node:fs";
-import path8 from "node:path";
+import fs7 from "node:fs";
+import path7 from "node:path";
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([
   ".css",
   ".scss",
@@ -3672,11 +3280,11 @@ var AI_COMMIT_RULES = [
 var SKIP_TEXT_LINE_RE = /(^|[^\w.])(assert\w*!?|expect|describe|it|test)\s*\(|console\.(log|debug|info|warn|error|trace)|tracing::|println!|eprintln!|^\s*RegExp\(|new\s+RegExp\(/;
 function isUiFile(filePath) {
   if (!filePath) return false;
-  return UI_EXTENSIONS.has(path8.extname(filePath).toLowerCase());
+  return UI_EXTENSIONS.has(path7.extname(filePath).toLowerCase());
 }
 function isTextCheckableFile(filePath) {
   if (!filePath) return false;
-  return TEXT_EXTENSIONS.has(path8.extname(filePath).toLowerCase());
+  return TEXT_EXTENSIONS.has(path7.extname(filePath).toLowerCase());
 }
 function stripLineComments(line) {
   let quote = null;
@@ -3704,8 +3312,20 @@ function stripLineComments(line) {
   }
   return line;
 }
+function blankBetween(text, open, close) {
+  let out = "";
+  let pos = 0;
+  for (; ; ) {
+    const start = text.indexOf(open, pos);
+    const end = start < 0 ? -1 : text.indexOf(close, start + open.length);
+    if (end < 0) return out + text.slice(pos);
+    const next = end + close.length;
+    out += text.slice(pos, start) + text.slice(start, next).replace(/[^\r\n]/g, " ");
+    pos = next;
+  }
+}
 function stripBlockCommentsPreservingLines(content) {
-  return content.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\r\n]/g, " ")).replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\r\n]/g, " "));
+  return blankBetween(blankBetween(content, "/*", "*/"), "<!--", "-->");
 }
 function nearestGrid(val) {
   const abs = Math.abs(val);
@@ -3829,11 +3449,14 @@ function isInsideKeyframes(lines, lineIndex) {
   }
   return false;
 }
+var lastLine = { text: "", index: 0, line: 1 };
 function lineNumberAt(text, index) {
-  let line = 1;
-  for (let i = 0; i < index && i < text.length; i += 1) {
+  const resume = lastLine.text === text && lastLine.index <= index;
+  let line = resume ? lastLine.line : 1;
+  for (let i = resume ? lastLine.index : 0; i < index && i < text.length; i += 1) {
     if (text.charCodeAt(i) === 10) line += 1;
   }
+  lastLine = { text, index, line };
   return line;
 }
 var STRAIGHT_CYRILLIC_QUOTES_RE = /(?:^|[\s(«—–:,;])"([^"\n]*[А-Яа-яЁё][^"\n]*)"(?=[\s).,;:!?»—–-]|$)/g;
@@ -4089,7 +3712,7 @@ ${clean.slice(0, sbMatch.index)}`)) continue;
         suggestion: "\u0421\u0434\u0435\u043B\u0430\u0439 \u043A\u0430\u0441\u0442\u043E\u043C\u043D\u044B\u0439 \u0432\u044B\u043F\u0430\u0434\u0430\u044E\u0449\u0438\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0438\u043B\u0438 \u0441\u0435\u0433\u043C\u0435\u043D\u0442\u043D\u044B\u0439 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u044C \u0432 \u0442\u043E\u043A\u0435\u043D\u0430\u0445 \u043F\u0440\u043E\u0435\u043A\u0442\u0430"
       });
     }
-    const nativeInputRe = /<input\b[^>]*\btype\s*=\s*["'](?:date|time|datetime-local|month|week)["'][^>]*>/gi;
+    const nativeInputRe = /<input\b[^>]{0,5000}\btype\s*=\s*["'](?:date|time|datetime-local|month|week)["'][^>]*>/gi;
     while ((m = nativeInputRe.exec(strippedContent)) !== null) {
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
@@ -4104,7 +3727,7 @@ ${clean.slice(0, sbMatch.index)}`)) continue;
         suggestion: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043A\u0430\u0441\u0442\u043E\u043C\u043D\u044B\u0439 \u043F\u0438\u043A\u0435\u0440 \u0438\u043B\u0438 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u0439 \u0432\u0432\u043E\u0434 \u0441 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442\u0430"
       });
     }
-    const btnTitleRe = /<button\b[^>]*?(?<![-\w])title\s*=\s*["'{][^>]*>/gi;
+    const btnTitleRe = /<button\b[^>]{0,5000}?(?<![-\w])title\s*=\s*["'{][^>]*>/gi;
     while ((m = btnTitleRe.exec(strippedContent)) !== null) {
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
@@ -4203,7 +3826,7 @@ var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
 var STREET_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 20, 24, 28, 999]);
 var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
 var STREET_RADIUS_TOKENS = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
-var CSS_BLOCK_RE = /([^{};]+)\{([^{}]*)\}/g;
+var CSS_BODY_RE = /\{([^{}]*)\}/g;
 var INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 var NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
 var CONTROL_SELECTOR_RE = /(?:^|[\s,>+~(])(?:h[1-6]|button|input|label|select)\b(?![\w-])|\.[\w-]*(?:btn|button|chip|badge|tag|pill|title|heading|label|input|field|seg|tab)[\w-]*/i;
@@ -4242,13 +3865,13 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
     const line = lineNumberAt(stripped, index);
     issues.push({ ruleId, entryId, severity, category: "anti-slop", file: fileLabel, line, snippet: (lines[line - 1] ?? "").trim().slice(0, 140), message, suggestion });
   };
-  CSS_BLOCK_RE.lastIndex = 0;
-  let m;
-  while ((m = CSS_BLOCK_RE.exec(stripped)) !== null) {
-    const selector = m[1].trim().split(/\n/).pop().trim();
+  for (const m of stripped.matchAll(CSS_BODY_RE)) {
+    const at = m.index;
+    let start = at;
+    while (start > 0 && !"{};".includes(stripped[start - 1])) start -= 1;
+    const selector = stripped.slice(start, at).trim().split(/\n/).pop().trim();
     if (!selector || selector.startsWith("@") || /^(?:from|to|\d+%)/.test(selector) || /=>|\bfunction\b|\breturn\b/.test(selector)) continue;
-    const decls = declarations(m[2]);
-    const at = m.index + m[0].indexOf("{");
+    const decls = declarations(m[1]);
     const radii = decls.filter(([p]) => /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/.test(p));
     const radius = Math.max(-1, ...radii.flatMap(([, v]) => radiusValues(v, tokenMap) ?? []));
     const border = decls.find(([p, v]) => p === "border" && borderIsVisible(v));
@@ -4333,22 +3956,45 @@ function checkComposeLines(stripped, fileLabel, issues) {
     }
   }
 }
+var MAX_LINE_LENGTH = 5e3;
+function blankLongLines(text) {
+  if (text.length <= MAX_LINE_LENGTH) return text;
+  return text.split("\n").map((line) => line.length > MAX_LINE_LENGTH ? "" : line).join("\n");
+}
+function reportLongLines(content, fileLabel, issues) {
+  if (content.length <= MAX_LINE_LENGTH) return;
+  for (const [idx, line] of content.split("\n").entries()) {
+    if (line.length <= MAX_LINE_LENGTH) continue;
+    issues.push({
+      ruleId: "line-too-long",
+      entryId: "engineering-qa/live-cdp-verification",
+      severity: "info",
+      category: "performance",
+      file: fileLabel,
+      line: idx + 1,
+      snippet: line.trim().slice(0, 140),
+      message: `\u0421\u0442\u0440\u043E\u043A\u0430 \u0434\u043B\u0438\u043D\u043E\u0439 ${line.length} \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u0430 (\u043F\u0440\u0435\u0434\u0435\u043B \u2014 ${MAX_LINE_LENGTH})`,
+      suggestion: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u0438\u043A \u0434\u043E \u043C\u0438\u043D\u0438\u0444\u0438\u043A\u0430\u0446\u0438\u0438 \u0438\u043B\u0438 \u0440\u0430\u0437\u0431\u0435\u0439 \u0441\u0442\u0440\u043E\u043A\u0443"
+    });
+  }
+}
 function checkContent(content, filePath, options = {}) {
   const issues = [];
   const fileLabel = filePath?.trim() || "snippet";
-  const ext = filePath ? path8.extname(filePath).toLowerCase() : "";
+  reportLongLines(content, fileLabel, issues);
+  const ext = filePath ? path7.extname(filePath).toLowerCase() : "";
   const isCssLike = ext === ".css" || ext === ".scss" || ext === ".sass" || ext === ".less";
   const isMarkupUi = ext === ".tsx" || ext === ".jsx" || ext === ".html" || ext === ".htm" || ext === ".vue" || ext === ".svelte";
   const isUnknownFile = !filePath || !ext;
   if (isCssLike || isMarkupUi || isUnknownFile) {
-    const stripped = stripBlockCommentsPreservingLines(content);
+    const stripped = blankLongLines(stripBlockCommentsPreservingLines(content));
     checkUiLines(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
     if (options.styleId) checkStyleRules(stripped, fileLabel, isMarkupUi || isUnknownFile, issues, options.styleId);
   }
-  if (ext === ".kt") checkComposeLines(stripBlockCommentsPreservingLines(content), fileLabel, issues);
+  if (ext === ".kt") checkComposeLines(blankLongLines(stripBlockCommentsPreservingLines(content)), fileLabel, issues);
   if (!isCssLike) {
     const treatAsPlain = isUnknownFile || ext === ".txt" || ext === ".md";
-    checkRuTextLines(content, fileLabel, treatAsPlain, issues);
+    checkRuTextLines(blankLongLines(content), fileLabel, treatAsPlain, issues);
   }
   if (options.styleId) {
     for (const issue of issues) if (STRICT_STYLE_RULES.has(issue.ruleId)) issue.severity = "error";
@@ -4359,7 +4005,7 @@ function checkCommitMessage(msg) {
   const issues = [];
   const lines = String(msg || "").split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = lines[i].slice(0, MAX_LINE_LENGTH);
     for (const rule of AI_COMMIT_RULES) {
       if (rule.re.test(line)) {
         issues.push({
@@ -4382,9 +4028,9 @@ function checkCommitMessage(msg) {
 function expandFileTargets(targets) {
   const files = [];
   for (const target of targets) {
-    const abs = path8.resolve(target);
-    if (!fs8.existsSync(abs)) continue;
-    const stat = fs8.statSync(abs);
+    const abs = path7.resolve(target);
+    if (!fs7.existsSync(abs)) continue;
+    const stat = fs7.statSync(abs);
     if (stat.isFile()) {
       files.push(abs);
       continue;
@@ -4395,17 +4041,17 @@ function expandFileTargets(targets) {
         const dir = stack.pop();
         let entries;
         try {
-          entries = fs8.readdirSync(dir, { withFileTypes: true });
+          entries = fs7.readdirSync(dir, { withFileTypes: true });
         } catch {
           continue;
         }
         for (const item of entries) {
           if (item.isDirectory()) {
             if (!IGNORED_DIRS.has(item.name)) {
-              stack.push(path8.join(dir, item.name));
+              stack.push(path7.join(dir, item.name));
             }
           } else if (item.isFile() && (isUiFile(item.name) || isTextCheckableFile(item.name))) {
-            files.push(path8.join(dir, item.name));
+            files.push(path7.join(dir, item.name));
           }
         }
       }
@@ -4438,8 +4084,8 @@ function checkFiles(filePaths, options = {}) {
   let hasStyles = false;
   let hasScrollbar = false;
   for (const absPath of expanded) {
-    const content = fs8.readFileSync(absPath, "utf8");
-    const rel = path8.relative(process.cwd(), absPath) || absPath;
+    const content = fs7.readFileSync(absPath, "utf8");
+    const rel = path7.relative(process.cwd(), absPath) || absPath;
     allIssues.push(...checkContent(content, rel, options));
     if (/\.(?:css|scss|sass|less)$/i.test(absPath) || /<style\b/i.test(content)) hasStyles = true;
     if (/::-webkit-scrollbar|kockers\.css/.test(content)) hasScrollbar = true;
@@ -4663,12 +4309,420 @@ function searchEntries(index, filter = {}) {
   return hits.slice(0, limit);
 }
 
+// src/core/writer.ts
+import fs8 from "node:fs";
+import path8 from "node:path";
+var PLATFORM_GROUP_DIR = {
+  "windows-tauri": "desktop-tauri",
+  desktop: "desktop-tauri",
+  "desktop-tauri": "desktop-tauri",
+  "android-compose": "android-compose",
+  web: "web-fullstack",
+  "web-fullstack": "web-fullstack",
+  "browser-ext": "browser-extensions",
+  "browser-extensions": "browser-extensions",
+  "ru-text": "ru-text",
+  qa: "engineering-qa",
+  "engineering-qa": "engineering-qa"
+};
+function todayIsoDate2() {
+  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+}
+function isPlainObject3(val) {
+  return Boolean(val) && typeof val === "object" && !Array.isArray(val);
+}
+function assertStringField(val, field) {
+  if (typeof val !== "string") {
+    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439`);
+  }
+  return val;
+}
+function assertOptionalStringField(val, field) {
+  if (val === void 0) return void 0;
+  if (typeof val !== "string") {
+    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u0441\u0442\u0440\u043E\u043A\u043E\u0439`);
+  }
+  return val;
+}
+function assertStringArrayField(val, field) {
+  if (!Array.isArray(val) || !val.every((item) => typeof item === "string")) {
+    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043C\u0430\u0441\u0441\u0438\u0432\u043E\u043C \u0441\u0442\u0440\u043E\u043A`);
+  }
+  return val;
+}
+function assertObjectField(val, field) {
+  if (!isPlainObject3(val)) {
+    throw new Error(`\u041F\u043E\u043B\u0435 ${field} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C`);
+  }
+  return val;
+}
+function assertValidEntryId(id) {
+  if (typeof id !== "string") {
+    throw new Error("\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id: \u043E\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044F \u043D\u0435\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430");
+  }
+  const clean = id.trim();
+  if (!clean || clean.includes("..") || clean.includes("\\") || !ENTRY_ID_RE.test(clean)) {
+    throw new Error(
+      `\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id "${id}": \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E [a-z0-9-] \u0438 \u043E\u0434\u0438\u043D \u0440\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u0435\u043B\u044C / (\u0431\u0435\u0437 .. \u0438 \u043F\u0440\u043E\u0431\u0435\u043B\u043E\u0432)`
+    );
+  }
+  return clean;
+}
+function assertValidStyleId(id) {
+  if (typeof id !== "string") {
+    throw new Error("\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F: \u043E\u0436\u0438\u0434\u0430\u0435\u0442\u0441\u044F \u043D\u0435\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430");
+  }
+  const clean = id.trim();
+  if (!clean || clean.includes("..") || clean.includes("\\") || !STYLE_ID_RE.test(clean)) {
+    throw new Error(
+      `\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F "${id}": \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u0441\u0438\u043C\u0432\u043E\u043B\u044B [a-z0-9-]`
+    );
+  }
+  return clean;
+}
+function resolveInsideKnowledge(knowledgeDir, relativePath) {
+  const base = path8.resolve(knowledgeDir);
+  const target = path8.resolve(base, relativePath);
+  const rel = path8.relative(base, target);
+  if (!rel || rel.startsWith("..") || path8.isAbsolute(rel)) {
+    throw new Error(`\u041D\u0435\u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u0437\u0430 \u043F\u0440\u0435\u0434\u0435\u043B\u0430\u043C\u0438 knowledge/: ${relativePath}`);
+  }
+  return target;
+}
+function inferPlatformDir(domain, platforms) {
+  if (domain === "copy") return "ru-text";
+  if (domain === "qa") return "engineering-qa";
+  for (const plat of platforms) {
+    if (plat !== "all" && PLATFORM_GROUP_DIR[plat]) {
+      return PLATFORM_GROUP_DIR[plat];
+    }
+  }
+  return "engineering-qa";
+}
+function resolveEntryRelativePath(id, kind, domain, platforms) {
+  const cleanId = assertValidEntryId(id);
+  const parts = cleanId.split("/");
+  const hasGroup = parts.length === 2;
+  const group = hasGroup ? parts[0] : "";
+  const name = hasGroup ? parts[1] : parts[0];
+  if (kind === "principle") {
+    const fileSlug = hasGroup && group !== "principles" ? `${group}-${name}` : name;
+    return `principles/${fileSlug}.md`;
+  }
+  if (kind === "anti-pattern") {
+    const fileSlug = hasGroup && group !== "anti-patterns" ? `${group}-${name}` : name;
+    return `anti-patterns/${fileSlug}.md`;
+  }
+  if (kind === "checklist") {
+    const fileSlug = hasGroup && group !== "checklists" ? `${group}-${name}` : name;
+    return `checklists/${fileSlug}.md`;
+  }
+  if (hasGroup) {
+    if (group === "recipes") {
+      return `recipes/${name}.md`;
+    }
+    const mapped = PLATFORM_GROUP_DIR[group] ?? group;
+    return `platforms/${mapped}/${name}.md`;
+  }
+  if (kind === "recipe") {
+    return `recipes/${name}.md`;
+  }
+  return `platforms/${inferPlatformDir(domain, platforms)}/${name}.md`;
+}
+function rebuildDistIndexIfExists(rootDir, index) {
+  const distDir = path8.join(rootDir, "dist");
+  if (!fs8.existsSync(distDir)) return;
+  const outPath = path8.join(distDir, "index.json");
+  fs8.writeFileSync(outPath, `${JSON.stringify(index, null, 2)}
+`, "utf8");
+}
+function buildDefaultTokensCss(style) {
+  const lines = [":root {"];
+  for (const [k, v] of Object.entries(style.palette.dark)) {
+    lines.push(`  --kc-${k}: ${v};`);
+  }
+  for (const [k, v] of Object.entries(style.radii)) {
+    lines.push(`  --kc-radius-${k}: ${v};`);
+  }
+  lines.push(`  --kc-font-display: ${style.typography.displayFont};`);
+  lines.push(`  --kc-font-body: ${style.typography.bodyFont};`);
+  lines.push(`  --kc-font-mono: ${style.typography.monoFont};`);
+  lines.push("}");
+  lines.push("");
+  lines.push('[data-theme="light"] {');
+  for (const [k, v] of Object.entries(style.palette.light)) {
+    lines.push(`  --kc-${k}: ${v};`);
+  }
+  lines.push("}");
+  return `${lines.join("\n")}
+`;
+}
+function buildDefaultGuide(style) {
+  const lines = [
+    `# ${style.name}`,
+    "",
+    style.tagline,
+    "",
+    "## \u041F\u0440\u0438\u043D\u0446\u0438\u043F\u044B",
+    ...style.principles.map((p) => `- ${p}`),
+    "",
+    "## \u0422\u0438\u043F\u043E\u0433\u0440\u0430\u0444\u0438\u043A\u0430 \u0438 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435",
+    `- \u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438: ${style.typography.displayFont}`,
+    `- \u041E\u0441\u043D\u043E\u0432\u043D\u043E\u0439 \u0442\u0435\u043A\u0441\u0442: ${style.typography.bodyFont}`,
+    `- \u041C\u043E\u043D\u043E\u0448\u0438\u0440\u0438\u043D\u043D\u044B\u0439: ${style.typography.monoFont}`,
+    `- \u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435: ${style.motion.philosophy}`
+  ];
+  return `${lines.join("\n")}
+`;
+}
+function upsertEntry(rootDir, input) {
+  if (!isPlainObject3(input)) {
+    throw new Error("\u0414\u0430\u043D\u043D\u044B\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
+  }
+  const rawId = assertStringField(input.id, "id");
+  const title = assertStringField(input.title, "title");
+  const kind = assertStringField(input.kind, "kind");
+  const domain = assertStringField(input.domain, "domain");
+  const platforms = assertStringArrayField(input.platforms, "platforms");
+  const severity = assertStringField(input.severity, "severity");
+  const tags = assertStringArrayField(input.tags, "tags");
+  const summary = assertStringField(input.summary, "summary");
+  const body = assertStringField(input.body, "body");
+  const rawUpdated = assertOptionalStringField(input.updated, "updated");
+  const demoId = assertOptionalStringField(input.demoId, "demoId");
+  const ruleId = assertOptionalStringField(input.ruleId, "ruleId");
+  const source = assertOptionalStringField(input.source, "source");
+  const avoid = assertOptionalStringField(input.avoid, "avoid");
+  const instead = assertOptionalStringField(input.instead, "instead");
+  const resolvedRoot = resolveRootDir(rootDir);
+  const knowledgeDir = path8.join(resolvedRoot, "knowledge");
+  fs8.mkdirSync(knowledgeDir, { recursive: true });
+  const cleanId = assertValidEntryId(rawId);
+  const updated = rawUpdated?.trim() || todayIsoDate2();
+  const existingLoad = loadKnowledge(resolvedRoot, { strict: false });
+  const existingEntry = existingLoad.index.entries.find((e) => e.id === cleanId);
+  let targetRelFromKnowledge;
+  if (existingEntry) {
+    targetRelFromKnowledge = existingEntry.filePath.replace(/^knowledge\//, "");
+  } else {
+    targetRelFromKnowledge = resolveEntryRelativePath(
+      cleanId,
+      kind,
+      domain,
+      platforms
+    );
+  }
+  const targetAbsPath = resolveInsideKnowledge(knowledgeDir, targetRelFromKnowledge);
+  const targetRelFromRoot = `knowledge/${targetRelFromKnowledge.split(path8.sep).join("/")}`;
+  const hadPrevious = fs8.existsSync(targetAbsPath);
+  if (hadPrevious) {
+    const isSameEntry = Boolean(existingEntry) && path8.resolve(resolvedRoot, existingEntry.filePath) === path8.resolve(targetAbsPath);
+    if (!isSameEntry) {
+      const occupant = existingLoad.index.entries.find(
+        (e) => path8.resolve(resolvedRoot, e.filePath) === path8.resolve(targetAbsPath)
+      );
+      const occupantDesc = occupant ? ` (\u0437\u0430\u043D\u044F\u0442 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u043E\u0439 "${occupant.id}")` : "";
+      throw new Error(`\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442 \u043F\u0443\u0442\u0438: \u0444\u0430\u0439\u043B "${targetRelFromRoot}" \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442${occupantDesc}`);
+    }
+  }
+  const fmData = {
+    id: cleanId,
+    title: title.trim(),
+    kind,
+    domain,
+    platforms,
+    severity,
+    tags,
+    summary: summary.trim(),
+    ...demoId?.trim() ? { demoId: demoId.trim() } : {},
+    ...ruleId?.trim() ? { ruleId: ruleId.trim() } : {},
+    ...source?.trim() ? { source: source.trim() } : {},
+    updated,
+    ...avoid?.trim() ? { avoid: avoid.trim() } : {},
+    ...instead?.trim() ? { instead: instead.trim() } : {}
+  };
+  const validation = validateEntryRecord(fmData, body, targetRelFromRoot);
+  if (validation.errors.length > 0 || !validation.entry) {
+    throw new KnowledgeValidationError(validation.errors);
+  }
+  const markdown = serializeFrontmatter(fmData, body);
+  const secretIssues = scanForSecrets(markdown, targetRelFromRoot);
+  if (secretIssues.length > 0) {
+    throw new KnowledgeValidationError(secretIssues);
+  }
+  const previousContent = hadPrevious ? fs8.readFileSync(targetAbsPath) : null;
+  fs8.mkdirSync(path8.dirname(targetAbsPath), { recursive: true });
+  try {
+    fs8.writeFileSync(targetAbsPath, markdown, "utf8");
+    const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
+    const saved = rebuilt.index.entries.find((e) => e.id === cleanId) ?? validation.entry;
+    return {
+      filePath: targetRelFromRoot,
+      entry: saved,
+      index: rebuilt.index
+    };
+  } catch (err) {
+    if (previousContent !== null) {
+      fs8.writeFileSync(targetAbsPath, previousContent);
+    } else if (fs8.existsSync(targetAbsPath)) {
+      fs8.unlinkSync(targetAbsPath);
+    }
+    throw err;
+  }
+}
+function deleteEntry(rootDir, id) {
+  const resolvedRoot = resolveRootDir(rootDir);
+  const knowledgeDir = path8.join(resolvedRoot, "knowledge");
+  const cleanId = assertValidEntryId(id);
+  const loaded = loadKnowledge(resolvedRoot, { strict: false });
+  const existing = loaded.index.entries.find((e) => e.id === cleanId);
+  if (!existing) {
+    throw new Error(`\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 "${cleanId}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430 \u0432 \u0431\u0430\u0437\u0435 \u0437\u043D\u0430\u043D\u0438\u0439`);
+  }
+  const relFromKnowledge = existing.filePath.replace(/^knowledge\//, "");
+  const absPath = resolveInsideKnowledge(knowledgeDir, relFromKnowledge);
+  if (!fs8.existsSync(absPath)) {
+    throw new Error(`\u0424\u0430\u0439\u043B \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D: ${existing.filePath}`);
+  }
+  const backupContent = fs8.readFileSync(absPath);
+  fs8.unlinkSync(absPath);
+  try {
+    const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
+    return {
+      deletedFile: existing.filePath,
+      index: rebuilt.index
+    };
+  } catch (err) {
+    fs8.writeFileSync(absPath, backupContent);
+    throw err;
+  }
+}
+function upsertStyle(rootDir, input) {
+  if (!isPlainObject3(input)) {
+    throw new Error("\u0414\u0430\u043D\u043D\u044B\u0435 \u0441\u0442\u0438\u043B\u044F \u0434\u043E\u043B\u0436\u043D\u044B \u0431\u044B\u0442\u044C \u043E\u0431\u044A\u0435\u043A\u0442\u043E\u043C");
+  }
+  const rawId = assertStringField(input.id, "id");
+  const name = assertStringField(input.name, "name");
+  const tagline = assertStringField(input.tagline, "tagline");
+  const status = assertOptionalStringField(input.status, "status");
+  const author = assertOptionalStringField(input.author, "author");
+  const bestFor = assertStringArrayField(input.bestFor, "bestFor");
+  const avoidFor = input.avoidFor !== void 0 ? assertStringArrayField(input.avoidFor, "avoidFor") : [];
+  const paletteObj = assertObjectField(input.palette, "palette");
+  assertObjectField(paletteObj.dark, "palette.dark");
+  assertObjectField(paletteObj.light, "palette.light");
+  const radii = assertObjectField(input.radii, "radii");
+  const motion = assertObjectField(input.motion, "motion");
+  const typography = assertObjectField(input.typography, "typography");
+  const principles = assertStringArrayField(input.principles, "principles");
+  const previewPreset = assertOptionalStringField(input.previewPreset, "previewPreset");
+  const rawTokensCssInput = assertOptionalStringField(input.tokensCss, "tokensCss");
+  const rawGuideInput = assertOptionalStringField(input.guide, "guide");
+  const tokensJsonInput = input.tokensJson !== void 0 ? assertObjectField(input.tokensJson, "tokensJson") : void 0;
+  const resolvedRoot = resolveRootDir(rootDir);
+  const knowledgeDir = path8.join(resolvedRoot, "knowledge");
+  const cleanId = assertValidStyleId(rawId);
+  const styleDirAbs = resolveInsideKnowledge(knowledgeDir, `styles/${cleanId}`);
+  const styleRelDir = `knowledge/styles/${cleanId}`;
+  const styleJsonPayload = {
+    id: cleanId,
+    name: name.trim(),
+    tagline: tagline.trim(),
+    status: status ?? "custom",
+    author: author?.trim() || "kockers-development",
+    bestFor,
+    avoidFor,
+    palette: paletteObj,
+    radii,
+    motion,
+    typography,
+    principles,
+    previewPreset: previewPreset?.trim() || cleanId
+  };
+  const kitManaged = fs8.existsSync(path8.join(styleDirAbs, "kit", "tokens.css"));
+  const tokensJson = kitManaged ? JSON.parse(fs8.readFileSync(path8.join(styleDirAbs, "tokens.json"), "utf8")) : tokensJsonInput ?? {
+    id: cleanId,
+    palette: paletteObj,
+    radii,
+    motion,
+    typography
+  };
+  const tokensCss = kitManaged ? fs8.readFileSync(styleTokensCssPath(styleDirAbs), "utf8") : rawTokensCssInput?.trim() || buildDefaultTokensCss(styleJsonPayload);
+  const guide = rawGuideInput?.trim() || buildDefaultGuide(styleJsonPayload);
+  const validation = validateStyleRecord(
+    styleJsonPayload,
+    guide,
+    tokensJson,
+    tokensCss,
+    styleRelDir,
+    cleanId
+  );
+  if (validation.errors.length > 0 || !validation.style) {
+    throw new KnowledgeValidationError(validation.errors);
+  }
+  const rawStyleJson = `${JSON.stringify(styleJsonPayload, null, 2)}
+`;
+  const rawTokensJson = `${JSON.stringify(tokensJson, null, 2)}
+`;
+  const rawGuide = `${guide.trim()}
+`;
+  const rawTokensCss = `${tokensCss.trim()}
+`;
+  const secretIssues = [
+    ...scanForSecrets(rawStyleJson, `${styleRelDir}/style.json`),
+    ...scanForSecrets(rawGuide, `${styleRelDir}/GUIDE.md`),
+    ...scanForSecrets(rawTokensJson, `${styleRelDir}/tokens.json`),
+    ...scanForSecrets(rawTokensCss, `${styleRelDir}/tokens.css`)
+  ];
+  if (secretIssues.length > 0) {
+    throw new KnowledgeValidationError(secretIssues);
+  }
+  const styleFileNames = ["style.json", "GUIDE.md", "tokens.json", "tokens.css"];
+  const dirExisted = fs8.existsSync(styleDirAbs);
+  const backups = /* @__PURE__ */ new Map();
+  for (const fname of styleFileNames) {
+    const fpath = path8.join(styleDirAbs, fname);
+    backups.set(fname, fs8.existsSync(fpath) ? fs8.readFileSync(fpath) : null);
+  }
+  fs8.mkdirSync(styleDirAbs, { recursive: true });
+  try {
+    fs8.writeFileSync(path8.join(styleDirAbs, "style.json"), rawStyleJson, "utf8");
+    fs8.writeFileSync(path8.join(styleDirAbs, "GUIDE.md"), rawGuide, "utf8");
+    if (!kitManaged) {
+      fs8.writeFileSync(path8.join(styleDirAbs, "tokens.json"), rawTokensJson, "utf8");
+      fs8.writeFileSync(path8.join(styleDirAbs, "tokens.css"), rawTokensCss, "utf8");
+    }
+    const rebuilt = loadKnowledge(resolvedRoot, { strict: true });
+    const saved = rebuilt.index.styles.find((s) => s.id === cleanId) ?? validation.style;
+    return {
+      dirPath: styleRelDir,
+      style: saved,
+      index: rebuilt.index
+    };
+  } catch (err) {
+    if (!dirExisted) {
+      fs8.rmSync(styleDirAbs, { recursive: true, force: true });
+    } else {
+      for (const fname of styleFileNames) {
+        const fpath = path8.join(styleDirAbs, fname);
+        const prev = backups.get(fname) ?? null;
+        if (prev !== null) {
+          fs8.writeFileSync(fpath, prev);
+        } else if (fs8.existsSync(fpath)) {
+          fs8.unlinkSync(fpath);
+        }
+      }
+    }
+    throw err;
+  }
+}
+
 // src/ui-server.ts
 import { execFileSync } from "node:child_process";
 import fs9 from "node:fs";
-import http from "node:http";
+import http2 from "node:http";
 import path9 from "node:path";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
+import { fileURLToPath as fileURLToPath3 } from "node:url";
 var DEFAULT_PORT = 4177;
 var MAX_BODY_BYTES = 2 * 1024 * 1024;
 var SAFE_FONT_NAME_RE = /^[A-Za-z0-9._-]+\.woff2$/;
@@ -4901,7 +4955,9 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
         }
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store"
+          "Cache-Control": "no-store",
+          "Content-Security-Policy": "frame-ancestors 'none'",
+          "X-Frame-Options": "DENY"
         });
         res.end(html);
         return;
@@ -5067,8 +5123,8 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           sendError(res, 400, "\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043A\u043E\u043C\u043C\u0438\u0442\u0430 \u043D\u0435 \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C");
           return;
         }
-        const commitIssues = checkCommitMessage(message);
-        if (commitIssues.some((i) => i.severity === "error")) {
+        const commitIssues = blocksAiAttribution() ? checkCommitMessage(message) : [];
+        if (commitIssues.length > 0) {
           sendError(
             res,
             400,
@@ -5088,6 +5144,16 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           sendError(res, 400, "\u0412 \u043A\u0430\u0442\u0430\u043B\u043E\u0433\u0435 \u043D\u0435\u0442 knowledge/ \u0438\u043B\u0438 dist/index.json \u0434\u043B\u044F \u043A\u043E\u043C\u043C\u0438\u0442\u0430");
           return;
         }
+        const pending = execFileSync("git", ["-C", rootDir, "status", "--porcelain", "--", ...stageTargets], {
+          encoding: "utf8",
+          timeout: 4e3,
+          stdio: ["ignore", "pipe", "pipe"]
+        }).trim();
+        if (!pending) {
+          sendError(res, 400, "\u0412 knowledge/ \u0438 dist/index.json \u043D\u0435\u0442 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0439 \u0434\u043B\u044F \u043A\u043E\u043C\u043C\u0438\u0442\u0430");
+          return;
+        }
+        rebuildDistIndexIfExists(rootDir, loadKnowledge(rootDir, { strict: true }).index);
         execFileSync("git", ["-C", rootDir, "add", "--", ...stageTargets], {
           encoding: "utf8",
           timeout: 5e3,
@@ -5102,10 +5168,6 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
             stdio: ["ignore", "pipe", "pipe"]
           }
         ).trim();
-        if (!staged) {
-          sendError(res, 400, "\u0412 knowledge/ \u0438 dist/index.json \u043D\u0435\u0442 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0439 \u0434\u043B\u044F \u043A\u043E\u043C\u043C\u0438\u0442\u0430");
-          return;
-        }
         execFileSync(
           "git",
           ["-C", rootDir, "commit", "-m", message, "--", ...stageTargets],
@@ -5175,7 +5237,7 @@ async function startUiServer(options = {}) {
   const rootDir = resolveRootDir(options.rootDir);
   const requestedPort = options.port ?? DEFAULT_PORT;
   let boundPort = 0;
-  const server = http.createServer(
+  const server = http2.createServer(
     createUiRequestHandler(rootDir, () => boundPort, {
       agentation: options.agentation
     })
@@ -5201,9 +5263,9 @@ function isExecutedDirectly() {
   if (!entry) return false;
   if (!/^ui-server\.(?:ts|js|mjs)$/i.test(path9.basename(entry))) return false;
   try {
-    return fs9.realpathSync(entry) === fs9.realpathSync(fileURLToPath2(import.meta.url));
+    return fs9.realpathSync(entry) === fs9.realpathSync(fileURLToPath3(import.meta.url));
   } catch {
-    return path9.resolve(entry) === path9.resolve(fileURLToPath2(import.meta.url));
+    return path9.resolve(entry) === path9.resolve(fileURLToPath3(import.meta.url));
   }
 }
 if (isExecutedDirectly()) {
@@ -5296,6 +5358,7 @@ function printHelp() {
     "  craft component add <\u0438\u043C\u0435\u043D\u0430...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     '  craft check <files...> [--style <id>] [--commit-msg "..."] [--json]',
     '  craft audit <url|file.html> [--out <dir>] [--seed data.js] [--click "<\u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440> | <\u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440>"] [--json]',
+    "    file.html \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0447\u0435\u0440\u0435\u0437 \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u044B\u0439 \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0430 127.0.0.1: \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0432\u0438\u0434\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0435\u0451 \u043F\u0430\u043F\u043A\u0430, \u0431\u0435\u0437 \u0438\u043C\u0451\u043D \u0441 \u0442\u043E\u0447\u043A\u0438",
     "    --seed \u2014 \u0441\u043A\u0440\u0438\u043F\u0442 \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0434\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0437\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u044C localStorage), \u043F\u043E\u0441\u043B\u0435 \u043D\u0435\u0433\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044F",
     "    --click \u2014 \u043F\u043E \u043E\u0447\u0435\u0440\u0435\u0434\u0438 \u043D\u0430\u0436\u0430\u0442\u044C \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u044B \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u043A\u0430\u0436\u0434\u043E\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435: \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438, \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435 \u0434\u0438\u0430\u043B\u043E\u0433\u0438, \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u044B",
     '  craft add --id ... --title ... --kind ... --domain ... --platforms ... --severity ... --summary ... [--body "..."] [--json]',
@@ -5307,6 +5370,7 @@ function printHelp() {
 `);
 }
 async function run() {
+  process.env.NoDefaultCurrentDirectoryInExePath = "1";
   const rootDir = resolveRootDir();
   const rawArgs = process.argv.slice(2);
   const { positionals, flags } = parseArgs(rawArgs);

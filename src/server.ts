@@ -96,6 +96,7 @@ function formatEntryMarkdown(entry: KnowledgeEntry): string {
 }
 
 export function createKockersCraftServer(customRootDir?: string): Server {
+  process.env.NoDefaultCurrentDirectoryInExePath = "1";
   const rootDir = resolveRootDir(customRootDir);
   const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "2.4.0";
 
@@ -294,7 +295,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           inputSchema: {
             type: "object",
             properties: {
-              url: { type: "string", description: "Адрес страницы (http://localhost:5173) или абсолютный путь к .html." },
+              url: { type: "string", description: "Адрес страницы (http://localhost:5173) или абсолютный путь к .html (странице видна только её папка, для файлов выше подними свой сервер)." },
               outDir: { type: "string", description: "Папка для скриншотов (по умолчанию временная)." },
               seed: { type: "string", description: "Абсолютный путь к .js, который выполняется в странице до проверки (например, заполняет localStorage), после чего страница перезагружается." },
               clicks: { type: "array", items: { type: "string" }, description: "Селекторы, которые нажимаются по очереди; после каждого клика проверяется новое состояние (карточки, открытые диалоги), во время перехода ловится горизонтальный скролл." },
@@ -307,7 +308,7 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           name: "craft_add_entry",
           title: "Добавить или обновить карточку знания",
           description:
-            "Безопасно сохраняет новую или обновляет существующую карточку в knowledge/ и пересобирает индекс.",
+            "Безопасно сохраняет новую или обновляет существующую карточку в knowledge/. Поиск видит её сразу, dist/index.json не меняется.",
           inputSchema: {
             type: "object",
             properties: {

@@ -2209,7 +2209,7 @@ export function renderDeleteConfirmModal(
       "div",
       { className: "modal__body" },
       h("p", {
-        text: `Удалим файл ${entry.filePath} с диска и сразу пересоберём индекс. Вернуть запись не получится.`,
+        text: `Удалим файл ${entry.filePath} с диска. Вернуть запись не получится.`,
       }),
     ),
     h(

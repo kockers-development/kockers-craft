@@ -4,7 +4,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { findBrowser, runAudit, type AuditResult } from "../src/core/auditor.js";
 import { checkContent, checkFiles, type CheckOptions } from "../src/core/checker.js";
 import { upsertProject } from "../src/core/projects.js";
@@ -185,5 +185,32 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
     assert.ok(res.issues.some((i) => i.ruleId === "dom-step-overflow" && /шире окна/.test(i.fact)));
     assert.ok(res.issues.some((i) => i.ruleId === "dom-style-buttons" && /высота 64/.test(i.fact) && i.contexts.every((c) => c.includes("→ #item"))));
     assert.equal(res.screenshots.length, 2);
+  });
+
+  it("serves the page folder and hides everything else", async () => {
+    const temp = fs.mkdtempSync(path.join(outRoot, "local-"));
+    const site = path.join(temp, "site");
+    fs.mkdirSync(site);
+    fs.writeFileSync(path.join(temp, "secret.txt"), "secret");
+    fs.writeFileSync(path.join(site, ".env"), "secret");
+    fs.writeFileSync(path.join(site, "data.json"), '{"ok":true}');
+    const secret = pathToFileURL(path.join(temp, "secret.txt")).href;
+    fs.writeFileSync(
+      path.join(site, "страница 1.html"),
+      `<!doctype html><meta charset="utf-8"><title>t</title><body><script>
+        const read = (u) => fetch(u).then((r) => r.ok ? r.text() : "").catch(() => "");
+        (async () => {
+          console.error("own=" + (await read("data.json")).includes("ok"));
+          for (const u of ["/..%2Fsecret.txt", "/%2e%2e/secret.txt", "/..%5Csecret.txt", "/.env", "/ENV~1", ${JSON.stringify(secret)}]) console.error("leak=" + (await read(u)).includes("secret"));
+        })();
+      </script></body>`,
+    );
+    const res = await runAudit({ url: `${pathToFileURL(path.join(site, "страница 1.html")).href}?a=1`, outDir: path.join(temp, "shots"), viewports: [{ width: 800, height: 600 }], themes: ["dark"] });
+    const facts = res.issues.map((i) => i.fact).join("\n");
+    assert.match(facts, /own=true/);
+    assert.match(facts, /leak=false/);
+    assert.doesNotMatch(facts, /leak=true/);
+    assert.match(res.url, /^file:/);
+    await assert.rejects(runAudit({ url: pathToFileURL(path.join(site, "нет.html")).href }), /файл не найден/);
   });
 });

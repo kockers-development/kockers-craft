@@ -45,4 +45,4 @@
 - **Порядок подключения:** `tokens.css` → `kockers.css` → `kockers.js`; затем `Kockers.keys()`, `Kockers.theme.follow()`, `Kockers.tips()`, `Kockers.mountIcons()`.
 - **Один вариант на элемент:** `Button` (`p` главная, без модификатора вторичная, `g` тихая, `d` опасная; `s32` / `40` / `s48` / `ib`), `Field` (`44`, `area`, `err`), `Select`, `Chip` (`28` / `s22`; `ac`, `x`), `Card` (`media`, `summary`), `Accordion`, `Tabs` (`t-seg` с ролями вкладок), `Table`, `Dropzone`, `Dialog` (один ряд кнопок), `Sheet`, `Toast`, `Tooltip`, `Menu`, `Toggle`, `Status`, `EmptyState`, `Kbd`, `Scrollbar` (`t-scrollbox`). Свои стили этих элементов с нуля не пишутся.
 - **Подсказки:** подпись иконки-кнопки — `aria-label` и `data-tip`; атрибут `title` не ставится.
-- **Акценты:** `acc-amber`, `acc-sand`, `acc-cobalt`, `acc-gold` (старые `acc-echo`, `acc-markdown`, `acc-horizon`, `acc-buffer` — алиасы до v2.1).
+- **Акценты:** `acc-amber`, `acc-sand`, `acc-cobalt`, `acc-gold` (старые `acc-echo`, `acc-markdown`, `acc-horizon`, `acc-buffer` — алиасы, в новом коде не используй).

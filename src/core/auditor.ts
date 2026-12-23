@@ -1,7 +1,9 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export type AuditTheme = "dark" | "light";
 
@@ -400,7 +402,6 @@ function launch(browser: string, profileDir: string, timeoutMs: number): Promise
       "--disable-background-networking",
       "--disable-sync",
       "--mute-audio",
-      "--allow-file-access-from-files",
       "about:blank",
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
@@ -445,6 +446,50 @@ async function removeDir(dir: string): Promise<void> {
   }
 }
 
+const PAGE_TYPES: Record<string, string> = {
+  ".html": "text/html",
+  ".htm": "text/html",
+  ".xhtml": "application/xhtml+xml",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".wasm": "application/wasm",
+};
+
+async function servePage(fileUrl: string): Promise<{ url: string; close: () => void }> {
+  const source = new URL(fileUrl);
+  const pagePath = fileURLToPath(source);
+  if (!fs.existsSync(pagePath) || !fs.statSync(pagePath).isFile()) throw new Error(`Страница не открылась: файл не найден (${pagePath})`);
+  const page = fs.realpathSync.native(pagePath);
+  const root = path.dirname(page);
+  const server = http.createServer((req, res) => {
+    try {
+      const file = fs.realpathSync.native(path.join(root, decodeURIComponent(new URL(req.url ?? "/", "http://127.0.0.1").pathname)));
+      const rel = path.relative(root, file);
+      if (path.isAbsolute(rel) || rel.split(path.sep).some((part) => part.startsWith("."))) throw new Error("outside");
+      const body = fs.readFileSync(file);
+      const type = PAGE_TYPES[path.extname(file).toLowerCase()];
+      res.writeHead(200, { "Cache-Control": "no-store", ...(type ? { "Content-Type": type } : {}) }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = server.address() as { port: number };
+  return {
+    url: `http://127.0.0.1:${port}/${encodeURIComponent(path.basename(page))}${source.search}${source.hash}`,
+    close: () => {
+      server.close();
+      server.closeAllConnections();
+    },
+  };
+}
+
 export async function runAudit(options: AuditOptions): Promise<AuditResult> {
   if (typeof WebSocket === "undefined") throw new Error("craft audit требует Node.js 22+ (встроенный WebSocket)");
   if (!/^(?:https?|file):\/\//i.test(options.url)) throw new Error(`Адрес должен начинаться с http://, https:// или file:// (получено: ${options.url})`);
@@ -458,10 +503,13 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
 
   let proc: ChildProcess | null = null;
   let cdp: Cdp | null = null;
+  let local: Awaited<ReturnType<typeof servePage>> | null = null;
   const merged = new Map<string, AuditIssue>();
   const screenshots: string[] = [];
 
   try {
+    if (/^file:/i.test(options.url)) local = await servePage(options.url);
+    const pageUrl = local?.url ?? options.url;
     const launched = await launch(browser, profileDir, timeoutMs);
     proc = launched.proc;
     cdp = await Cdp.connect(launched.wsUrl);
@@ -496,7 +544,7 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
         await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
         const open = async () => {
           const loaded = cdp!.waitFor("Page.loadEventFired", sessionId, timeoutMs);
-          const nav = await s("Page.navigate", { url: options.url });
+          const nav = await s("Page.navigate", { url: pageUrl });
           if (nav.errorText) throw new Error(`Страница не открылась: ${nav.errorText}`);
           await loaded;
         };
@@ -550,6 +598,7 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
   } finally {
     cdp?.close();
     if (proc) await killTree(proc);
+    local?.close();
     await removeDir(profileDir);
   }
 

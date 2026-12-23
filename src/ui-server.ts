@@ -17,6 +17,7 @@ import {
 import {
   LOCAL_PROJECTS_HINT,
   type ProjectUpsertInput,
+  blocksAiAttribution,
   deleteProject,
   loadAllProjects,
   upsertProject,
@@ -26,6 +27,7 @@ import {
   type EntryUpsertInput,
   type StyleUpsertInput,
   deleteEntry,
+  rebuildDistIndexIfExists,
   upsertEntry,
   upsertStyle,
 } from "./core/writer.js";
@@ -334,6 +336,8 @@ export function createUiRequestHandler(
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
+          "Content-Security-Policy": "frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
         });
         res.end(html);
         return;
@@ -519,8 +523,8 @@ export function createUiRequestHandler(
           return;
         }
 
-        const commitIssues = checkCommitMessage(message);
-        if (commitIssues.some((i) => i.severity === "error")) {
+        const commitIssues = blocksAiAttribution() ? checkCommitMessage(message) : [];
+        if (commitIssues.length > 0) {
           sendError(
             res,
             400,
@@ -542,6 +546,17 @@ export function createUiRequestHandler(
           return;
         }
 
+        const pending = execFileSync("git", ["-C", rootDir, "status", "--porcelain", "--", ...stageTargets], {
+          encoding: "utf8",
+          timeout: 4000,
+          stdio: ["ignore", "pipe", "pipe"],
+        }).trim();
+        if (!pending) {
+          sendError(res, 400, "В knowledge/ и dist/index.json нет изменений для коммита");
+          return;
+        }
+        rebuildDistIndexIfExists(rootDir, loadKnowledge(rootDir, { strict: true }).index);
+
         execFileSync("git", ["-C", rootDir, "add", "--", ...stageTargets], {
           encoding: "utf8",
           timeout: 5000,
@@ -557,11 +572,6 @@ export function createUiRequestHandler(
             stdio: ["ignore", "pipe", "pipe"],
           },
         ).trim();
-
-        if (!staged) {
-          sendError(res, 400, "В knowledge/ и dist/index.json нет изменений для коммита");
-          return;
-        }
 
         execFileSync(
           "git",

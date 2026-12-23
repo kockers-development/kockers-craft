@@ -67,12 +67,12 @@ function runHookWithEnv(
 }
 
 describe("real knowledge/projects.json validation", () => {
-  it("loads the 4 shared org projects without pathPrefix", () => {
+  it("loads the 3 shared org projects without pathPrefix", () => {
     const projects = loadOrgProjects(REPO_ROOT);
-    assert.equal(projects.length, 4);
+    assert.equal(projects.length, 3);
 
     const ids = projects.map((p) => p.id).sort();
-    assert.deepEqual(ids, ["kockers-craft", "kockers-ratings", "kockers-updater", "session-map"]);
+    assert.deepEqual(ids, ["kockers-craft", "kockers-ratings", "kockers-updater"]);
 
     for (const project of projects) {
       assert.equal(project.scope, "org");
@@ -581,6 +581,7 @@ describe("dist/hook.mjs project-aware filtering and git commands", () => {
     assert.doesNotMatch(notice, /spacing-grid/);
     assert.doesNotMatch(notice, /no-side-border-radius/);
 
+    fs.writeFileSync(path.join(tempLocalDir, "settings.json"), '{ "blockAiAttribution": true }');
     const aiCommit = runHookWithEnv(
       {
         cwd: preserveDir,
@@ -714,7 +715,7 @@ describe("UI server /api/projects CRUD", () => {
       localProjectsHint: string;
     };
     assert.equal(initialBody.localProjectsHint, LOCAL_PROJECTS_HINT);
-    assert.equal(initialBody.projects.length, 4);
+    assert.equal(initialBody.projects.length, 3);
 
     const orgFile = getOrgProjectsFile(tempRoot);
     const orgBefore = fs.readFileSync(orgFile, "utf8");
