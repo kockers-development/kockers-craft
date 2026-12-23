@@ -190,10 +190,10 @@ function readPackageVersion(rootDir: string): string {
     }
   } catch {
   }
-  return "2.4.0";
+  return "2.4.1";
 }
 
-export function buildEmptyIndex(version = "2.4.0"): KnowledgeIndex {
+export function buildEmptyIndex(version = "2.4.1"): KnowledgeIndex {
   return {
     version,
     builtAt: new Date().toISOString(),

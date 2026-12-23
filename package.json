@@ -1,6 +1,6 @@
 {
   "name": "@kockers-development/kockers-craft",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Единый справочник инженерных практик, принципов дизайна, подстилей, анти-паттернов и русских текстов для AI-агентов и людей — MCP, CLI, хуки и GUI-дашборд",
   "type": "module",
   "private": false,

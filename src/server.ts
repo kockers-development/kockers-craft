@@ -98,7 +98,7 @@ function formatEntryMarkdown(entry: KnowledgeEntry): string {
 export function createKockersCraftServer(customRootDir?: string): Server {
   process.env.NoDefaultCurrentDirectoryInExePath = "1";
   const rootDir = resolveRootDir(customRootDir);
-  const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "2.4.0";
+  const pkgVersion = loadIndexFromDiskOrDist(rootDir).version || "2.4.1";
 
   const server = new Server(
     {
