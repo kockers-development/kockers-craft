@@ -478,7 +478,8 @@ kockers-dust[kind="figure"] { width: min(320px, 100%); height: 120px; }
 kockers-dust[kind="digits"] { max-width: none; font-family: var(--font-sans); }
 
 .t-tg:has(> kockers-dust:defined)::after { content: none; }
-.t-seg:has(> kockers-dust:defined) > :is([aria-pressed="true"], [aria-selected="true"], .on) { background: transparent; }
+.t-seg:has(> kockers-dust:defined) > :not(kockers-dust) { transition: color var(--dur-hover) var(--ease) 80ms; }
+.t-seg:has(> kockers-dust:defined) > :is([aria-pressed="true"], [aria-selected="true"], .on) { background: transparent; color: var(--dust-ink); }
 .t-rd:has(> kockers-dust:defined) { display: inline-grid; }
 .t-choice > input:checked + .t-rd:has(> kockers-dust:defined) { background: var(--accent); box-shadow: none; }
 .t-progress:has(> kockers-dust:defined) { height: 16px; background: transparent; overflow: visible; }

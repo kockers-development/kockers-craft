@@ -21,7 +21,8 @@ type Theme = "dark" | "light";
 type Dot = { key?: string | number; group?: number; x: number; y: number };
 interface DustApi {
   figures: Record<string, (w: number, h: number, tone: string) => Dot[]>;
-  field: (x: number, y: number, w: number, h: number, labelW: number, tone: string, dir?: number) => (Dot & { r: number; k?: number })[];
+  board: (w: number, h: number) => Dot[];
+  swell: (x: number, y: number, spot: { l: number; r: number; y: number; h: number; pad: number }, join: boolean) => { r: number; tone: string };
   match: (alive: Dot[], points: Dot[]) => { pairs: (Dot | null)[]; left: Dot[] };
 }
 
@@ -80,7 +81,7 @@ describe("kit стиля kockers-stardust", () => {
         ["danger-ink", "danger", 4.5],
         ["danger", "surface", 4.5],
         ["accent", "raised", 3],
-        ["fg", "dust-field", 4.5],
+        ["dust-ink", "dust-field", 4.5],
         ...Array.from({ length: 8 }, (_, i): [string, string, number] => [`dust-${i + 1}`, "surface", 3]),
       ];
       for (const [ink, bg, min] of pairs) {
@@ -155,12 +156,21 @@ describe("движок точек", () => {
     assert.equal(left.length, 0);
   });
 
-  it("поле сегмента заполняет пункт, не выходит за границы и течёт передним краем вперёд", () => {
-    const dots = dust.field(10, 4, 100, 36, 50, "dust-field", 1);
-    assert.ok(dots.some((p) => Math.abs(p.x - 60) < 5 && Math.abs(p.y - 22) < 5), "под подписью пусто");
-    for (const p of dots) assert.ok(p.x - p.r >= 10 && p.x + p.r <= 110 && p.y - p.r >= 4 && p.y + p.r <= 40, "точка за границей");
-    assert.equal(new Set(dots.map((p) => p.key)).size, dots.length);
-    const speed = (part: typeof dots) => part.reduce((sum, p) => sum + p.k!, 0) / part.length;
-    assert.ok(speed(dots.filter((p) => p.x > 80)) > speed(dots.filter((p) => p.x < 40)) + 0.3);
+  it("табло растит точки только под выбранным пунктом, в светлой теме под подписью нет просветов", () => {
+    const dots = dust.board(280, 44);
+    const spot = { l: 104, r: 184, y: 22, h: 36, pad: 24 };
+    for (const p of dots) {
+      const { r, tone } = dust.swell(p.x, p.y, spot, true);
+      assert.ok(p.x - r >= 0 && p.x + r <= 280 && p.y - r >= 0 && p.y + r <= 44, "точка за дорожкой");
+      if (p.x < 102 || p.x > 186) assert.equal(tone, "line");
+    }
+    const covered = (join: boolean) => {
+      for (let x = 128; x <= 160; x += 0.5) {
+        for (let y = 16; y <= 28; y += 0.5) if (!dots.some((p) => Math.hypot(p.x - x, p.y - y) <= dust.swell(p.x, p.y, spot, join).r)) return false;
+      }
+      return true;
+    };
+    assert.equal(covered(true), true);
+    assert.equal(covered(false), false);
   });
 });

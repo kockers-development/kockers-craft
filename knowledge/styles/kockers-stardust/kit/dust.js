@@ -87,27 +87,31 @@
     },
   };
 
-  function field(x, y, w, h, labelW, tone, dir = 0) {
-    const gap = 4;
-    const edge = 1.4;
-    const cap = h / 2 - 1.5;
-    const flat = Math.max(0, w / 2 - h / 2);
-    const rows = Math.floor((cap - edge) / (gap * 0.87));
+  const inset = (x, y, w, h) => h / 2 - Math.hypot(Math.max(0, Math.abs(x) - (w - h) / 2), y);
+  function board(w, h) {
+    const gap = 5;
+    const lift = gap * 0.87;
+    const cols = Math.floor((w - 8) / gap);
+    const rows = Math.floor((h - 8) / lift);
+    const left = (w - (cols - 0.5) * gap) / 2;
+    const top = (h - (rows - 1) * lift) / 2;
     const out = [];
-    for (let row = -rows; row <= rows; row++) {
-      const py = row * gap * 0.87;
-      const reach = flat + Math.sqrt((cap - edge) ** 2 - py * py);
-      const last = Math.round((reach * 2) / gap);
-      for (let col = 0; col <= last; col++) {
-        const px = -reach + (col / last) * reach * 2;
-        const lead = 0.5 + (dir * px) / w;
-        const i = out.length;
-        const away = Math.hypot(Math.max(0, Math.abs(px) - labelW / 2), Math.max(0, Math.abs(py) - 7));
-        const r = edge + 1.3 * Math.max(0, 1 - away / 8);
-        out.push({ key: `${row}:${col}`, x: x + w / 2 + px, y: y + h / 2 + py, r, tone, ...(dir ? { k: 0.5 + lead * 0.9 + noise(i) * 0.35 } : {}) });
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = left + col * gap + (row % 2 ? gap / 2 : 0);
+        const y = top + row * lift;
+        if (inset(x - w / 2, y - h / 2, w, h) >= 4) out.push({ key: `${row}:${col}`, x, y, r: 0.8, tone: "line" });
       }
     }
     return out;
+  }
+  function swell(x, y, spot, join) {
+    const w = spot.r - spot.l;
+    const px = x - spot.l - w / 2;
+    const py = y - spot.y;
+    const inside = Math.max(0, Math.min(1, (inset(px, py, w, spot.h) + 1) / 5));
+    const away = Math.hypot(Math.max(0, Math.abs(px) - (w / 2 - spot.pad)), Math.max(0, Math.abs(py) - 7));
+    return { r: 0.8 + inside * (1.6 + (join ? 0.6 * Math.max(0, 1 - away / 7) : 0)), tone: inside > 0.05 ? "dust-field" : "line" };
   }
 
   const glyphs = new Map();
@@ -228,13 +232,35 @@
       width: (d) => d.host.scrollWidth,
       points(d) {
         const on = [...d.host.children].find((n) => n !== d && isOn(n));
-        if (!on) return [];
-        const center = on.offsetLeft + on.offsetWidth / 2;
-        const dir = Math.sign(center - (d.center ?? center));
-        d.center = center;
-        const pads = getComputedStyle(on);
-        const label = on.offsetWidth - parseFloat(pads.paddingLeft) - parseFloat(pads.paddingRight);
-        return field(on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight, label, "dust-field", dir);
+        d.goal = on ? { l: on.offsetLeft, r: on.offsetLeft + on.offsetWidth, y: on.offsetTop + on.offsetHeight / 2, h: on.offsetHeight, pad: parseFloat(getComputedStyle(on).paddingLeft) } : null;
+        if (!d.goal) d.spot = null;
+        else if (!d.spot || d.wide !== d.w || still()) d.spot = { ...d.goal, vl: 0, vr: 0 };
+        else Object.assign(d.spot, { y: d.goal.y, h: d.goal.h, pad: d.goal.pad });
+        d.wide = d.w;
+        d.join = getComputedStyle(d).colorScheme === "light";
+        return board(d.w, d.h).map((p) => (d.spot ? { ...p, ...swell(p.x, p.y, d.spot, d.join) } : p));
+      },
+      tick(d, dt) {
+        const { spot, goal } = d;
+        if (!spot) return false;
+        const ahead = goal.l + goal.r > spot.l + spot.r;
+        const parts = Math.max(1, Math.ceil(dt / 0.009));
+        const h = dt / parts;
+        for (let i = 0; i < parts; i++) {
+          for (const [side, speed, k] of [["l", "vl", ahead ? 95 : 230], ["r", "vr", ahead ? 230 : 95]]) {
+            spot[speed] += ((goal[side] - spot[side]) * k - spot[speed] * 1.9 * Math.sqrt(k)) * h;
+            spot[side] += spot[speed] * h;
+          }
+        }
+        const moving = Math.abs(goal.l - spot.l) + Math.abs(goal.r - spot.r) > 0.2 || Math.abs(spot.vl) + Math.abs(spot.vr) > 2;
+        if (!moving) Object.assign(spot, { l: goal.l, r: goal.r, vl: 0, vr: 0 });
+        for (const p of d.items) {
+          const { r, tone } = swell(p.tx, p.ty, spot, d.join);
+          p.r = r;
+          p.tr = r;
+          p.tone = tone;
+        }
+        return moving;
       },
     },
     progress: {
@@ -549,7 +575,6 @@
         p.key = t.key ?? i;
         p.group = t.group;
         p.tone = t.tone;
-        p.k = t.k ?? p.k;
         p.tx = t.x;
         p.ty = t.y;
         p.tr = t.r;
@@ -578,7 +603,7 @@
       const parts = Math.max(1, Math.ceil(dt / 0.009));
       const h = dt / parts;
       const m = still() ? null : this.mouse;
-      let moving = Boolean(this.loop);
+      let moving = Boolean(this.loop) || Boolean(this.kind.tick?.(this, dt));
       for (const p of this.items) {
         const k = stiffness * p.k;
         const c = damping * Math.sqrt(p.k);
@@ -639,6 +664,7 @@
   function refresh() {
     for (const d of all) {
       d.palette = null;
+      if (d.kind.tick) d.sync();
       start(d);
     }
   }
@@ -757,5 +783,5 @@
 
   customElements.define("kockers-dust", KockersDust);
   window.Kockers = window.Kockers ?? {};
-  window.Kockers.dust = { scatter: (target) => shatter(target, false), gather, run, refresh, active: () => live.size, figures: FIGURES, field, match };
+  window.Kockers.dust = { scatter: (target) => shatter(target, false), gather, run, refresh, active: () => live.size, figures: FIGURES, board, swell, match };
 })();
