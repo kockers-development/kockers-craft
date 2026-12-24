@@ -5221,7 +5221,8 @@ body {
   background: color-mix(in srgb, currentColor 14%, transparent); color: inherit;
   font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
-.t-toast-dock { position: fixed; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: var(--z-toast); }
+.t-toast-dock { position: fixed; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); inset-inline: var(--space-16); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: var(--z-toast); }
+.t-toast-dock > * { pointer-events: auto; }
 
 .t-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-24); }
 .t-scrim.under-sheet { z-index: calc(var(--z-sheet) - 1); }
@@ -5236,7 +5237,7 @@ body {
   box-shadow: var(--ring), var(--sh-float);
 }
 .t-dlg.wide { width: 640px; }
-dialog.t-dlg { margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
+dialog.t-dlg { position: fixed; inset: 0; margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
 dialog.t-dlg:not([open]) { display: none; }
 dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-dlg:is([data-open], [data-closed]) { transition: opacity var(--dur-in) var(--ease), transform var(--dur-in) var(--ease); }
@@ -8452,7 +8453,8 @@ body {
 .t-toast-dock[data-expanded] .left > i { animation-play-state: paused; }
 @keyframes t-left { from { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .t-toast .left { display: none; } }
-.t-toast-dock { position: fixed; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: var(--z-toast); }
+.t-toast-dock { position: fixed; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); inset-inline: var(--space-16); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: var(--z-toast); }
+.t-toast-dock > * { pointer-events: auto; }
 
 .t-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-24); }
 .t-scrim.under-sheet { z-index: calc(var(--z-sheet) - 1); }
@@ -8467,7 +8469,7 @@ body {
   box-shadow: var(--ring), var(--sh-float);
 }
 .t-dlg.wide { width: 640px; }
-dialog.t-dlg { margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
+dialog.t-dlg { position: fixed; inset: 0; margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
 dialog.t-dlg:not([open]) { display: none; }
 dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-dlg:is([data-open], [data-closed]) { transition: opacity var(--dur-in) var(--ease), transform var(--dur-in) var(--ease); }
@@ -8623,11 +8625,13 @@ dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-scroll > :last-child { margin-bottom: 0; }
 
 @media (pointer: coarse) {
-  :is(.t-btn.s32, .t-btn.ib, .t-chip.x button, .t-win > button, .t-tg, .t-ck, .t-rd) { position: relative; }
-  :is(.t-btn.s32, .t-btn.ib, .t-chip.x button, .t-win > button, .t-tg, .t-ck, .t-rd)::before {
+  :is(.t-btn, .t-chip.x button, .t-win > button, .t-tg, .t-ck, .t-rd, .t-seg > button, .t-table th > button) { position: relative; }
+  :is(.t-btn, .t-chip.x button, .t-win > button, .t-tg, .t-ck, .t-rd, .t-seg > button, .t-table th > button)::before {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--size-touch)); height: max(100%, var(--size-touch)); translate: -50% -50%;
   }
   .t-tg::before { border-radius: inherit; }
+  .t-seg > button { height: calc(var(--size-touch) - var(--space-8)); }
+  .t-choice { min-height: var(--size-touch); }
   .t-row, .t-menu > button, .t-menu [role="option"], .t-accordion > details > summary, .t-accordion .trig { min-height: var(--size-touch); }
 }
 @media (hover: none) { .t-kbd, .t-kbds, .t-menu .kb { display: none; } }
@@ -8677,6 +8681,7 @@ kockers-dust[kind="digits"] { max-width: none; font-family: var(--font-sans); }
 .t-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-16); }
 .t-slider-head > output { padding-inline: var(--space-16); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .t-slider { position: relative; height: var(--size-md); border-radius: var(--radius-20); }
+@media (pointer: coarse) { .t-slider { height: var(--size-touch); } }
 .t-slider > input { display: block; width: 100%; height: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .t-slider:has(> kockers-dust:defined) > input { opacity: 0; }
 .t-slider:has(> input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }

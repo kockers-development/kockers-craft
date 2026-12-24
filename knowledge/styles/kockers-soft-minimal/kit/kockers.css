@@ -292,7 +292,8 @@ body {
   background: color-mix(in srgb, currentColor 14%, transparent); color: inherit;
   font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
-.t-toast-dock { position: fixed; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: var(--z-toast); }
+.t-toast-dock { position: fixed; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); inset-inline: var(--space-16); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: var(--z-toast); }
+.t-toast-dock > * { pointer-events: auto; }
 
 .t-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-24); }
 .t-scrim.under-sheet { z-index: calc(var(--z-sheet) - 1); }
@@ -307,7 +308,7 @@ body {
   box-shadow: var(--ring), var(--sh-float);
 }
 .t-dlg.wide { width: 640px; }
-dialog.t-dlg { margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
+dialog.t-dlg { position: fixed; inset: 0; margin: auto; border: 0; color: inherit; max-width: calc(100vw - 32px); max-height: calc(100dvh - 48px); }
 dialog.t-dlg:not([open]) { display: none; }
 dialog.t-dlg::backdrop { background: var(--scrim); }
 .t-dlg:is([data-open], [data-closed]) { transition: opacity var(--dur-in) var(--ease), transform var(--dur-in) var(--ease); }
