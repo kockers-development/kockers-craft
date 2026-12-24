@@ -125,6 +125,13 @@ describe("kit стиля kockers-stardust", () => {
     }
   });
 
+  it("все переменные из kockers.css объявлены", () => {
+    const css = read("kit/kockers.css");
+    const fromBaseUi = ["--accordion-panel-height", "--anchor-width", "--available-height"];
+    const known = new Set([...(read("kit/tokens.css") + css + read("kit/kockers.js")).matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map((m) => m[1]));
+    for (const m of css.matchAll(/var\((--[\w-]+)\)/g)) assert.ok(known.has(m[1]) || fromBaseUi.includes(m[1]), m[1]);
+  });
+
   it("init и add ставят движок точек вместе с набором, чужой акцент отклоняется", () => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "kc-stardust-"));
     try {

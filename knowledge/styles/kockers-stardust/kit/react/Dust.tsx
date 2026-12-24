@@ -21,7 +21,7 @@ function api(): DustApi | undefined {
 }
 
 export function Dust(props: DustProps) {
-  return createElement("kockers-dust", { ...props, "aria-hidden": "true" });
+  return createElement("kockers-dust", { ...props, "aria-hidden": "true", suppressHydrationWarning: true });
 }
 
 export function scatter(target: Element | null): Promise<void> {

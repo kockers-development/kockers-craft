@@ -5,6 +5,8 @@
   const TAU = Math.PI * 2;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => calm.matches;
+  const forced = matchMedia("(forced-colors: active)");
+  const SYSTEM = { accent: "Highlight", danger: "CanvasText", line: "GrayText" };
   const noise = (i) => {
     const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     return v - Math.floor(v);
@@ -199,6 +201,7 @@
       return { key: `d${i}`, x: inset + i * gap, y: h / 2, r: full ? 3 + lift : 1.4, tone: full ? "accent" : "dim" };
     });
   }
+  const flip = (d, points) => (getComputedStyle(d).direction === "rtl" ? points.map((p) => ({ ...p, x: d.w - p.x })) : points);
   function orbit(d, t, radius, r) {
     const n = d.items.length;
     d.items.forEach((p, i) => {
@@ -228,11 +231,27 @@
       },
     },
     segment: {
-      host: ".t-seg", attrs: ["aria-pressed", "aria-selected", "class"], subtree: true, stiffness: 125, damping: 22,
-      width: (d) => d.host.scrollWidth,
+      host: ".t-seg", attrs: ["aria-pressed", "aria-selected", "class"], subtree: true, children: true, stiffness: 125, damping: 22,
+      setup(d) {
+        d.known = new WeakSet();
+        d.parts = new ResizeObserver(() => d.queue());
+        d.watchers.push(d.parts);
+      },
+      width(d) {
+        d.canvas.style.width = "0px";
+        const w = d.host.scrollWidth;
+        d.canvas.style.width = `${w}px`;
+        return w;
+      },
       points(d) {
+        for (const n of d.host.children) {
+          if (n === d || d.known.has(n)) continue;
+          d.known.add(n);
+          d.parts.observe(n);
+        }
         const on = [...d.host.children].find((n) => n !== d && isOn(n));
-        d.goal = on ? { l: on.offsetLeft, r: on.offsetLeft + on.offsetWidth, y: on.offsetTop + on.offsetHeight / 2, h: on.offsetHeight, pad: parseFloat(getComputedStyle(on).paddingLeft) } : null;
+        const left = on ? on.offsetLeft - (getComputedStyle(d).direction === "rtl" ? Math.min(0, d.clientWidth - d.w) : 0) : 0;
+        d.goal = on ? { l: left, r: left + on.offsetWidth, y: on.offsetTop + on.offsetHeight / 2, h: on.offsetHeight, pad: parseFloat(getComputedStyle(on).paddingLeft) } : null;
         if (!d.goal) d.spot = null;
         else if (!d.spot || d.wide !== d.w || still()) d.spot = { ...d.goal, vl: 0, vr: 0 };
         else Object.assign(d.spot, { y: d.goal.y, h: d.goal.h, pad: d.goal.pad });
@@ -267,7 +286,7 @@
       host: '[role="progressbar"]', attrs: ["aria-valuenow", "aria-valuemax"], stiffness: 220, damping: 24,
       points(d) {
         const at = d.host.hasAttribute("aria-valuenow") ? ratio(+d.host.getAttribute("aria-valuenow"), +(d.host.getAttribute("aria-valuemin") ?? 0), +(d.host.getAttribute("aria-valuemax") ?? 100)) : 0;
-        return track(d.w, d.h, at, 5, at > 0 && at < 1);
+        return flip(d, track(d.w, d.h, at, 5, at > 0 && at < 1));
       },
       loop: (d) => (d.host.hasAttribute("aria-valuenow") ? null : (t) => {
         d.items.forEach((p, i) => {
@@ -285,7 +304,7 @@
         const at = ratio(+input.value, +(input.min || 0), +(input.max || 100));
         const x = 12 + at * (d.w - 24);
         const tone = input.disabled ? "dim" : "fg";
-        return [...track(d.w, d.h, at, 12), ...cluster(x, d.h / 2, 9, 24, 1.6, tone).map((p, i) => ({ ...p, key: `t${i}` }))];
+        return flip(d, [...track(d.w, d.h, at, 12), ...cluster(x, d.h / 2, 9, 24, 1.6, tone).map((p, i) => ({ ...p, key: `t${i}` }))]);
       },
     },
     state: {
@@ -401,18 +420,22 @@
       height: (d) => d.room || d.tall,
       points(d) {
         const root = d.getBoundingClientRect();
+        const zoom = root.width / d.clientWidth || 1;
+        const rtl = getComputedStyle(d).direction === "rtl";
         return d.rows.flatMap(({ row, key, n, box }) => {
           const at = box.getBoundingClientRect();
-          return Array.from({ length: n }, (_, i) => ({ key: `${key}:${i}`, x: at.left - root.left + (i % d.per) * 10 + 4, y: at.top - root.top + Math.floor(i / d.per) * 10 + 5, r: 3.5, tone: `dust-${row.dataset.tone || 1}` }));
+          return Array.from({ length: n }, (_, i) => ({ key: `${key}:${i}`, x: rtl ? (at.right - root.left) / zoom - (i % d.per) * 10 - 4 : (at.left - root.left) / zoom + (i % d.per) * 10 + 4, y: (at.top - root.top) / zoom + Math.floor(i / d.per) * 10 + 5, r: 3.5, tone: `dust-${row.dataset.tone || 1}` }));
         });
       },
     },
   };
 
+  const owners = new WeakMap();
   const seen = new IntersectionObserver((entries) => {
     for (const e of entries) {
-      e.target.shown = e.isIntersecting;
-      if (e.isIntersecting) e.target.appear();
+      const d = owners.get(e.target);
+      d.shown = e.isIntersecting;
+      if (e.isIntersecting) d.appear();
     }
   });
   const sized = new ResizeObserver((entries) => {
@@ -437,7 +460,7 @@
       this.off = new AbortController();
       this.watchers = [];
       const kind = KINDS[this.getAttribute("kind")];
-      this.kind = kind;
+      this.spec = kind;
       this.host = kind?.host ? this.closest(kind.host) : this;
       if (!kind || !this.host) return;
       const on = (node, type, run) => node.addEventListener(type, run, { signal: this.off.signal, passive: true });
@@ -445,6 +468,7 @@
       if (kind.form) {
         for (const type of ["input", "change"]) on(document, type, () => this.sync());
         on(document, "reset", () => setTimeout(() => this.sync()));
+        this.watch(this.host, ["min", "max", "disabled", "checked", "value"], { subtree: true, children: true });
       }
       if (kind.pointer) {
         const zone = this.parentElement;
@@ -469,7 +493,9 @@
           this.sync(true);
         }, () => {});
       }
-      seen.observe(this);
+      this.area = kind.width ? this.host : this;
+      owners.set(this.area, this);
+      seen.observe(this.area);
       sized.observe(this);
     }
 
@@ -478,7 +504,8 @@
       for (const w of this.watchers ?? []) w.disconnect();
       clearTimeout(this.timer);
       this.timer = 0;
-      seen.unobserve(this);
+      if (this.area) seen.unobserve(this.area);
+      this.mouse = null;
       sized.unobserve(this);
       all.delete(this);
       live.delete(this);
@@ -487,7 +514,7 @@
     }
 
     attributeChangedCallback(name, before, after) {
-      if (!this.isConnected || before === after || !this.kind) return;
+      if (!this.isConnected || before === after || !this.spec) return;
       if (name === "kind") {
         this.disconnectedCallback();
         this.connectedCallback();
@@ -516,21 +543,20 @@
     }
 
     measure() {
-      const w = this.kind.width?.(this) || this.clientWidth;
-      const h = this.kind.height?.(this) || this.clientHeight;
+      const w = this.spec.width?.(this) || this.clientWidth;
+      const h = this.spec.height?.(this) || this.clientHeight;
       const dpr = Math.min(devicePixelRatio || 1, 2);
       if (w === this.w && h === this.h && dpr === this.dpr) return false;
       Object.assign(this, { w, h, dpr });
-      if (this.kind.width) this.canvas.style.width = `${w}px`;
-      if (this.kind.height) this.canvas.style.height = `${h}px`;
+      if (this.spec.height) this.canvas.style.height = `${h}px`;
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
       return true;
     }
 
     fit() {
-      if (!this.kind || !this.host) return;
-      this.kind.prepare?.(this);
+      if (!this.spec || !this.host) return;
+      this.spec.prepare?.(this);
       const { w, ready } = this;
       if (!this.measure() && ready) return;
       this.ready = true;
@@ -539,23 +565,23 @@
     }
 
     appear() {
-      if (this.kind?.gather && !this.formed && !this.timer) {
+      if (this.spec?.gather && !this.formed && !this.timer) {
         this.timer = setTimeout(() => {
           this.formed = true;
           this.sync();
-        }, this.kind.gather);
+        }, this.spec.gather);
       }
       start(this);
     }
 
     sync(instant = false) {
-      if (!this.kind || !this.host) return;
+      if (!this.spec || !this.host) return;
       this.palette = null;
-      this.kind.prepare?.(this);
+      this.spec.prepare?.(this);
       const resized = this.measure();
       if (!this.w || !this.h) return;
-      this.loop = still() ? null : (this.kind.loop?.(this) ?? null);
-      this.apply(this.kind.points(this), instant || still() || !this.items.length);
+      this.loop = still() ? null : (this.spec.loop?.(this) ?? null);
+      this.apply(this.spec.points(this), instant || still() || !this.items.length);
       if (instant || resized) this.draw();
       start(this);
     }
@@ -599,11 +625,11 @@
     step(dt, now) {
       if (!this.w || !this.shown || !this.isConnected) return false;
       this.loop?.(now);
-      const { stiffness, damping } = this.kind;
+      const { stiffness, damping } = this.spec;
       const parts = Math.max(1, Math.ceil(dt / 0.009));
       const h = dt / parts;
       const m = still() ? null : this.mouse;
-      let moving = Boolean(this.loop) || Boolean(this.kind.tick?.(this, dt));
+      let moving = Boolean(this.loop) || Boolean(this.spec.tick?.(this, dt));
       for (const p of this.items) {
         const k = stiffness * p.k;
         const c = damping * Math.sqrt(p.k);
@@ -628,15 +654,16 @@
         const ease = 1 - Math.exp(-dt * 14);
         p.r += (p.tr - p.r) * ease;
         p.a += (p.ta - p.a) * ease;
-        if (Math.abs(p.vx) + Math.abs(p.vy) > 1.5 || Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.2 || Math.abs(p.tr - p.r) > 0.03 || Math.abs(p.ta - p.a) > 0.02) moving = true;
+        if (Math.abs(p.vx) + Math.abs(p.vy) > 1.5 || (!m && Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 0.2) || Math.abs(p.tr - p.r) > 0.03 || Math.abs(p.ta - p.a) > 0.02) moving = true;
       }
       this.items = this.items.filter((p) => !p.gone || p.a > 0.02);
-      if (!moving) for (const p of this.items) Object.assign(p, { x: p.tx, y: p.ty, r: p.tr, a: p.ta, vx: 0, vy: 0 });
+      if (!moving) for (const p of this.items) Object.assign(p, m ? {} : { x: p.tx, y: p.ty }, { r: p.tr, a: p.ta, vx: 0, vy: 0 });
       this.draw();
       return moving;
     }
 
     color(tone) {
+      if (forced.matches) return SYSTEM[tone] ?? "CanvasText";
       this.palette = this.palette ?? { css: getComputedStyle(this) };
       return (this.palette[tone] ??= tone === "ink" ? this.palette.css.color : this.palette.css.getPropertyValue(`--${tone}`).trim());
     }
@@ -662,14 +689,12 @@
   }
 
   function refresh() {
-    for (const d of all) {
-      d.palette = null;
-      if (d.kind.tick) d.sync();
-      start(d);
-    }
+    for (const d of all) d.sync();
   }
-  new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
+  new MutationObserver(refresh).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-theme"] });
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", refresh);
+  forced.addEventListener("change", refresh);
   calm.addEventListener("change", () => all.forEach((d) => d.sync(true)));
 
   function shatter(target, back) {
@@ -705,7 +730,8 @@
         const oy = Math.max(0, round - by, by - (box.height - round));
         if (Math.hypot(ox, oy) > round && round > 0) continue;
         const i = y * cols + x;
-        bits.push({ x: bleed + bx, y: bleed + by, c: `rgb(${px[i * 4]},${px[i * 4 + 1]},${px[i * 4 + 2]})`, late: (x / cols) * 0.45 + noise(i) * 0.15, dx: 30 + noise(i + 1) * 70, dy: noise(i + 2) * 70 - 70, s: noise(i + 3) * 6 });
+        if (px[i * 4 + 3] < 8) continue;
+        bits.push({ o: px[i * 4 + 3] / 255, x: bleed + bx, y: bleed + by, c: `rgb(${px[i * 4]},${px[i * 4 + 1]},${px[i * 4 + 2]})`, late: (x / cols) * 0.45 + noise(i) * 0.15, dx: 30 + noise(i + 1) * 70, dy: noise(i + 2) * 70 - 70, s: noise(i + 3) * 6 });
       }
     }
     const root = target.closest("dialog") ?? document.body;
@@ -728,7 +754,7 @@
       for (const b of bits) {
         const k = Math.max(0, Math.min(1, (u - b.late) / 0.4));
         if (k >= 1) continue;
-        c.globalAlpha = 1 - k * k;
+        c.globalAlpha = (1 - k * k) * b.o;
         c.fillStyle = b.c;
         const size = cell * (1.06 - k * 0.55);
         if (k === 0) c.fillRect(b.x - size / 2, b.y - size / 2, size, size);
@@ -755,11 +781,18 @@
     });
   }
 
+  const veils = new WeakMap();
   function gather(target) {
     const flight = shatter(target, true);
-    target.style.visibility = "hidden";
+    const held = veils.get(target) ?? { count: 0, before: target.style.opacity };
+    held.count += 1;
+    veils.set(target, held);
+    target.style.opacity = "0";
     return flight.finally(() => {
-      target.style.visibility = "";
+      held.count -= 1;
+      if (held.count) return;
+      veils.delete(target);
+      target.style.opacity = held.before;
     });
   }
 
