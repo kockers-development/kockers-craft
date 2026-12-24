@@ -87,29 +87,26 @@
     },
   };
 
-  function halftone(x, y, w, h, labelW, tone) {
+  function field(x, y, w, h, labelW, tone, dir = 0) {
+    const gap = 4;
+    const edge = 1.4;
+    const cap = h / 2 - 1.5;
+    const flat = Math.max(0, w / 2 - h / 2);
+    const rows = Math.floor((cap - edge) / (gap * 0.87));
     const out = [];
-    [[3, 1.9], [7.6, 1.35], [11.6, 0.85]].forEach(([inset, r], ring) => {
-      const cap = h / 2 - inset;
-      const flat = Math.max(0, w - h);
-      const total = flat * 2 + TAU * cap;
-      const n = Math.round(total / 4.8);
-      for (let i = 0; i < n; i++) {
-        let s = (i / n) * total;
-        let px;
-        let py;
-        const arc = Math.PI * cap;
-        if (s < flat) [px, py] = [s - flat / 2, -cap];
-        else if ((s -= flat) < arc) [px, py] = [flat / 2 + Math.sin(s / cap) * cap, -Math.cos(s / cap) * cap];
-        else if ((s -= arc) < flat) [px, py] = [flat / 2 - s, cap];
-        else {
-          s -= flat;
-          [px, py] = [-flat / 2 - Math.sin(s / cap) * cap, Math.cos(s / cap) * cap];
-        }
-        if (Math.abs(px) < labelW / 2 + r && Math.abs(py) < 7 + r) continue;
-        out.push({ key: `${ring}:${i}`, x: x + w / 2 + px, y: y + h / 2 + py, r, tone });
+    for (let row = -rows; row <= rows; row++) {
+      const py = row * gap * 0.87;
+      const reach = flat + Math.sqrt((cap - edge) ** 2 - py * py);
+      const last = Math.round((reach * 2) / gap);
+      for (let col = 0; col <= last; col++) {
+        const px = -reach + (col / last) * reach * 2;
+        const lead = 0.5 + (dir * px) / w;
+        const i = out.length;
+        const away = Math.hypot(Math.max(0, Math.abs(px) - labelW / 2), Math.max(0, Math.abs(py) - 7));
+        const r = edge + 1.3 * Math.max(0, 1 - away / 8);
+        out.push({ key: `${row}:${col}`, x: x + w / 2 + px, y: y + h / 2 + py, r, tone, ...(dir ? { k: 0.5 + lead * 0.9 + noise(i) * 0.35 } : {}) });
       }
-    });
+    }
     return out;
   }
 
@@ -227,14 +224,17 @@
       },
     },
     segment: {
-      host: ".t-seg", attrs: ["aria-pressed", "aria-selected", "class"], subtree: true, stiffness: 210, damping: 25,
+      host: ".t-seg", attrs: ["aria-pressed", "aria-selected", "class"], subtree: true, stiffness: 125, damping: 22,
       width: (d) => d.host.scrollWidth,
       points(d) {
         const on = [...d.host.children].find((n) => n !== d && isOn(n));
         if (!on) return [];
+        const center = on.offsetLeft + on.offsetWidth / 2;
+        const dir = Math.sign(center - (d.center ?? center));
+        d.center = center;
         const pads = getComputedStyle(on);
-        const label = on.offsetWidth - parseFloat(pads.paddingLeft) - parseFloat(pads.paddingRight) + 6;
-        return halftone(on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight, label, "accent");
+        const label = on.offsetWidth - parseFloat(pads.paddingLeft) - parseFloat(pads.paddingRight);
+        return field(on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight, label, "dust-field", dir);
       },
     },
     progress: {
@@ -354,7 +354,25 @@
         const per = Math.max(10, Math.floor((d.rows[0]?.box.clientWidth ?? 0) / 100) * 10);
         for (const r of d.rows) r.box.style.height = `${Math.max(1, Math.ceil(r.n / per)) * 10}px`;
         d.per = per;
+        const list = d.host.querySelector("ul");
+        const next = list?.offsetHeight ?? 0;
+        const width = d.host.clientWidth;
+        const from = d.grow ? d.host.offsetHeight : d.tall;
+        if (d.wide === width && from && next !== d.tall && !still()) {
+          d.grow?.cancel();
+          const grow = d.host.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${next}px`, overflow: "clip" }], { duration: 360, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+          d.grow = grow;
+          d.room = Math.max(from, next);
+          grow.onfinish = () => {
+            d.grow = null;
+            d.room = 0;
+            d.fit();
+          };
+        }
+        d.tall = next;
+        d.wide = width;
       },
+      height: (d) => d.room || d.tall,
       points(d) {
         const root = d.getBoundingClientRect();
         return d.rows.flatMap(({ row, key, n, box }) => {
@@ -473,11 +491,12 @@
 
     measure() {
       const w = this.kind.width?.(this) || this.clientWidth;
-      const h = this.clientHeight;
+      const h = this.kind.height?.(this) || this.clientHeight;
       const dpr = Math.min(devicePixelRatio || 1, 2);
       if (w === this.w && h === this.h && dpr === this.dpr) return false;
       Object.assign(this, { w, h, dpr });
       if (this.kind.width) this.canvas.style.width = `${w}px`;
+      if (this.kind.height) this.canvas.style.height = `${h}px`;
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
       return true;
@@ -486,9 +505,11 @@
     fit() {
       if (!this.kind || !this.host) return;
       this.kind.prepare?.(this);
-      if (!this.measure() && this.ready) return;
+      const { w, ready } = this;
+      if (!this.measure() && ready) return;
       this.ready = true;
-      this.sync(true);
+      this.sync(!ready || w !== this.w);
+      this.draw();
     }
 
     appear() {
@@ -505,11 +526,11 @@
       if (!this.kind || !this.host) return;
       this.palette = null;
       this.kind.prepare?.(this);
-      this.measure();
+      const resized = this.measure();
       if (!this.w || !this.h) return;
       this.loop = still() ? null : (this.kind.loop?.(this) ?? null);
       this.apply(this.kind.points(this), instant || still() || !this.items.length);
-      if (instant) this.draw();
+      if (instant || resized) this.draw();
       start(this);
     }
 
@@ -528,6 +549,7 @@
         p.key = t.key ?? i;
         p.group = t.group;
         p.tone = t.tone;
+        p.k = t.k ?? p.k;
         p.tx = t.x;
         p.ty = t.y;
         p.tr = t.r;
@@ -735,5 +757,5 @@
 
   customElements.define("kockers-dust", KockersDust);
   window.Kockers = window.Kockers ?? {};
-  window.Kockers.dust = { scatter: (target) => shatter(target, false), gather, run, refresh, active: () => live.size, figures: FIGURES, halftone, match };
+  window.Kockers.dust = { scatter: (target) => shatter(target, false), gather, run, refresh, active: () => live.size, figures: FIGURES, field, match };
 })();
