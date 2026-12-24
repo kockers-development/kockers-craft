@@ -1266,9 +1266,9 @@ function readPackageVersion(rootDir) {
     }
   } catch {
   }
-  return "2.5.0";
+  return "2.6.0";
 }
-function buildEmptyIndex(version = "2.5.0") {
+function buildEmptyIndex(version = "2.6.0") {
   return {
     version,
     builtAt: (/* @__PURE__ */ new Date()).toISOString(),
