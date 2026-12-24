@@ -209,6 +209,92 @@ describe("UI HTTP server API and security", () => {
     assert.ok([400, 403, 404].includes(resEncodedWoff.status));
   });
 
+  it("serves the style cover, the book and the kit next to it", async () => {
+    assert.ok(started);
+    const styleDir = path.join(tempRoot, "knowledge", "styles", "kockers-stardust");
+    fs.writeFileSync(path.join(styleDir, "cover.webp"), "cover");
+    fs.rmSync(path.join(styleDir, "book"), { recursive: true, force: true });
+    fs.mkdirSync(path.join(styleDir, "book", "img"), { recursive: true });
+    fs.writeFileSync(path.join(styleDir, "book", "index.html"), "<!doctype html><title>Книга</title>");
+    fs.writeFileSync(path.join(styleDir, "book", "img", "a.svg"), "<svg/>");
+    fs.writeFileSync(path.join(styleDir, "book", "notes.txt"), "черновик");
+
+    const get = (p: string) => fetch(`${started?.url}${p}`, { redirect: "manual" });
+    const cover = await get("/styles/kockers-stardust/cover.webp");
+    assert.equal(cover.status, 200);
+    assert.equal(cover.headers.get("content-type"), "image/webp");
+    assert.equal(await cover.text(), "cover");
+
+    const book = await get("/books/kockers-stardust/?theme=light");
+    assert.equal(book.status, 200);
+    assert.match(book.headers.get("content-type") ?? "", /^text\/html/);
+    assert.equal(book.headers.get("content-security-policy"), "frame-ancestors 'self'");
+    assert.match(await book.text(), /Книга/);
+
+    const bare = await get("/books/kockers-stardust?theme=light");
+    assert.equal(bare.status, 302);
+    assert.equal(bare.headers.get("location"), "/books/kockers-stardust/?theme=light");
+
+    assert.match((await get("/books/kockers-stardust/img/a.svg")).headers.get("content-type") ?? "", /^image\/svg/);
+    assert.match((await get("/books/kockers-stardust/kit/tokens.css")).headers.get("content-type") ?? "", /^text\/css/);
+
+    const data = (await (await get("/api/data")).json()) as { styles: Array<{ id: string; cover?: boolean; book?: boolean }> };
+    const stardust = data.styles.find((s) => s.id === "kockers-stardust");
+    assert.equal(stardust?.cover, true);
+    assert.equal(stardust?.book, true);
+
+    for (const missing of [
+      "/books/kockers-stardust/none.html",
+      "/books/kockers-stardust/img/",
+      "/books/kockers-stardust/img",
+      "/books/kockers-stardust/notes.txt",
+      "/books/no-such-style/",
+      "/styles/no-such-style/cover.webp",
+      "/styles/kockers-stardust/style.json",
+    ]) {
+      assert.equal((await get(missing)).status, 404, missing);
+    }
+  });
+
+  it("keeps book routes inside the style folder and behind the Host check", async () => {
+    assert.ok(started);
+    const port = started.port;
+    const rawGet = (rawPath: string, host = `127.0.0.1:${port}`) =>
+      new Promise<{ status: number; body: string }>((resolve, reject) => {
+        http
+          .request({ hostname: "127.0.0.1", port, path: rawPath, headers: { Host: host } }, (res) => {
+            let body = "";
+            res.setEncoding("utf8");
+            res.on("data", (chunk: string) => (body += chunk));
+            res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+          })
+          .on("error", reject)
+          .end();
+      });
+
+    for (const escape of [
+      "/books/kockers-stardust/../style.json",
+      "/books/kockers-stardust/%2e%2e/style.json",
+      "/books/kockers-stardust/..%2Fstyle.json",
+      "/books/kockers-stardust/%2e%2e%2fstyle.json",
+      "/books/kockers-stardust/..%5Cstyle.json",
+      "/books/kockers-stardust/kit/..%2Fstyle.json",
+      "/books/kockers-stardust/kit%2F..%2F..%2Fkockers-soft-minimal%2Fstyle.json",
+      "/books/..%2Fstyles%2Fkockers-stardust/style.json",
+      "/books/%2e%2e/%2e%2e/package.json",
+      "/books/kockers-stardust/%00index.html",
+      "/books/kockers-stardust/%E0%A4%A",
+      "/styles/..%2F..%2Fstyles%2Fkockers-stardust/cover.webp",
+    ]) {
+      const res = await rawGet(escape);
+      assert.ok([400, 404].includes(res.status), `${escape}: ${res.status}`);
+      assert.doesNotMatch(res.body, /tagline|"version"/, escape);
+    }
+
+    assert.equal((await rawGet("/books/kockers-stardust/", "evil.example")).status, 403);
+    assert.equal((await rawGet("/styles/kockers-stardust/cover.webp", "evil.example")).status, 403);
+  });
+
   it("POST /api/entries and DELETE /api/entries create and remove an entry in temp copy", async () => {
     assert.ok(started);
     const testId = "principles/ui-server-smoke-entry";

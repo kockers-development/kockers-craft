@@ -440,6 +440,20 @@ export function validateStyleRecord(
   if (!isNonEmptyString(styleJson.previewPreset)) {
     errors.push({ file: styleFile, message: "Отсутствует поле previewPreset" });
   }
+  for (const key of ["law", "boundary"] as const) {
+    if (styleJson[key] !== undefined && !isNonEmptyString(styleJson[key])) {
+      errors.push({ file: styleFile, message: `Поле ${key} должно быть непустой строкой` });
+    }
+  }
+  if (
+    styleJson.signature !== undefined &&
+    (!isStringArray(styleJson.signature) || styleJson.signature.length === 0)
+  ) {
+    errors.push({ file: styleFile, message: "Поле signature должно быть непустым массивом строк" });
+  }
+  if (styleJson.coverTone !== undefined && styleJson.coverTone !== "dark" && styleJson.coverTone !== "light") {
+    errors.push({ file: styleFile, message: "coverTone должен быть dark или light" });
+  }
 
   let darkPalette: StyleColorSet | undefined;
   let lightPalette: StyleColorSet | undefined;
@@ -531,6 +545,14 @@ export function validateStyleRecord(
       tokensCss: tokensCss.trim(),
       tokensJson: tokensJson as Record<string, unknown>,
       dirPath,
+      ...(styleJson.law !== undefined ? { law: (styleJson.law as string).trim() } : {}),
+      ...(styleJson.boundary !== undefined ? { boundary: (styleJson.boundary as string).trim() } : {}),
+      ...(styleJson.signature !== undefined
+        ? { signature: (styleJson.signature as string[]).map((s) => s.trim()) }
+        : {}),
+      ...(styleJson.coverTone !== undefined
+        ? { coverTone: styleJson.coverTone as StyleDefinition["coverTone"] }
+        : {}),
     },
   };
 }
@@ -746,12 +768,18 @@ export function loadKnowledge(
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
+          if (fs.existsSync(path.join(styleAbsDir, "cover.webp"))) validatedStyle.style.cover = true;
+          if (fs.existsSync(path.join(styleAbsDir, "book", "index.html"))) validatedStyle.style.book = true;
           const registryPath = path.join(styleAbsDir, "kit", "registry.json");
           if (fs.existsSync(registryPath)) {
-            const core = (JSON.parse(fs.readFileSync(registryPath, "utf8")) as { core?: { files?: string[]; compose?: unknown } }).core;
+            const { core, components } = JSON.parse(fs.readFileSync(registryPath, "utf8")) as {
+              core?: { files?: string[]; compose?: unknown };
+              components?: { react?: unknown; html?: unknown }[];
+            };
             validatedStyle.style.kit = true;
             validatedStyle.style.kitStacks = [
-              ...(core?.files?.length ? ["react", "html"] : []),
+              ...(core?.files?.length && components?.some((c) => c.react) ? ["react"] : []),
+              ...(core?.files?.length ? ["html"] : []),
               ...(core?.compose ? ["android-compose"] : []),
             ];
           }

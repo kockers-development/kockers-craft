@@ -10,17 +10,16 @@ import type {
   ProjectProfile,
   ProjectScope,
   StyleColorSet,
-  StyleDefinition,
 } from "../src/core/types.js";
 import {
   type NotifyFn,
   createIcon,
   h,
   renderAntiPatternDemo,
-  renderStyleScene,
   renderTextComparePair,
 } from "./demos.js";
-import { renderComponentsView, renderKitScene } from "./components-view.js";
+import { renderComponentsView } from "./components-view.js";
+import { renderStylesView } from "./styles-view.js";
 
 export type TabId = "catalog" | "anti-patterns" | "styles" | "components" | "projects";
 export type EnvMode = "local" | "mcp" | "standalone";
@@ -36,6 +35,7 @@ export type PlatformFilter =
 export type ProjectScopeFilter = "all" | ProjectScope;
 export type ProjectModeFilter = "all" | ProjectDesignMode;
 export type StyleSubtab = "tokens" | "principles" | "guide";
+export type StyleView = "book" | "reference";
 
 export type ProjectFormValues = Omit<ProjectProfile, "updated">;
 
@@ -90,6 +90,8 @@ export interface UiState {
   kindFilter: KindFilter;
   platformFilter: PlatformFilter;
   openEntryId: string | null;
+  openStyleId: string | null;
+  styleViews: Record<string, StyleView>;
   styleThemes: Record<string, "dark" | "light">;
   styleSubtabs: Record<string, StyleSubtab>;
   gitStatus: GitStatus;
@@ -118,6 +120,9 @@ export interface AppActions {
   onOpenProjectDeleteConfirm: (project: ProjectProfile) => void;
   onOpenStyleCreator: () => void;
   onCloseModal: () => void;
+  onOpenStyle: (styleId: string) => void;
+  onCloseStyle: () => void;
+  onStyleViewChange: (styleId: string, view: StyleView) => void;
   onStyleThemeToggle: (styleId: string, theme: "dark" | "light") => void;
   onStyleSubtabChange: (styleId: string, subtab: StyleSubtab) => void;
   onCopyText: (text: string, label: string) => void;
@@ -231,7 +236,7 @@ const PROJECT_STATUS_DOT_CLASS: Record<ProjectDesignStatus, string> = {
   frozen: "",
 };
 
-const COLOR_TOKEN_LABELS: Record<keyof StyleColorSet, string> = {
+export const COLOR_TOKEN_LABELS: Record<keyof StyleColorSet, string> = {
   ground: "Фон окна",
   surface: "Карточка",
   raised: "Карман",
@@ -302,7 +307,7 @@ export function filterCatalogEntries(state: UiState): KnowledgeEntry[] {
   });
 }
 
-function appendInlineMarkdown(parent: HTMLElement, text: string): void {
+export function appendInlineMarkdown(parent: HTMLElement, text: string): void {
   const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -906,288 +911,6 @@ function renderAntiPatternsView(state: UiState, actions: AppActions): HTMLElemen
     wrap.appendChild(compactGrid);
   }
 
-  return wrap;
-}
-
-function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
-  const wrap = h("div", { className: "main-inner" });
-  const heading = h("h1", { className: "section-title" });
-  heading.append(document.createTextNode("Стили "), h("b", { text: "дизайна" }));
-
-  const headRight =
-    state.mode === "local" && state.writable
-      ? h(
-          "button",
-          {
-            className: "btn btn--primary",
-            attrs: { type: "button" },
-            onClick: actions.onOpenStyleCreator,
-          },
-          createIcon("plus", 16),
-          "Новый стиль",
-        )
-      : null;
-
-  wrap.appendChild(
-    h(
-      "div",
-      { className: "section-head" },
-      h(
-        "div",
-        null,
-        heading,
-        h("p", {
-          className: "section-lead",
-          text: "Живые интерактивные витрины подстилей с независимым переключением темы, копированием токенов и полным гайдом.",
-        }),
-      ),
-      headRight,
-    ),
-  );
-
-  const list = h("div", { className: "styles-list" });
-  for (const style of state.index.styles) {
-    const previewTheme = state.styleThemes[style.id] ?? state.theme;
-    const subtab = state.styleSubtabs[style.id] ?? "tokens";
-    const card = h("article", { className: "style-showcase" });
-
-    const themeSeg = h(
-      "div",
-      { className: "seg", attrs: { role: "group", "aria-label": `Тема витрины ${style.name}` } },
-      h("button", {
-        className: `seg__btn${previewTheme === "dark" ? " is-active" : ""}`,
-        text: "Тёмная",
-        attrs: { type: "button" },
-        onClick: () => actions.onStyleThemeToggle(style.id, "dark"),
-      }),
-      h("button", {
-        className: `seg__btn${previewTheme === "light" ? " is-active" : ""}`,
-        text: "Светлая",
-        attrs: { type: "button" },
-        onClick: () => actions.onStyleThemeToggle(style.id, "light"),
-      }),
-    );
-
-    const statusText =
-      style.status === "stable" ? "Стабильный" : style.status === "draft" ? "Черновик" : "Пользовательский";
-
-    card.appendChild(
-      h(
-        "div",
-        { className: "style-showcase__head" },
-        h(
-          "div",
-          null,
-          h(
-            "div",
-            { className: "style-showcase__title-row" },
-            h("h2", { className: "style-showcase__name", text: style.name }),
-            h("span", { className: "tag-pill tag-pill--mono", text: style.id }),
-            h("span", { className: "tag-pill tag-pill--accent", text: statusText }),
-          ),
-          h("p", { className: "style-showcase__tagline", text: style.tagline }),
-        ),
-        themeSeg,
-      ),
-    );
-
-    card.appendChild(renderKitScene(style.id, previewTheme) ?? renderStyleScene(style, previewTheme, actions.notify));
-
-    const subSeg = h(
-      "div",
-      { className: "seg", attrs: { role: "tablist", "aria-label": `Разделы стиля ${style.name}` } },
-      h("button", {
-        className: `seg__btn${subtab === "tokens" ? " is-active" : ""}`,
-        text: "Токены",
-        attrs: { type: "button", role: "tab", "aria-selected": String(subtab === "tokens") },
-        onClick: () => actions.onStyleSubtabChange(style.id, "tokens"),
-      }),
-      h("button", {
-        className: `seg__btn${subtab === "principles" ? " is-active" : ""}`,
-        text: "Принципы и применимость",
-        attrs: { type: "button", role: "tab", "aria-selected": String(subtab === "principles") },
-        onClick: () => actions.onStyleSubtabChange(style.id, "principles"),
-      }),
-      h("button", {
-        className: `seg__btn${subtab === "guide" ? " is-active" : ""}`,
-        text: "Гайд и CSS",
-        attrs: { type: "button", role: "tab", "aria-selected": String(subtab === "guide") },
-        onClick: () => actions.onStyleSubtabChange(style.id, "guide"),
-      }),
-    );
-
-    card.appendChild(subSeg);
-
-    if (subtab === "tokens") {
-      const swatches = h("div", { className: "swatch-grid" });
-      const palette = style.palette[previewTheme];
-      for (const [key, hex] of Object.entries(palette) as Array<[keyof StyleColorSet, string]>) {
-        let copiedTimer: number | null = null;
-        const hexEl = h("span", { className: "swatch-btn__hex", text: hex });
-        const swatchBtn = h(
-          "button",
-          {
-            className: "swatch-btn",
-            attrs: { type: "button", "aria-label": `Копировать цвет ${key} ${hex}` },
-            onClick: () => {
-              actions.onCopyText(hex, `Скопирован цвет ${hex}`);
-              swatchBtn.classList.add("is-copied");
-              hexEl.textContent = "Скопировано";
-              if (copiedTimer !== null) window.clearTimeout(copiedTimer);
-              copiedTimer = window.setTimeout(() => {
-                copiedTimer = null;
-                swatchBtn.classList.remove("is-copied");
-                hexEl.textContent = hex;
-              }, 1200);
-            },
-          },
-          h("span", { className: "swatch-btn__dot", style: { background: hex } }),
-          h(
-            "span",
-            { className: "swatch-btn__meta" },
-            h("span", { className: "swatch-btn__name", text: COLOR_TOKEN_LABELS[key] ?? key }),
-            hexEl,
-          ),
-        );
-        swatches.appendChild(swatchBtn);
-      }
-
-      const radiiBox = h("div", { className: "radii-pills" });
-      for (const [rKey, rVal] of Object.entries(style.radii)) {
-        radiiBox.appendChild(
-          h(
-            "div",
-            { className: "radius-item" },
-            h("span", { className: "radius-item__box", style: { borderRadius: rVal } }),
-            h(
-              "div",
-              { className: "radius-item__meta" },
-              h("span", { className: "radius-item__name", text: rKey }),
-              h("span", { className: "radius-item__val", text: rVal }),
-            ),
-          ),
-        );
-      }
-
-      const motionList = h("ul", { className: "plain-list" });
-      const motionPhilLi = h("li");
-      appendInlineMarkdown(motionPhilLi, style.motion.philosophy);
-      motionList.appendChild(motionPhilLi);
-      for (const [k, v] of Object.entries(style.motion.curves)) {
-        motionList.appendChild(h("li", { text: `${k}: ${v}` }));
-      }
-      if (Object.keys(style.motion.durations).length > 0) {
-        const durLine = Object.entries(style.motion.durations)
-          .map(([k, v]) => `${k} ${v}`)
-          .join(" · ");
-        motionList.appendChild(h("li", { text: `Длительности: ${durLine}` }));
-      }
-
-      const typoNotesEl = h("div", { className: "plain-list", style: { color: "var(--dim)", fontSize: "13px", paddingLeft: "0" } });
-      appendInlineMarkdown(typoNotesEl, style.typography.notes);
-
-      card.appendChild(swatches);
-      card.appendChild(
-        h(
-          "div",
-          { className: "tokens-subgrid" },
-          h(
-            "div",
-            { className: "subpanel" },
-            h("div", { className: "subpanel__title", text: "Шкала скруглений" }),
-            radiiBox,
-            h("div", { className: "subpanel__title", text: "Типографика", style: { marginTop: "8px" } }),
-            typoNotesEl,
-          ),
-          h(
-            "div",
-            { className: "subpanel" },
-            h("div", { className: "subpanel__title", text: "Движение и кривые" }),
-            motionList,
-          ),
-        ),
-      );
-    } else if (subtab === "principles") {
-      const prList = h("ul", { className: "plain-list" });
-      for (const p of style.principles) {
-        const li = h("li");
-        appendInlineMarkdown(li, p);
-        prList.appendChild(li);
-      }
-
-      const bestList = h("ul", { className: "plain-list" });
-      for (const b of style.bestFor) {
-        const li = h("li");
-        appendInlineMarkdown(li, b);
-        bestList.appendChild(li);
-      }
-
-      const avoidList = h("ul", { className: "plain-list" });
-      for (const a of style.avoidFor) {
-        const li = h("li");
-        appendInlineMarkdown(li, a);
-        avoidList.appendChild(li);
-      }
-
-      card.appendChild(
-        h(
-          "div",
-          { className: "subpanel" },
-          h("div", { className: "subpanel__title", text: "Ключевые принципы" }),
-          prList,
-        ),
-      );
-      card.appendChild(
-        h(
-          "div",
-          { className: "tokens-subgrid" },
-          h("div", { className: "subpanel" }, h("div", { className: "subpanel__title", text: "Когда выбирать" }), bestList),
-          h(
-            "div",
-            { className: "subpanel" },
-            h("div", { className: "subpanel__title", text: "Когда не подходит" }),
-            avoidList.childNodes.length ? avoidList : h("div", { text: "Ограничений нет", style: { color: "var(--dim)" } }),
-          ),
-        ),
-      );
-    } else {
-      const guideText = style.guide || "Гайд загружается…";
-      const cssText = style.tokensCss || "CSS-токены загружаются…";
-      card.appendChild(
-        h(
-          "div",
-          { className: "subpanel" },
-          renderMarkdown(guideText, (code) => actions.onCopyText(code, "Код скопирован")),
-        ),
-      );
-      card.appendChild(
-        h(
-          "div",
-          { className: "code-block" },
-          h(
-            "div",
-            { className: "code-block__head" },
-            h("span", { className: "code-block__lang", text: "tokens.css" }),
-            h(
-              "button",
-              {
-                className: "btn btn--surface btn--sm",
-                attrs: { type: "button" },
-                onClick: () => actions.onCopyText(cssText, "tokens.css скопирован"),
-              },
-              createIcon("copy", 14),
-              "Копировать tokens.css",
-            ),
-          ),
-          h("pre", null, h("code", { text: cssText })),
-        ),
-      );
-    }
-
-    list.appendChild(card);
-  }
-
-  wrap.appendChild(list);
   return wrap;
 }
 

@@ -14,6 +14,7 @@ interface KitGallery {
   js: string;
   scene: string;
   tiers: KitTierInfo[];
+  stack: "react" | "html";
   components: { name: string; title: string; html: string; usage: string }[];
 }
 
@@ -23,15 +24,18 @@ const kits: KitGallery[] = typeof __KOCKERS_KITS__ === "undefined" ? [] : __KOCK
 let selectedStyle = kits[0]?.style ?? "";
 let selectedTier = kits[0]?.tiers[0]?.id ?? "";
 
-const OVERLAY_EXTRAS: Record<string, { before?: string; after?: string }> = {
+const OVERLAY_EXTRAS: Record<string, { needs: RegExp; before?: string; after?: string }> = {
   dialog: {
+    needs: /editDialog/,
     before: '<button type="button" class="t-btn p" onclick="editDialog.open()">Открыть диалог</button>',
     after: "<script>editDialog.open();</script>",
   },
   sheet: {
+    needs: /details-sheet/,
     before: '<button type="button" class="t-btn p" onclick="Kockers.show(document.getElementById(\'details-sheet\'), \'sheet\')">Открыть шторку</button>',
   },
   toast: {
+    needs: /Kockers\.toast|t-toast/,
     before:
       '<button type="button" class="t-btn p" onclick="Kockers.toast(\'Изменения сохранены\', { action: \'Вернуть\' })">Показать тост</button>',
   },
@@ -53,15 +57,16 @@ function frameDoc(
   theme: "dark" | "light",
   tier: string,
 ): string {
-  const extra = OVERLAY_EXTRAS[name] ?? {};
+  const known = OVERLAY_EXTRAS[name];
+  const extra = known?.needs.test(html) ? known : null;
   const tierAttr = tier ? ` data-tier="${tier}"` : "";
   return [
     `<!doctype html><html lang="ru" data-theme="${theme}"${tierAttr}><head><meta charset="utf-8">`,
     `<style>${gallery.css}\nhtml{min-height:100%;background:var(--tier-bg,var(--ground))}\nbody{margin:0;padding:20px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;min-height:100%}</style>`,
     `<script>${gallery.js}</script></head><body>`,
-    extra.before ?? "",
+    extra?.before ?? "",
     html,
-    extra.after ?? "",
+    extra?.after ?? "",
     "<script>Kockers.mountIcons();Kockers.tips();</script></body></html>",
   ].join("\n");
 }
@@ -228,7 +233,7 @@ export function renderComponentsView(state: UiState, actions: AppActions): HTMLE
       kitHost.appendChild(toolbar);
     }
 
-    kitHost.appendChild(commandRow(`craft init --style ${gallery.style} --stack react`, actions));
+    kitHost.appendChild(commandRow(`craft init --style ${gallery.style} --stack ${gallery.stack}`, actions));
 
     const grid = h("div", { className: "kit-grid" });
     for (const comp of gallery.components) {

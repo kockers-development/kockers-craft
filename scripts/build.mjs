@@ -204,6 +204,7 @@ function readKitGalleries() {
       js: registry.core.files.filter((f) => f.endsWith(".js")).map(read).join("\n"),
       scene: fs.existsSync(path.join(kitDir, "scene.html")) ? read("scene.html") : "",
       tiers,
+      stack: registry.components.some((c) => c.react) ? "react" : "html",
       components: registry.components
         .filter((c) => c.html)
         .map((c) => ({ name: c.name, title: c.title, html: read(c.html), usage: c.usage ?? "" })),

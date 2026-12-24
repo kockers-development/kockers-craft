@@ -81,6 +81,12 @@ export interface StyleDefinition {
   tokensCss: string;
   tokensJson: Record<string, unknown>;
   dirPath: string;
+  law?: string;
+  boundary?: string;
+  signature?: string[];
+  coverTone?: "dark" | "light";
+  cover?: boolean;
+  book?: boolean;
   kit?: boolean;
   kitStacks?: string[];
 }

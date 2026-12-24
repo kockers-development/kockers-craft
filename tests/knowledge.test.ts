@@ -414,6 +414,55 @@ describe("writer CRUD and path traversal protection", () => {
     assert.ok(fs.existsSync(path.join(absDir, "GUIDE.md")));
     assert.ok(fs.existsSync(path.join(absDir, "tokens.json")));
     assert.ok(fs.existsSync(path.join(absDir, "tokens.css")));
+
+    assert.equal(saved.style.law, undefined);
+    assert.equal(saved.style.cover, undefined);
+    assert.equal(saved.style.book, undefined);
+  });
+
+  it("keeps law, boundary, signature and coverTone, and detects cover and book files", () => {
+    const tmpRoot = makeTempWorkspace("kc-style-law-test-");
+    tempDirs.push(tmpRoot);
+
+    const saved = upsertStyle(tmpRoot, {
+      id: "two-vessels",
+      name: "Two Vessels",
+      tagline: "Прибавить можно, только убавив",
+      bestFor: ["учёт времени"],
+      palette: makeSamplePalette(),
+      radii: { md: "12px" },
+      motion: { philosophy: "Перелив", curves: { flow: "ease" }, durations: { base: "400ms" } },
+      typography: { displayFont: "Inter", bodyFont: "Inter", monoFont: "Consolas", notes: "Цифры табличные" },
+      principles: ["Сумма постоянна"],
+      law: " Сумма не меняется ",
+      boundary: "Только величины, которые можно перелить",
+      signature: ["матовый фон", "два сосуда"],
+    });
+    assert.equal(saved.style.law, "Сумма не меняется");
+    assert.equal(saved.style.boundary, "Только величины, которые можно перелить");
+    assert.deepEqual(saved.style.signature, ["матовый фон", "два сосуда"]);
+
+    const absDir = path.join(tmpRoot, saved.dirPath);
+    const styleJsonPath = path.join(absDir, "style.json");
+    const styleJson = JSON.parse(fs.readFileSync(styleJsonPath, "utf8")) as Record<string, unknown>;
+    const write = (patch: Record<string, unknown>) =>
+      fs.writeFileSync(styleJsonPath, JSON.stringify({ ...styleJson, ...patch }), "utf8");
+
+    fs.writeFileSync(path.join(absDir, "cover.webp"), "webp");
+    fs.mkdirSync(path.join(absDir, "book"));
+    fs.writeFileSync(path.join(absDir, "book", "index.html"), "<!doctype html>");
+    write({ coverTone: "light" });
+    const [style] = loadKnowledge(tmpRoot, { strict: true }).index.styles;
+    assert.equal(style.coverTone, "light");
+    assert.equal(style.cover, true);
+    assert.equal(style.book, true);
+
+    for (const bad of [{ law: 7 }, { boundary: "" }, { signature: "один" }, { signature: [] }, { coverTone: "blue" }]) {
+      write(bad);
+      const { errors } = loadKnowledge(tmpRoot, { strict: false });
+      assert.equal(errors.length, 1, JSON.stringify(bad));
+      assert.match(errors[0].message, new RegExp(Object.keys(bad)[0]));
+    }
   });
 
   it("blocks path traversal and invalid ids in upsertEntry, deleteEntry and upsertStyle", () => {

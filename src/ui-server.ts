@@ -10,6 +10,7 @@ import {
 } from "./core/checker.js";
 import {
   KnowledgeValidationError,
+  STYLE_ID_RE,
   loadIndexFromDiskOrDist,
   loadKnowledge,
   resolveRootDir,
@@ -36,6 +37,20 @@ const DEFAULT_PORT = 4177;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const SAFE_FONT_NAME_RE = /^[A-Za-z0-9._-]+\.woff2$/;
 const ALLOWED_LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
+const BOOK_ROUTE_RE = /^\/books\/([^/]+)(\/.*)?$/;
+const COVER_ROUTE_RE = /^\/styles\/([^/]+)\/cover\.webp$/;
+const BOOK_CONTENT_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".mp4": "video/mp4",
+};
 
 function resolveFontFile(rootDir: string, fontName: string): string | null {
   const direct = path.join(rootDir, "assets", "fonts", fontName);
@@ -48,6 +63,33 @@ function resolveFontFile(rootDir: string, fontName: string): string | null {
     if (fs.existsSync(candidate)) return candidate;
   }
   return null;
+}
+
+function resolveInsideDir(baseDir: string, relPath: string): string | null {
+  const abs = path.resolve(baseDir, `./${relPath}`);
+  return abs.startsWith(path.resolve(baseDir) + path.sep) ? abs : null;
+}
+
+function resolveBookFile(styleDir: string, rawPath: string): string | null {
+  const rel = decodeURIComponent(rawPath).replace(/^\/+/, "");
+  if (rel.startsWith("kit/")) return resolveInsideDir(path.join(styleDir, "kit"), rel.slice("kit/".length));
+  return resolveInsideDir(path.join(styleDir, "book"), !rel || rel.endsWith("/") ? `${rel}index.html` : rel);
+}
+
+function sendBookFile(res: http.ServerResponse, filePath: string | null): void {
+  const contentType = filePath ? BOOK_CONTENT_TYPES[path.extname(filePath).toLowerCase()] : undefined;
+  if (!filePath || !contentType || !fs.statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
+    sendError(res, 404, "Файл стиля не найден");
+    return;
+  }
+  res.writeHead(200, {
+    "Content-Type": contentType,
+    "Cache-Control": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Frame-Options": "SAMEORIGIN",
+  });
+  res.end(fs.readFileSync(filePath));
 }
 
 class HttpError extends Error {
@@ -387,6 +429,25 @@ export function createUiRequestHandler(
           "Cache-Control": "public, max-age=3600",
         });
         res.end(fs.readFileSync(logoPath));
+        return;
+      }
+
+      const styleRoute = method === "GET" ? COVER_ROUTE_RE.exec(pathname) ?? BOOK_ROUTE_RE.exec(pathname) : null;
+      if (styleRoute) {
+        const [, styleId, bookPath] = styleRoute;
+        if (!STYLE_ID_RE.test(styleId)) {
+          sendError(res, 400, "Недопустимый id стиля");
+          return;
+        }
+        const styleDir = path.join(rootDir, "knowledge", "styles", styleId);
+        if (pathname.startsWith("/styles/")) {
+          sendBookFile(res, path.join(styleDir, "cover.webp"));
+        } else if (!bookPath) {
+          res.writeHead(302, { Location: `/books/${styleId}/${parsedUrl.search}` });
+          res.end();
+        } else {
+          sendBookFile(res, resolveBookFile(styleDir, bookPath));
+        }
         return;
       }
 

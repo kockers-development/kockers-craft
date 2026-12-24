@@ -218,6 +218,29 @@ describe("buildBrief and renderBriefMarkdown", () => {
     assert.match(web, /recipes\/form-dialog/);
   });
 
+  it("puts law, boundary and signature first in the style card and never trims them", () => {
+    const base = index.styles.find((s) => s.id === "kockers-soft-minimal");
+    assert.ok(base);
+    const style = {
+      ...base,
+      law: `Закон стиля ${"очень ".repeat(30)}длинный.`,
+      boundary: `Граница стиля ${"тоже ".repeat(30)}длинная.`,
+      signature: Array.from({ length: 5 }, (_, i) => `признак ${i + 1} ${"с подробностями ".repeat(6)}`.trim()),
+    };
+    const { selectedStyle, markdown } = buildBrief(
+      { ...index, styles: [style] },
+      { taskType: "new-app", platforms: ["web"], styleId: style.id },
+    );
+    assert.deepEqual(selectedStyle?.card.slice(0, 3), [
+      `- Закон: ${style.law}`,
+      `- Граница: ${style.boundary}`,
+      `- Узнаётся по: ${style.signature.join("; ")}`,
+    ]);
+    assert.match(selectedStyle?.card[3] ?? "", /^- Поверхности: /);
+    assert.ok(markdown.length <= BRIEF_MAX_CHARS, String(markdown.length));
+    for (const line of selectedStyle?.card ?? []) assert.ok(markdown.includes(line), line);
+  });
+
   it("includes opt-in topics only when requested", () => {
     const plain = buildBrief(index, { taskType: "feature", platforms: ["windows-tauri"] });
     const withSqlite = buildBrief(index, { taskType: "feature", platforms: ["windows-tauri"], topics: ["sqlite"] });

@@ -12,7 +12,7 @@ import {
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { formatAuditReport, runAudit } from "./core/auditor.js";
-import { buildBrief } from "./core/brief.js";
+import { buildBrief, styleLawLines } from "./core/brief.js";
 import { addKitComponents, getKitComponent, initKit, listKitComponents, listKitStyles, type KitStack } from "./core/kit.js";
 import {
   checkCommitMessage,
@@ -590,6 +590,12 @@ export function createKockersCraftServer(customRootDir?: string): Server {
                 motion: s.motion,
                 principles: s.principles,
                 previewPreset: s.previewPreset,
+                law: s.law,
+                boundary: s.boundary,
+                signature: s.signature,
+                coverTone: s.coverTone,
+                cover: s.cover,
+                book: s.book,
               })),
             },
           };
@@ -604,10 +610,12 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           };
         }
 
+        const lawLines = styleLawLines(style);
         const text = [
           `# Стиль: ${style.name} (\`${style.id}\`)`,
           style.tagline,
           "",
+          ...(lawLines.length ? [...lawLines, ""] : []),
           style.guide,
           "",
           "## CSS-токены",

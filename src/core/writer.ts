@@ -54,6 +54,9 @@ export interface StyleUpsertInput {
   typography: StyleDefinition["typography"];
   principles: string[];
   previewPreset?: string;
+  law?: string;
+  boundary?: string;
+  signature?: string[];
   guide?: string;
   tokensCss?: string;
   tokensJson?: Record<string, unknown>;
@@ -411,6 +414,10 @@ export function upsertStyle(
   const typography = assertObjectField(input.typography, "typography") as StyleDefinition["typography"];
   const principles = assertStringArrayField(input.principles, "principles");
   const previewPreset = assertOptionalStringField(input.previewPreset, "previewPreset");
+  const law = assertOptionalStringField(input.law, "law")?.trim();
+  const boundary = assertOptionalStringField(input.boundary, "boundary")?.trim();
+  const signature =
+    input.signature !== undefined ? assertStringArrayField(input.signature, "signature") : undefined;
   const rawTokensCssInput = assertOptionalStringField(input.tokensCss, "tokensCss");
   const rawGuideInput = assertOptionalStringField(input.guide, "guide");
   const tokensJsonInput =
@@ -437,6 +444,9 @@ export function upsertStyle(
     typography,
     principles,
     previewPreset: previewPreset?.trim() || cleanId,
+    ...(law ? { law } : {}),
+    ...(boundary ? { boundary } : {}),
+    ...(signature?.length ? { signature } : {}),
   };
 
   const kitManaged = fs.existsSync(path.join(styleDirAbs, "kit", "tokens.css"));

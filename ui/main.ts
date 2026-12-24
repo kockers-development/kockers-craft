@@ -6,6 +6,7 @@ import type {
 } from "../src/core/types.js";
 import { FALLBACK_INDEX, type ToastKind, createIcon, h } from "./demos.js";
 import { kitComponentCount } from "./components-view.js";
+import { mountVolume } from "./styles-view.js";
 import {
   type AppActions,
   type EntryFormValues,
@@ -73,6 +74,7 @@ const elCountProjects = document.getElementById("count-projects") as HTMLElement
 const elCountComponents = document.getElementById("count-components") as HTMLElement;
 const elMainScroll = document.getElementById("main-scroll") as HTMLElement;
 const elMainContent = document.getElementById("main-content") as HTMLElement;
+const elVolume = document.getElementById("volume") as HTMLElement;
 const elDrawerScrim = document.getElementById("drawer-scrim") as HTMLElement;
 const elEntryDrawer = document.getElementById("entry-drawer") as HTMLElement;
 const elModalScrim = document.getElementById("modal-scrim") as HTMLElement;
@@ -111,6 +113,8 @@ const state: UiState = {
   kindFilter: "all",
   platformFilter: "all",
   openEntryId: null,
+  openStyleId: null,
+  styleViews: {},
   styleThemes: {},
   styleSubtabs: {},
   gitStatus: { isGitRepo: false, branch: "", files: [], clean: true },
@@ -126,6 +130,9 @@ let mcpConnected = false;
 let receivedToolResult = false;
 const fetchedEntryIds = new Set<string>();
 const fetchedStyleIds = new Set<string>();
+const canRoute = window.parent === window;
+let syncVolume: ((style: StyleDefinition) => void) | null = null;
+let volumeMorph: ViewTransition | null = null;
 let themeSwitchSeq = 0;
 let lastPillTab: TabId | null = null;
 let tabsPillPositioned = false;
@@ -501,6 +508,7 @@ function renderAll(): void {
   if (animateTabEntrance && !prefersReducedMotion()) {
     elMainContent.firstElementChild?.classList.add("is-tab-entering");
   }
+  refreshVolume();
   if (state.openEntryId) {
     const entry = state.index.entries.find((e) => e.id === state.openEntryId);
     if (entry) {
@@ -509,6 +517,107 @@ function renderAll(): void {
       closeDrawer();
     }
   }
+}
+
+function writeHash(hash: string, push = false): void {
+  if (!canRoute) return;
+  const url = hash || `${window.location.pathname}${window.location.search}`;
+  if (!push) {
+    window.history.replaceState(null, "", url);
+    return;
+  }
+  window.history.pushState(null, "", url);
+  window.history.replaceState({ volumeAt: window.history.length }, "");
+}
+
+function morphVolume(styleId: string, opening: boolean, animate: boolean, update: () => void): void {
+  if (!animate || prefersReducedMotion() || typeof document.startViewTransition !== "function") {
+    update();
+    return;
+  }
+  const markSource = (on: boolean): void => {
+    for (const el of Array.from(elMainContent.querySelectorAll(".cover"))) {
+      el.classList.toggle("is-source", on && (el as HTMLElement).dataset.styleId === styleId);
+    }
+  };
+  markSource(opening);
+  const morph = document.startViewTransition(() => {
+    markSource(!opening);
+    update();
+  });
+  volumeMorph = morph;
+  morph.ready.catch(() => {});
+  void morph.finished.finally(() => {
+    if (volumeMorph === morph) markSource(false);
+  });
+}
+
+function showVolume(id: string, options: { push: boolean; animate: boolean }): void {
+  const style = state.index.styles.find((s) => s.id === id);
+  if (!style) {
+    writeHash("#styles");
+    notify(`Стиль «${id}» не найден`, "error");
+    return;
+  }
+  if (options.push) writeHash(`#styles/${id}`, true);
+  state.openStyleId = id;
+  morphVolume(id, true, options.animate, () => {
+    elAppShell.inert = true;
+    elVolume.hidden = false;
+    syncVolume = mountVolume(elVolume, style, state, actions);
+    elVolume.focus({ preventScroll: true });
+  });
+}
+
+function hideVolume(): void {
+  const id = state.openStyleId;
+  if (!id) return;
+  state.openStyleId = null;
+  morphVolume(id, false, true, () => {
+    syncVolume = null;
+    elVolume.hidden = true;
+    elVolume.replaceChildren();
+    elAppShell.inert = false;
+    elMainContent.querySelector<HTMLElement>(`.cover[data-style-id="${id}"]`)?.focus();
+  });
+}
+
+function closeVolume(): void {
+  const entry = window.history.state as { volumeAt?: number } | null;
+  const cameFromShelf = canRoute && entry?.volumeAt === window.history.length;
+  hideVolume();
+  if (cameFromShelf) {
+    window.history.back();
+  } else {
+    writeHash("#styles");
+  }
+}
+
+function refreshVolume(): void {
+  if (!state.openStyleId) return;
+  const style = state.index.styles.find((s) => s.id === state.openStyleId);
+  if (style && state.tab === "styles") {
+    syncVolume?.(style);
+  } else {
+    hideVolume();
+  }
+}
+
+function readStylesRoute(): string | null {
+  const match = canRoute ? /^#styles(?:\/(.*))?$/.exec(window.location.hash) : null;
+  return match ? (match[1] ?? "") : null;
+}
+
+function applyRoute(animate: boolean): void {
+  const id = readStylesRoute();
+  if (id === null) {
+    hideVolume();
+    return;
+  }
+  selectTab("styles");
+  if (id === (state.openStyleId ?? "")) return;
+  hideVolume();
+  if (id) showVolume(id, { push: false, animate });
 }
 
 function selectTab(nextTab: TabId): void {
@@ -713,6 +822,7 @@ const actions: AppActions = {
     closeModal();
     if (state.tab !== "catalog") {
       selectTab("catalog");
+      writeHash("");
     } else {
       renderMainView(elMainContent, state, actions);
     }
@@ -748,13 +858,19 @@ const actions: AppActions = {
     openModal(() => renderStyleCreatorModal(elModalPanel, actions));
   },
   onCloseModal: closeModal,
+  onOpenStyle: (styleId) => showVolume(styleId, { push: true, animate: true }),
+  onCloseStyle: closeVolume,
+  onStyleViewChange: (styleId, view) => {
+    state.styleViews[styleId] = view;
+    refreshVolume();
+  },
   onStyleThemeToggle: (styleId, theme) => {
     state.styleThemes[styleId] = theme;
-    renderAll();
+    refreshVolume();
   },
   onStyleSubtabChange: (styleId, subtab) => {
     state.styleSubtabs[styleId] = subtab;
-    renderAll();
+    refreshVolume();
 
     if (subtab === "guide" && state.mode === "mcp" && mcpConnected && !fetchedStyleIds.has(styleId)) {
       const existing = state.index.styles.find((s) => s.id === styleId);
@@ -1359,6 +1475,11 @@ function wireGlobalEvents(): void {
           closeDrawer();
           return;
         }
+        if (state.openStyleId) {
+          e.preventDefault();
+          closeVolume();
+          return;
+        }
         const focusTrigger = document.querySelector<HTMLButtonElement>(
           '#catalog-focus-trigger[aria-expanded="true"]',
         );
@@ -1372,7 +1493,7 @@ function wireGlobalEvents(): void {
         }
       }
 
-      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !state.openStyleId) {
         if (!isEditableEventTarget(e) && !isOverlayActive(elModalScrim) && !isOverlayActive(elDrawerScrim)) {
           e.preventDefault();
           openSearchPalette();
@@ -1429,7 +1550,10 @@ function wireGlobalEvents(): void {
     const nextTab = btn.dataset.tab as TabId | undefined;
     if (!nextTab || nextTab === state.tab) return;
     selectTab(nextTab);
+    writeHash(nextTab === "styles" ? "#styles" : "");
   });
+
+  window.addEventListener("popstate", () => applyRoute(true));
 
   const getTooltipTrigger = (target: EventTarget | null): HTMLElement | null => {
     const el = target instanceof Element ? target : null;
@@ -1609,6 +1733,7 @@ async function bootstrap(): Promise<void> {
   applyTheme(state.theme, false);
   setupMcpMessageListener();
   wireGlobalEvents();
+  if (readStylesRoute() !== null) state.tab = "styles";
   renderAll();
 
   const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
@@ -1630,6 +1755,7 @@ async function bootstrap(): Promise<void> {
           ? rawIndex.projects
           : [];
       updateIndex(rawIndex, projects);
+      applyRoute(false);
       await refreshGitStatus();
       return;
     } catch {
@@ -1641,6 +1767,7 @@ async function bootstrap(): Promise<void> {
     state.mode = "standalone";
     state.writable = false;
     renderAll();
+    applyRoute(false);
   }
 }
 

@@ -13,6 +13,7 @@ interface TypeStyle {
   lineHeight: number | string;
   fontWeight: number;
   letterSpacing?: string;
+  fontStretch?: string;
   textTransform?: string;
 }
 export interface KitTokens {
@@ -32,7 +33,7 @@ export interface KitTokens {
   type: {
     families: Record<string, string>;
     groups: { family: string; styles: TypeStyle[] }[];
-    fonts: { family: string; file: string; weight: string; unicodeRange?: string }[];
+    fonts: { family: string; file: string; weight: string; stretch?: string; unicodeRange?: string }[];
   };
   [family: string]: unknown;
 }
@@ -108,13 +109,15 @@ export function renderKitCss(tokens: KitTokens): { tokensCss: string; tailwindCs
   for (const group of tokens.type.groups) {
     for (const s of group.styles) {
       const ls = s.letterSpacing ? ` letter-spacing: ${s.letterSpacing};` : "";
+      const fs = s.fontStretch ? ` font-stretch: ${s.fontStretch};` : "";
       const tt = s.textTransform ? ` text-transform: ${s.textTransform};` : "";
-      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${ls}${tt} }`);
+      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${fs}${ls}${tt} }`);
     }
   }
   for (const f of tokens.type.fonts) {
     const ur = f.unicodeRange ? ` unicode-range: ${f.unicodeRange};` : "";
-    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap;${ur} }`);
+    const st = f.stretch ? ` font-stretch: ${f.stretch};` : "";
+    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight};${st} font-style: normal; font-display: swap;${ur} }`);
   }
 
   const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");

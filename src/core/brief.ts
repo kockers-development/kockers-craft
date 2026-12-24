@@ -146,11 +146,20 @@ function firstSentence(text: string): string {
   return sentences(text)[0] ?? "";
 }
 
+export function styleLawLines(style: StyleDefinition): string[] {
+  return [
+    ...(style.law ? [`- Закон: ${style.law}`] : []),
+    ...(style.boundary ? [`- Граница: ${style.boundary}`] : []),
+    ...(style.signature?.length ? [`- Узнаётся по: ${style.signature.join("; ")}`] : []),
+  ];
+}
+
 export function buildStyleCard(style: StyleDefinition): string[] {
   const d = style.palette.dark;
   const l = style.palette.light;
   const px = (v: string) => v.replace(/px$/, "");
   const lines = [
+    ...styleLawLines(style),
     `- Поверхности: ground ${d.ground} → surface ${d.surface} → raised ${d.raised}; текст ${d.fg} / ${d.dim}; акцент ${d.accent}. Светлая: ${l.ground} → ${l.surface} → ${l.raised}, текст ${l.fg}.`,
     `- Радиусы: ${Object.entries(style.radii).map(([k, v]) => `${k} ${px(v)}`).join(" · ")}.`,
   ];
