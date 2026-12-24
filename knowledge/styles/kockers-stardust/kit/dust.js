@@ -212,6 +212,26 @@
     });
   }
 
+  function grain(r, g, b, light) {
+    const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+    return 0.2 + 0.32 * (light ? 1 - lum : lum);
+  }
+  function pixels(source, iw, ih, cols, rows) {
+    if (!iw || !ih) return null;
+    const small = document.createElement("canvas");
+    small.width = cols;
+    small.height = rows;
+    const sk = small.getContext("2d", { willReadFrequently: true });
+    const cw = Math.min(iw, ih * (cols / rows));
+    const ch = cw * (rows / cols);
+    try {
+      sk.drawImage(source, (iw - cw) / 2, (ih - ch) / 2, cw, ch, 0, 0, cols, rows);
+      return sk.getImageData(0, 0, cols, rows).data;
+    } catch {
+      return null;
+    }
+  }
+
   const KINDS = {
     switch: {
       host: ".t-tg", attrs: ["aria-checked"], stiffness: 260, damping: 24,
@@ -390,6 +410,48 @@
         const formed = d.zone ? d.zone.matches(".over, :hover, :focus-within") || matchMedia("(hover: none)").matches : d.formed;
         if (formed) return shape;
         return shape.map((_, i) => ({ x: 6 + noise(i) * (d.w - 12), y: 6 + noise(i + 500) * (d.h - 12), r: 1 + (i % 3) * 0.5, tone: i % 5 ? "dim" : "accent" }));
+      },
+    },
+    raster: {
+      host: ".t-shot", attrs: ["aria-pressed"], stiffness: 0, damping: 0,
+      setup(d) {
+        for (const type of ["load", "error"]) {
+          d.host.addEventListener(type, () => {
+            d.sample = null;
+            d.sync();
+          }, { capture: true, signal: d.off.signal });
+        }
+      },
+      points(d) {
+        const img = d.host.querySelector("img");
+        d.gap = d.w / 25;
+        const rows = Math.max(1, Math.round(d.h / d.gap));
+        if (d.rows !== rows) d.sample = null;
+        d.rows = rows;
+        d.sample ??= img?.complete ? pixels(img, img.naturalWidth, img.naturalHeight, 25, rows) : null;
+        d.toggleAttribute("data-ready", Boolean(d.sample));
+        d.goal = d.host.getAttribute("aria-pressed") === "true" ? 1 : 0;
+        if (still()) d.mix = d.goal;
+        d.mix ??= d.goal;
+        return [];
+      },
+      tick(d, dt) {
+        const rest = d.goal - d.mix;
+        d.mix = Math.abs(rest) < 0.01 ? d.goal : d.mix + rest * (1 - Math.exp(-dt * 14));
+        return d.mix !== d.goal;
+      },
+      paint(d, ctx) {
+        if (!d.sample || !d.mix) return;
+        d.light = getComputedStyle(d).colorScheme === "light";
+        ctx.fillStyle = d.color("raised");
+        ctx.fillRect(0, 0, d.w, d.h);
+        for (let i = 0; i < d.rows * 25; i++) {
+          const [r, g, b] = d.sample.subarray(i * 4, i * 4 + 3);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.beginPath();
+          ctx.arc(((i % 25) + 0.5) * d.gap, (Math.floor(i / 25) + 0.5) * (d.h / d.rows), d.gap * (0.74 * (1 - d.mix) + grain(r, g, b, d.light) * d.mix), 0, TAU);
+          ctx.fill();
+        }
       },
     },
     units: {
@@ -672,6 +734,7 @@
       const { ctx } = this;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.clearRect(0, 0, this.w, this.h);
+      if (this.spec.paint) return this.spec.paint(this, ctx);
       let tone;
       for (const p of this.items) {
         if (p.r < 0.1 || p.a < 0.02) continue;
@@ -703,22 +766,13 @@
     const iw = img?.naturalWidth || img?.width;
     const ih = img?.naturalHeight || img?.height;
     if (still() || !box?.width || !box.height || !iw || !ih) return Promise.resolve();
-    const cols = 44;
+    const raster = back ? null : target.querySelector('kockers-dust[kind="raster"]');
+    const dotted = raster?.sample && raster.mix > 0.5;
+    const cols = dotted ? 25 : 44;
     const cell = box.width / cols;
     const rows = Math.max(1, Math.round(box.height / cell));
-    const small = document.createElement("canvas");
-    small.width = cols;
-    small.height = rows;
-    const sk = small.getContext("2d", { willReadFrequently: true });
-    const cw = Math.min(iw, ih * (cols / rows));
-    const ch = cw * (rows / cols);
-    let px;
-    try {
-      sk.drawImage(img, (iw - cw) / 2, (ih - ch) / 2, cw, ch, 0, 0, cols, rows);
-      px = sk.getImageData(0, 0, cols, rows).data;
-    } catch {
-      return Promise.resolve();
-    }
+    const px = dotted && raster.rows === rows ? raster.sample : pixels(img, iw, ih, cols, rows);
+    if (!px) return Promise.resolve();
     const round = Math.max(parseFloat(getComputedStyle(img).borderTopLeftRadius) || 0, parseFloat(getComputedStyle(img.parentElement).borderTopLeftRadius) || 0);
     const bleed = 90;
     const bits = [];
@@ -731,7 +785,8 @@
         if (Math.hypot(ox, oy) > round && round > 0) continue;
         const i = y * cols + x;
         if (px[i * 4 + 3] < 8) continue;
-        bits.push({ o: px[i * 4 + 3] / 255, x: bleed + bx, y: bleed + by, c: `rgb(${px[i * 4]},${px[i * 4 + 1]},${px[i * 4 + 2]})`, late: (x / cols) * 0.45 + noise(i) * 0.15, dx: 30 + noise(i + 1) * 70, dy: noise(i + 2) * 70 - 70, s: noise(i + 3) * 6 });
+        const size = dotted ? cell * 2 * grain(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], raster.light) : 0;
+        bits.push({ size, o: px[i * 4 + 3] / 255, x: bleed + bx, y: bleed + by, c: `rgb(${px[i * 4]},${px[i * 4 + 1]},${px[i * 4 + 2]})`, late: (x / cols) * 0.45 + noise(i) * 0.15, dx: 30 + noise(i + 1) * 70, dy: noise(i + 2) * 70 - 70, s: noise(i + 3) * 6 });
       }
     }
     const root = target.closest("dialog") ?? document.body;
@@ -756,8 +811,8 @@
         if (k >= 1) continue;
         c.globalAlpha = (1 - k * k) * b.o;
         c.fillStyle = b.c;
-        const size = cell * (1.06 - k * 0.55);
-        if (k === 0) c.fillRect(b.x - size / 2, b.y - size / 2, size, size);
+        const size = b.size ? b.size * (1 - k * 0.3) : cell * (1.06 - k * 0.55);
+        if (k === 0 && !b.size) c.fillRect(b.x - size / 2, b.y - size / 2, size, size);
         else {
           c.beginPath();
           c.arc(b.x + b.dx * k * k, b.y + b.dy * k * k + Math.sin(k * 5 + b.s) * 5 * k, size / 2, 0, TAU);

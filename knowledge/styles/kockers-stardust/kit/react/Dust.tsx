@@ -3,7 +3,7 @@ import { createElement } from "react";
 export type DustTone = "accent" | "ok" | "danger" | "dim" | "fg";
 
 export interface DustProps {
-  kind: "switch" | "check" | "segment" | "progress" | "slider" | "state" | "loader" | "status" | "digits" | "word" | "figure" | "units";
+  kind: "switch" | "check" | "segment" | "progress" | "slider" | "state" | "loader" | "status" | "digits" | "word" | "figure" | "units" | "raster";
   value?: string | number;
   size?: number;
   places?: number;

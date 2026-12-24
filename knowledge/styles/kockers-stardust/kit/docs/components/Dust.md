@@ -2,7 +2,7 @@
 
 Элемент `<kockers-dust kind="…">` рисует точки и сам читает состояние контрола, внутри которого лежит.
 
-- `kind`: `switch`, `check`, `segment`, `progress`, `slider`, `state`, `loader`, `status`, `digits`, `word`, `figure`, `units`.
+- `kind`: `switch`, `check`, `segment`, `progress`, `slider`, `state`, `loader`, `status`, `digits`, `word`, `figure`, `units`, `raster`.
 - `Kockers.dust.scatter(el)` рассыпает снимок, `Kockers.dust.gather(el)` собирает обратно. Вызови `scatter` до удаления элемента: снимок берётся сразу.
 - Удаление с рассыпанием всегда идёт вместе с тостом «Вернуть».
 - Снимок с чужого домена без CORS не рассыпается, а просто исчезает.

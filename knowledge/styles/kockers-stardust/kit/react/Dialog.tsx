@@ -43,3 +43,16 @@ export function DialogObject({ where, what }: { where: ReactNode; what: ReactNod
     </div>
   );
 }
+
+export function DialogThumbs({ images, max = 5 }: { images: string[]; max?: number }) {
+  const shown = images.length > max ? images.slice(0, max - 1) : images;
+  const rest = images.length - shown.length;
+  return (
+    <div className="thumbs" aria-hidden="true">
+      {shown.map((src, i) => (
+        <img key={i} src={src} alt="" />
+      ))}
+      {rest > 0 ? <span>+{rest}</span> : null}
+    </div>
+  );
+}

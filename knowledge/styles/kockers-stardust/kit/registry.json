@@ -352,6 +352,23 @@
       "usage": "<CardGrid>\n  <MediaCard image={album.cover} title={album.name} chips={<Chip tone=\"accent\">Новый</Chip>}\n    footer={<><b className=\"num\">{album.count}</b><Button size=\"sm\">Открыть</Button></>} />\n</CardGrid>"
     },
     {
+      "name": "shot",
+      "title": "Shot",
+      "docs": "docs/components/Shot.md",
+      "html": "html/shot.html",
+      "react": {
+        "files": [
+          "react/Shot.tsx"
+        ],
+        "registryDeps": [
+          "dust",
+          "icon"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<div className=\"t-shots\">\n  {photos.map((p) => <Shot key={p.id} src={p.src} label={p.name} picked={picked.has(p.id)} onPickedChange={() => toggle(p.id)} />)}\n</div>"
+    },
+    {
       "name": "summary-card",
       "title": "SummaryCard",
       "docs": "docs/components/SummaryCard.md",

@@ -1,12 +1,21 @@
 import { Toast as Base } from "@base-ui/react/toast";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 function ToastList() {
   const { toasts } = Base.useToastManager();
   return toasts.map((toast) => (
     <Base.Root key={toast.id} toast={toast} className="t-toast">
       <Base.Title render={<span />} />
-      {toast.actionProps ? <Base.Action className="act" /> : null}
+      {toast.actionProps ? (
+        <>
+          <span className="left" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <i key={i} style={{ "--i": i } as CSSProperties} />
+            ))}
+          </span>
+          <Base.Action className="act" />
+        </>
+      ) : null}
     </Base.Root>
   ));
 }

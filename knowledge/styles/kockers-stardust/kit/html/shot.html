@@ -1,0 +1,73 @@
+<div class="t-toolbar" style="width: 100%; margin-bottom: 12px; min-height: 32px"><b id="shots-name">Залив</b><span class="sp"></span><button type="button" class="t-btn s32 d" id="shots-remove" hidden></button></div>
+<div class="t-shots" id="shots"></div>
+<dialog class="t-dlg" id="shots-dialog" aria-labelledby="shots-title">
+  <h2 id="shots-title"></h2>
+  <div class="thumbs" id="shots-thumbs" aria-hidden="true"></div>
+  <p>Их можно вернуть, пока видно уведомление</p>
+  <div class="btns"><button type="button" class="t-btn" data-close>Отмена</button><button type="button" class="t-btn d" id="shots-yes">Удалить</button></div>
+</dialog>
+<script>
+  (() => {
+    const id = (name) => document.getElementById(name);
+    const scene = (sky, sun, hill) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><path fill="${sky}" d="M0 0h300v300H0z"/><circle cx="190" cy="120" r="34" fill="${sun}"/><path fill="${hill}" d="m0 210 90-60 80 50 130-70v170H0z"/></svg>`);
+    const count = (n) => Kockers.plural(n, ["снимок", "снимка", "снимков"]);
+    const picked = () => [...id("shots").querySelectorAll('[aria-pressed="true"]')];
+    const dialog = Kockers.dialog(id("shots-dialog"));
+    const flow = (change) => {
+      const before = [...id("shots").children].filter((shot) => !shot.hidden).map((shot) => [shot, shot.getBoundingClientRect()]);
+      change();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      for (const [shot, was] of before) {
+        const now = shot.getBoundingClientRect();
+        if (now.width) shot.animate([{ translate: `${was.left - now.left}px ${was.top - now.top}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      }
+    };
+    const update = () => {
+      const n = picked().length;
+      id("shots-remove").hidden = !n;
+      id("shots-remove").textContent = `Удалить ${n}`;
+    };
+    [["#f0a868", "#ffe3b0", "#5b2a4f"], ["#6b4a9c", "#ffd9ec", "#241640"], ["#d9607a", "#fff0c9", "#4a1d3f"], ["#4a7fa8", "#f3f6ff", "#17304a"]].forEach((colors, i) => {
+      id("shots").insertAdjacentHTML("beforeend", `<button type="button" class="t-shot" aria-pressed="false" aria-label="Снимок ${i + 1}"><img src="${scene(...colors)}" alt=""><kockers-dust kind="raster"></kockers-dust><span class="mark">${Kockers.icon("check", 14)}</span></button>`);
+    });
+    id("shots").addEventListener("click", (e) => {
+      const shot = e.target.closest(".t-shot");
+      if (!shot) return;
+      shot.setAttribute("aria-pressed", String(shot.getAttribute("aria-pressed") !== "true"));
+      update();
+    });
+    id("shots-remove").addEventListener("click", () => {
+      const list = picked();
+      id("shots-title").textContent = `Удалить ${count(list.length)}?`;
+      id("shots-thumbs").replaceChildren(...list.map((shot) => shot.querySelector("img").cloneNode()));
+      dialog.open();
+    });
+    id("shots-dialog").querySelector("[data-close]").addEventListener("click", () => dialog.close());
+    id("shots-yes").addEventListener("click", async () => {
+      const list = picked();
+      await dialog.close();
+      const flights = list.map((shot) => Kockers.dust.scatter(shot));
+      for (const shot of list) shot.style.visibility = "hidden";
+      Promise.all(flights).then(() => flow(() => {
+        for (const shot of list) {
+          shot.hidden = shot.style.visibility === "hidden";
+          shot.style.visibility = "";
+        }
+      }));
+      for (const shot of list) shot.setAttribute("aria-pressed", "false");
+      update();
+      Kockers.toast(`Удалено: ${count(list.length)}`, {
+        action: "Вернуть",
+        onAction() {
+          flow(() => {
+            for (const shot of list) {
+              shot.hidden = false;
+              shot.style.visibility = "";
+            }
+          });
+          for (const shot of list) Kockers.dust.gather(shot);
+        },
+      });
+    });
+  })();
+</script>

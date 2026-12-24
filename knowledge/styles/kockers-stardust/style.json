@@ -2,7 +2,7 @@
   "id": "kockers-stardust",
   "name": "Kockers Stardust",
   "tagline": "Спокойные сливовые поверхности, на которых точки складываются в цифры, галочки, прогресс и графики. Каждая точка что-то значит.",
-  "status": "draft",
+  "status": "stable",
   "author": "kockers-development",
   "bestFor": [
     "Фото, музыка, коллекции и личные архивы",

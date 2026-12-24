@@ -155,7 +155,12 @@
     t.className = "t-toast"; t.setAttribute("role", "status"); t.hidden = true;
     t.innerHTML = (opts.icon ? icon(opts.icon) : "") + "<span></span>";
     t.querySelector("span").textContent = text;
+    if (opts.life) t.style.setProperty("--life", opts.life + "ms");
     if (opts.action) {
+      var left = document.createElement("span");
+      left.className = "left"; left.setAttribute("aria-hidden", "true");
+      for (var i = 0; i < 8; i++) left.appendChild(document.createElement("i")).style.setProperty("--i", i);
+      t.appendChild(left);
       var b = document.createElement("button");
       b.type = "button"; b.className = "act"; b.textContent = opts.action;
       b.addEventListener("click", function () { opts.onAction && opts.onAction(); close(); });
