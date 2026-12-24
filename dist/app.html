@@ -7638,7 +7638,7 @@ void main() {
           st.visibility = h < 6 || w < 6 ? "hidden" : "";
           const flat = h < 124 && w > Math.min(190, h * 1.9); if (p.flat !== flat) { p.flat = flat; p.el.toggleAttribute("data-flat", flat); }
           if (flat) st.padding = \`0 \${h * .34}px\`;
-          const size = flat ? h * .46 : clamp(Math.min(h * .46, w * .62), 22, 190); p.num.style.fontSize = \`\${size}px\`;
+          const size = flat ? h * .46 : clamp(Math.min(h * .46, w * .62, h - top * 2 - 18), 22, 190); p.num.style.fontSize = \`\${size}px\`;
           p.tag.style.fontStretch = w < 78 ? "50%" : w < 104 ? "62%" : w < 130 ? "78%" : "";
           fit(p.num, flat ? size * .7 : (w - pad * 2) * .82, { min: 50, max: 165 });
           const spare = !flat && h - top * 2 - 22 - size > low * .42 ? "1" : "0"; if (!p.dry && p.el.dataset.window !== spare) p.el.dataset.window = spare;
