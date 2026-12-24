@@ -19054,6 +19054,17 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
   if (!isNonEmptyString2(styleJson.previewPreset)) {
     errors.push({ file: styleFile, message: "\u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043F\u043E\u043B\u0435 previewPreset" });
   }
+  for (const key of ["law", "boundary"]) {
+    if (styleJson[key] !== void 0 && !isNonEmptyString2(styleJson[key])) {
+      errors.push({ file: styleFile, message: `\u041F\u043E\u043B\u0435 ${key} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043D\u0435\u043F\u0443\u0441\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u043E\u0439` });
+    }
+  }
+  if (styleJson.signature !== void 0 && (!isStringArray(styleJson.signature) || styleJson.signature.length === 0)) {
+    errors.push({ file: styleFile, message: "\u041F\u043E\u043B\u0435 signature \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043D\u0435\u043F\u0443\u0441\u0442\u044B\u043C \u043C\u0430\u0441\u0441\u0438\u0432\u043E\u043C \u0441\u0442\u0440\u043E\u043A" });
+  }
+  if (styleJson.coverTone !== void 0 && styleJson.coverTone !== "dark" && styleJson.coverTone !== "light") {
+    errors.push({ file: styleFile, message: "coverTone \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C dark \u0438\u043B\u0438 light" });
+  }
   let darkPalette;
   let lightPalette;
   if (!isPlainObject4(styleJson.palette)) {
@@ -19137,7 +19148,11 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
       guide: guide.trim(),
       tokensCss: tokensCss.trim(),
       tokensJson,
-      dirPath
+      dirPath,
+      ...styleJson.law !== void 0 ? { law: styleJson.law.trim() } : {},
+      ...styleJson.boundary !== void 0 ? { boundary: styleJson.boundary.trim() } : {},
+      ...styleJson.signature !== void 0 ? { signature: styleJson.signature.map((s) => s.trim()) } : {},
+      ...styleJson.coverTone !== void 0 ? { coverTone: styleJson.coverTone } : {}
     }
   };
 }
@@ -19319,12 +19334,15 @@ function loadKnowledge(rootDir, options = {}) {
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
+          if (fs3.existsSync(path3.join(styleAbsDir, "cover.webp"))) validatedStyle.style.cover = true;
+          if (fs3.existsSync(path3.join(styleAbsDir, "book", "index.html"))) validatedStyle.style.book = true;
           const registryPath = path3.join(styleAbsDir, "kit", "registry.json");
           if (fs3.existsSync(registryPath)) {
-            const core = JSON.parse(fs3.readFileSync(registryPath, "utf8")).core;
+            const { core, components } = JSON.parse(fs3.readFileSync(registryPath, "utf8"));
             validatedStyle.style.kit = true;
             validatedStyle.style.kitStacks = [
-              ...core?.files?.length ? ["react", "html"] : [],
+              ...core?.files?.length && components?.some((c) => c.react) ? ["react"] : [],
+              ...core?.files?.length ? ["html"] : [],
               ...core?.compose ? ["android-compose"] : []
             ];
           }
@@ -19441,11 +19459,19 @@ function sentences(text) {
 function firstSentence(text) {
   return sentences(text)[0] ?? "";
 }
+function styleLawLines(style) {
+  return [
+    ...style.law ? [`- \u0417\u0430\u043A\u043E\u043D: ${style.law}`] : [],
+    ...style.boundary ? [`- \u0413\u0440\u0430\u043D\u0438\u0446\u0430: ${style.boundary}`] : [],
+    ...style.signature?.length ? [`- \u0423\u0437\u043D\u0430\u0451\u0442\u0441\u044F \u043F\u043E: ${style.signature.join("; ")}`] : []
+  ];
+}
 function buildStyleCard(style) {
   const d = style.palette.dark;
   const l = style.palette.light;
   const px = (v) => v.replace(/px$/, "");
   const lines = [
+    ...styleLawLines(style),
     `- \u041F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438: ground ${d.ground} \u2192 surface ${d.surface} \u2192 raised ${d.raised}; \u0442\u0435\u043A\u0441\u0442 ${d.fg} / ${d.dim}; \u0430\u043A\u0446\u0435\u043D\u0442 ${d.accent}. \u0421\u0432\u0435\u0442\u043B\u0430\u044F: ${l.ground} \u2192 ${l.surface} \u2192 ${l.raised}, \u0442\u0435\u043A\u0441\u0442 ${l.fg}.`,
     `- \u0420\u0430\u0434\u0438\u0443\u0441\u044B: ${Object.entries(style.radii).map(([k, v]) => `${k} ${px(v)}`).join(" \xB7 ")}.`
   ];
@@ -19788,13 +19814,15 @@ ${tierBlock(`:root:not([data-theme="${first}"]) ${sel}, :root:not([data-theme="$
   for (const group of tokens.type.groups) {
     for (const s of group.styles) {
       const ls = s.letterSpacing ? ` letter-spacing: ${s.letterSpacing};` : "";
+      const fs9 = s.fontStretch ? ` font-stretch: ${s.fontStretch};` : "";
       const tt = s.textTransform ? ` text-transform: ${s.textTransform};` : "";
-      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${ls}${tt} }`);
+      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${fs9}${ls}${tt} }`);
     }
   }
   for (const f of tokens.type.fonts) {
     const ur = f.unicodeRange ? ` unicode-range: ${f.unicodeRange};` : "";
-    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap;${ur} }`);
+    const st = f.stretch ? ` font-stretch: ${f.stretch};` : "";
+    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight};${st} font-style: normal; font-display: swap;${ur} }`);
   }
   const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");
   const radiusNames = hasCard24 ? { "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" } : { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
@@ -21858,7 +21886,13 @@ function createKockersCraftServer(customRootDir) {
                 typography: s.typography,
                 motion: s.motion,
                 principles: s.principles,
-                previewPreset: s.previewPreset
+                previewPreset: s.previewPreset,
+                law: s.law,
+                boundary: s.boundary,
+                signature: s.signature,
+                coverTone: s.coverTone,
+                cover: s.cover,
+                book: s.book
               }))
             }
           };
@@ -21871,10 +21905,12 @@ function createKockersCraftServer(customRootDir) {
             content: [{ type: "text", text: `\u0421\u0442\u0438\u043B\u044C "${styleId}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D. \u0414\u043E\u0441\u0442\u0443\u043F\u043D\u044B: ${available}` }]
           };
         }
+        const lawLines = styleLawLines(style);
         const text = [
           `# \u0421\u0442\u0438\u043B\u044C: ${style.name} (\`${style.id}\`)`,
           style.tagline,
           "",
+          ...lawLines.length ? [...lawLines, ""] : [],
           style.guide,
           "",
           "## CSS-\u0442\u043E\u043A\u0435\u043D\u044B",

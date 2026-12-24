@@ -1,0 +1,41 @@
+@import "./tokens.css";
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-dry: var(--dry);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-ink: var(--accent-ink);
+  --color-rim: var(--rim);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+
+  --radius-pocket: 20px;
+
+  --font-sans: "Science Gothic", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+
+  --ease-pour: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-snap: cubic-bezier(0.4, 0, 1, 1);
+
+  --text-poster: clamp(38px, 8vw, 146px);
+  --text-poster--line-height: 1;
+  --text-poster--font-weight: 552;
+  --text-poster--letter-spacing: -0.02em;
+  --text-title-30: 30px;
+  --text-title-30--line-height: 1.12;
+  --text-title-30--font-weight: 664;
+  --text-title-30--letter-spacing: -0.01em;
+  --text-text-16: 16px;
+  --text-text-16--line-height: 1.5;
+  --text-text-16--font-weight: 400;
+  --text-label-14: 14px;
+  --text-label-14--line-height: 1.4;
+  --text-label-14--font-weight: 460;
+}

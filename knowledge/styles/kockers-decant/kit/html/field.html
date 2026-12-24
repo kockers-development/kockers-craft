@@ -1,0 +1,12 @@
+<div class="d-field" style="width: 100%">
+  <label for="memo">Заметка к дню</label>
+  <textarea class="d-input" id="memo" rows="2" maxlength="140" aria-describedby="memo-left">Перенести встречу, чтобы успеть почитать</textarea>
+  <kockers-pool style="--bond: 4; --capillary: 5"><div class="d-split left" data-for="memo"><i data-body data-shade="0"></i><i></i></div></kockers-pool>
+  <span class="d-hint" id="memo-left">Осталось 100 знаков</span>
+</div>
+<script>
+  document.querySelector(".left").addEventListener("share", () => {
+    const n = memo.maxLength - memo.value.length;
+    document.getElementById("memo-left").textContent = `${Law.forms(n, ["Остался", "Осталось", "Осталось"])} ${n} ${Law.forms(n, ["знак", "знака", "знаков"])}`;
+  });
+</script>

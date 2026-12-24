@@ -1,0 +1,81 @@
+:root, [data-theme="light"] {
+  --ground: #e6e7ec;
+  --surface: #eff0f4;
+  --raised: #d8dae2;
+  --dry: #cfd2db;
+  --line: #7d8290;
+  --fg: #0c0d12;
+  --dim: #50545f;
+  --accent: #343a49;
+  --accent-2: #5b6579;
+  --accent-ink: #ffffff;
+  --rim: #fbfcfe;
+  --danger: #9b1c25;
+  --ok: #1c6142;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0a0b0f;
+    --surface: #13141a;
+    --raised: #1c1e26;
+    --dry: #191b22;
+    --line: #70758a;
+    --fg: #eef0f5;
+    --dim: #a0a5b3;
+    --accent: #e9ebf0;
+    --accent-2: #aab0be;
+    --accent-ink: #0b0c10;
+    --rim: #1f222b;
+    --danger: #ff9a94;
+    --ok: #8fd9b6;
+    color-scheme: dark;
+  }
+}
+[data-theme="dark"] {
+  --ground: #0a0b0f;
+  --surface: #13141a;
+  --raised: #1c1e26;
+  --dry: #191b22;
+  --line: #70758a;
+  --fg: #eef0f5;
+  --dim: #a0a5b3;
+  --accent: #e9ebf0;
+  --accent-2: #aab0be;
+  --accent-ink: #0b0c10;
+  --rim: #1f222b;
+  --danger: #ff9a94;
+  --ok: #8fd9b6;
+  color-scheme: dark;
+}
+:root {
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-20: 20px;
+  --space-28: 28px;
+  --space-40: 40px;
+  --space-56: 56px;
+  --radius-20: 20px;
+  --radius-26: 26px;
+  --radius-36: 36px;
+  --radius-44: 44px;
+  --size-control: 52px;
+  --size-row: 68px;
+  --dur-snap: 240ms;
+  --dur-out: 260ms;
+  --dur-open: 380ms;
+  --dur-join: 460ms;
+  --ease-pour: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-snap: cubic-bezier(0.4, 0, 1, 1);
+  --capillary: 11;
+  --bond: 20;
+  --hour: 14;
+  --font-sans: "Science Gothic", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+.poster { font-family: var(--font-sans); font-size: clamp(38px, 8vw, 146px); line-height: 1; font-weight: 552; letter-spacing: -0.02em; }
+.title-30 { font-family: var(--font-sans); font-size: 30px; line-height: 1.12; font-weight: 664; font-stretch: 76%; letter-spacing: -0.01em; }
+.text-16 { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-weight: 400; }
+.label-14 { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 460; font-stretch: 112%; }
+@font-face { font-family: "Science Gothic"; src: url("fonts/ScienceGothic.woff2") format("woff2"); font-weight: 100 900; font-stretch: 50% 200%; font-style: normal; font-display: swap; }

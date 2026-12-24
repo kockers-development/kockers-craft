@@ -1,0 +1,31 @@
+{
+  "style": "kockers-decant",
+  "core": {
+    "files": ["tokens.css", "kockers.css", "kockers.js", "decant.js", "law.js", "tailwind.css", "fonts/ScienceGothic.woff2", "fonts/ScienceGothic-OFL.txt"],
+    "html": [
+      "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
+      "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
+      "<script src=\"{dir}/kockers.js\" defer></script>",
+      "<script src=\"{dir}/decant.js\" defer></script>",
+      "<script src=\"{dir}/law.js\" defer></script>"
+    ],
+    "react": [],
+    "tailwind": ["@import \"tailwindcss\";", "@import \"{dir}/tailwind.css\";", "@import \"{dir}/kockers.css\";"]
+  },
+  "components": [
+    { "name": "tray", "title": "Tray", "html": "html/tray.html", "docs": "docs/components/Tray.md", "usage": "<kockers-pool><kockers-tray>…</kockers-tray></kockers-pool>\ntray.addEventListener(\"pour\", (e) => save(tray.values));" },
+    { "name": "pool", "title": "Pool", "html": "html/pool.html", "docs": "docs/components/Pool.md", "usage": "<kockers-pool><div data-body>…</div></kockers-pool>" },
+    { "name": "line", "title": "Line", "html": "html/line.html", "docs": "docs/components/Line.md", "usage": "<h1><kockers-line>Три сосуда, один объём</kockers-line></h1>" },
+    { "name": "split", "title": "Split", "html": "html/split.html", "docs": "docs/components/Split.md", "usage": "<div class=\"d-split\"><i data-body></i><i data-body></i><input type=\"range\"></div>" },
+    { "name": "progress", "title": "Progress", "html": "html/progress.html", "docs": "docs/components/Progress.md", "usage": "bar.value = 64;\nbar.closest(\".d-split\").paint();" },
+    { "name": "button", "title": "Button", "html": "html/button.html", "docs": "docs/components/Button.md", "usage": "<button class=\"d-btn\" data-body>Перелить час</button>" },
+    { "name": "tabs", "title": "Tabs", "html": "html/tabs.html", "docs": "docs/components/Tabs.md", "usage": "Kockers.tabs(document.querySelector(\"[data-tabs]\"));" },
+    { "name": "menu", "title": "Menu", "html": "html/menu.html", "docs": "docs/components/Menu.md", "usage": "box.addEventListener(\"choose\", (e) => run(e.detail));" },
+    { "name": "toggle", "title": "Toggle", "html": "html/toggle.html", "docs": "docs/components/Toggle.md", "usage": "<span class=\"d-switch\"><input type=\"checkbox\" role=\"switch\"><i data-body=\"spring\"></i></span>" },
+    { "name": "choice", "title": "Choice", "html": "html/choice.html", "docs": "docs/components/Choice.md", "usage": "<label class=\"d-pick\"><input type=\"radio\" name=\"days\">Каждый день</label>" },
+    { "name": "field", "title": "Field", "html": "html/field.html", "docs": "docs/components/Field.md", "usage": "<div class=\"d-field\"><label for=\"deal\">Новое дело</label><input class=\"d-input\" id=\"deal\"></div>" },
+    { "name": "table", "title": "Table", "html": "html/table.html", "docs": "docs/components/Table.md", "usage": "<table class=\"d-table\">…<tfoot><tr><th>Итого</th><td>24</td></tr></tfoot></table>" },
+    { "name": "dialog", "title": "Dialog", "html": "html/dialog.html", "docs": "docs/components/Dialog.md", "usage": "const lack = Law.dialog(document.querySelector(\"dialog\"));\nlack.open(button);" },
+    { "name": "toast", "title": "Toast", "html": "html/toast.html", "docs": "docs/components/Toast.md", "usage": "Law.toast({ text: \"Час ушёл из телефона в книгу\", undo: () => tray.pour(d.to, d.from, d.amount, true) });" }
+  ]
+}

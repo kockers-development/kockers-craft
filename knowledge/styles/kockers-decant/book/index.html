@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kockers Decant</title><link rel="icon" href="data:,">
+<link rel="preload" href="kit/fonts/ScienceGothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/kockers.css"><link rel="stylesheet" href="book.css">
+<noscript><style>kockers-tray { height: auto; display: grid; gap: 8px; } kockers-tray > * { display: block; } kockers-tray > *::after { content: " " attr(data-value); font-weight: 716; } #log, .keys, #sum, .clock { display: none; }</style></noscript>
+</head>
+<body class="d-root">
+<a class="skip" href="#app">К приложению «Сутки»</a>
+<header class="mast"><a href="#top">Decant</a><div><button type="button" id="feel" aria-pressed="false">Звук</button><button type="button" id="theme">Ночь</button></div></header>
+<main id="top">
+
+<section class="plate cover">
+  <h1 aria-label="Прибавить можно, только убавив">
+    <kockers-line>Прибавить</kockers-line><kockers-line>можно, только</kockers-line>
+    <span class="tail"><kockers-line>убавив</kockers-line><kockers-pool data-live><i class="rest" data-body data-capillary="24"></i></kockers-pool></span>
+  </h1>
+  <div class="foot"><b>Kockers Decant</b><p>Стиль для интерфейсов, где делят целое: время, деньги, память, места. Ничего не появляется само, всё откуда-то перелито.</p></div>
+</section>
+
+<section class="plate bed" data-theme="light">
+  <figure data-shot="pillow"><img src="images/web/pillow.webp" alt="Белая подушка на незастеленной постели, во вмятине от головы лежит тяжёлая лужа ртути" decoding="async"></figure>
+  <h2><kockers-line>Здесь лежат восемь часов</kockers-line></h2>
+</section>
+
+<section class="plate ring" data-theme="light">
+  <figure data-shot="ring"><img src="images/web/ring.webp" alt="24 капли ртути, выложенные кольцом, как циферблат" decoding="async" loading="lazy"></figure>
+  <div><h2><kockers-line>В сутках 24 часа.</kockers-line><kockers-line>Больше не станет.</kockers-line></h2><p>Брендбук показывает стиль на одном примере, приложении «Сутки»: 24 часа в нём показаны ртутью. Час нельзя создать, его можно взять у другого дела.</p></div>
+</section>
+
+<section class="plate series" aria-label="Куда ушли сутки">
+  <div class="mosaic">
+    <div class="col" style="--n:8"><figure style="--n:8" data-shot="pillow"><img src="images/web/pillow.webp" alt="Подушка, во вмятине от головы лежит ртуть" decoding="async"><figcaption>Сон <b>8</b></figcaption></figure></div>
+    <div class="col" style="--n:7"><figure style="--n:7" data-shot="keyboard"><img src="images/web/keyboard.webp" alt="Белая клавиатура, ртуть затекла между клавишами" decoding="async" loading="lazy"><figcaption>Работа <b>7</b></figcaption></figure></div>
+    <div class="col" style="--n:9">
+      <figure style="--n:3" data-shot="phone"><img src="images/web/phone.webp" alt="Телефон, ртуть свисает через край экрана" decoding="async" loading="lazy"><figcaption>Телефон <b>3</b></figcaption></figure>
+      <div class="pair" style="--n:4"><figure style="--n:2" data-shot="plate"><img src="images/web/plate.webp" alt="Тарелка с лужей ртути" decoding="async" loading="lazy"><figcaption>Еда <b>2</b></figcaption></figure><figure style="--n:2" data-shot="seat"><img src="images/web/seat.webp" alt="Сиденье вагона с лужей ртути" decoding="async" loading="lazy"><figcaption class="lit">Дорога <b>2</b></figcaption></figure></div>
+      <figure style="--n:2" data-shot="book"><img src="images/web/book.webp" alt="Раскрытая книга, ртуть течёт по корешку" decoding="async" loading="lazy"><figcaption>Книга <b>2</b></figcaption></figure>
+    </div>
+  </div>
+  <p class="note">Площадь кадра пропорциональна часам. Наведи на кадр: он вырастет, а соседи отдадут ему место.</p>
+</section>
+
+<section class="plate law" data-theme="light">
+  <figure data-shot="vessels"><img src="images/web/vessels.webp" alt="Цилиндр, чаша и колба с одинаковым объёмом ртути" decoding="async" loading="lazy"></figure>
+  <h2><kockers-line>Три сосуда, один объём</kockers-line></h2>
+  <div class="cols">
+    <div><h3>Закон действует</h3><p>Там, где целое известно и единица одна: время, деньги, память, места, квоты. При каждом прибавлении видно, откуда взяли.</p></div>
+    <div><h3>Закон молчит</h3><p>В чате, поиске, ленте и настройках целого нет. Ртуть там только перетекает к выбранному пункту, о сумме ничего не написано.</p></div>
+    <div><h3>Кран и слив</h3><p>Видно, откуда ртуть приходит и куда уходит насовсем. В «Сутках» слив — это «Прожито»: часы утекают туда сами и обратно не льются.</p></div>
+  </div>
+</section>
+
+<section class="plate matter">
+  <div class="still"><h2><kockers-line>Матовое стоит</kockers-line></h2><p>Экран, карточка, поле, список, текст. Это фарфор: он не блестит и не отбрасывает тени, глубину даёт тон.</p>
+    <div class="bench twin"><div class="d-card"><h3>Напоминание</h3><div class="d-row"><span>О сне</span><span>22:00</span></div><div class="d-row"><span>За час до отбоя</span><span>Да</span></div><div class="d-row"><span>По выходным</span><span>Нет</span></div></div><div class="d-card"><h3>Звук</h3><p>Тихо</p></div><div class="d-card" aria-hidden="true"></div></div></div>
+  <div class="flowing" data-theme="dark"><h2><kockers-line>Блестящее течёт</kockers-line></h2><p>Количество, выбранное и одна главная кнопка на экране. Это ртуть: днём она темнее фарфора, ночью светлее.</p>
+    <kockers-pool data-live class="bench"><i data-body style="left:0;top:0;width:58%;height:74%;border-radius:96px" data-capillary="26" data-bond="m"></i><i data-body style="left:60%;top:20%;width:27%;height:44%;border-radius:80px" data-capillary="22" data-bond="m" data-k="60"></i><i data-body style="left:80%;top:78%;width:52px;height:52px;border-radius:50%" data-capillary="16"></i></kockers-pool></div>
+</section>
+
+<section class="plate app" id="app">
+  <div class="head"><div><p class="d-label">Четверг, 24 декабря</p><h2>Осталось <span id="left">17 часов</span></h2></div><kockers-pool><div class="d-seg" role="tablist" aria-label="Какой день" data-tabs><i data-body="flow" data-follow="[aria-selected=true]"></i><button type="button" role="tab" aria-selected="true">Сегодня</button><button type="button" role="tab" aria-selected="false">Завтра</button></div></kockers-pool></div>
+  <kockers-pool data-live class="vessel" style="--capillary:20;--bond:18">
+    <kockers-tray id="day" aria-label="Часы по делам" role="group">
+      <div data-value="7" data-dry data-key="past">Прожито</div>
+      <button type="button" data-value="7" data-key="work" data-out="работы" data-in="работу">Работа</button>
+      <button type="button" data-value="3" data-key="screen" data-out="телефона" data-in="телефон">Телефон</button>
+      <button type="button" data-value="2" data-key="book" data-out="книги" data-in="книгу">Книга</button>
+      <button type="button" data-value="2" data-key="road" data-out="дороги" data-in="дорогу">Дорога</button>
+      <button type="button" data-value="2" data-key="food" data-out="еды" data-in="еду">Еда</button>
+      <button type="button" data-value="1" data-key="sleep" data-out="сна" data-in="сон">Сон</button>
+    </kockers-tray>
+  </kockers-pool>
+  <div class="base"><p>Потяни час из одной лужи в другую. На телефоне нажми на лужу, потом на ту, куда перелить. С клавиатуры: Enter, стрелки, Enter.</p><ol id="log" aria-label="Что перелито"><li>В 07:00 сон закончился, 7 часов прожито</li></ol></div>
+</section>
+
+<section class="plate break" data-theme="dark">
+  <figure data-shot="dark"><img src="images/web/dark.webp" alt="Капля отрывается от лужи, между ними тонкая шейка" decoding="async" loading="lazy"></figure>
+  <div><h2><kockers-line>Рвётся</kockers-line><kockers-line>на ускорении</kockers-line></h2>
+  <p>Шейка истончается всё быстрее и рвётся всегда при одном зазоре: 0,45 радиуса капли, но не больше 36 px. До этого порога капля возвращается сама.</p>
+  <h2><kockers-line>Сливается</kockers-line><kockers-line>с торможением</kockers-line></h2>
+  <p>Шейка возникает сразу и расширяется всё медленнее. Поэтому у слияния и отрыва разные кривые.</p>
+  <dl class="spec"><div><dt>Отрыв</dt><dd>240 мс <code>cubic-bezier(.4, 0, 1, 1)</code></dd></div><div><dt>Слияние</dt><dd>460 мс <code>cubic-bezier(.32, .72, 0, 1)</code></dd></div><div><dt>Отмена</dt><dd>в любой момент, капля возвращается тем же путём</dd></div></dl></div>
+</section>
+
+<section class="plate film">
+  <h2><kockers-line>Цвет — это натяжение</kockers-line></h2>
+  <kockers-pool id="neck" style="--capillary:34"><i data-body data-bond="n" data-bow="0"></i><i data-body data-bond="n" data-bow="0"></i></kockers-pool>
+  <div class="cols"><div class="pull"><label class="d-label" for="tension">Растяни каплю</label><kockers-pool><div class="d-split" style="--cut:14px"><i data-body></i><i data-body></i><input id="tension" type="range" min="0" max="100" value="0"></div></kockers-pool></div>
+  <p>В покое ртуть серебряная. Когда она тянется, на шейке видна цветная плёнка, после отрыва цвет гаснет. Кроме плёнки, цветом выделена только ошибка.</p>
+  <figure class="scale"><canvas id="film" aria-hidden="true"></canvas><p class="d-hint">Оттенок зависит от толщины плёнки, как у мыльного пузыря</p></figure></div>
+  <div class="tones" id="tones"></div>
+</section>
+
+<section class="plate type">
+  <p class="specimen" id="specimen" aria-hidden="true">Сутки</p>
+  <div class="ruler"><label class="d-label" for="wide">Ширина <output id="wide-out">100 %</output>, вес <output id="heavy-out">552</output></label><kockers-pool><div class="d-split" style="--cut:14px"><i data-body></i><i data-body></i><input id="wide" aria-label="Ширина" type="range" min="50" max="200" value="100"></div></kockers-pool></div>
+  <div class="cols"><div><h2><kockers-line>Краска постоянна</kockers-line></h2><p>Science Gothic меняет ширину от 50 до 200 %. Чем шире слово, тем тоньше штрих, и чёрного на листе остаётся столько же.</p><p>Крупная строка всегда занимает всю ширину колонки. Проведи курсором по любому заголовку: слово под курсором расширится, соседние сожмутся.</p></div>
+  <table class="d-table scale"><thead><tr><th>Роль</th><th>Кегль</th><th>Ширина</th><th>Вес</th></tr></thead><tbody>
+  <tr><td style="font-stretch:60%;font-weight:721;font-size:34px;line-height:1">Плакат</td><td>56–190</td><td>по колонке</td><td>по ширине</td></tr>
+  <tr><td style="font-stretch:76%;font-weight:664;font-size:26px;line-height:1.1">Заголовок</td><td>30/34</td><td>76&nbsp;%</td><td>664</td></tr>
+  <tr><td>Текст</td><td>16/24</td><td>100&nbsp;%</td><td>400</td></tr>
+  <tr><td style="font-stretch:112%;font-weight:460;font-size:14px">Подпись</td><td>14/20</td><td>112&nbsp;%</td><td>460</td></tr></tbody></table></div>
+</section>
+
+<section class="plate form">
+  <h2><kockers-line>Капля растёт вширь</kockers-line></h2>
+  <kockers-pool class="drops" data-live id="drops"></kockers-pool>
+  <svg id="profile" role="img" aria-label="Профили луж сбоку: высота одинаковая, растёт ширина"></svg>
+  <div class="cols"><div><h3>Кромка</h3><p>Круглится только край: 11 px у кнопки, 20 px у большой лужи. Верх плоский, текст лежит на нём.</p></div><div><h3>Радиусы</h3><p>Поле 20, кнопка и сегмент 26, карточка 36, лист 44. Лужа — 42 % меньшей стороны, но не больше 64.</p></div><div><h3>Размеры</h3><p>Кнопка и поле высотой 52. Отступы 8, 12, 20, 28, 40, 56. Лужи стоят в 10 px друг от друга, ближе они сливаются.</p></div></div>
+</section>
+
+<section class="plate parts">
+  <h2><kockers-line>Компоненты с законом</kockers-line></h2>
+  <div class="bay">
+    <div class="cell wide"><h3>Граница</h3><p>Ползунок делит целое на двоих. Сдвинь границу: одному прибавится, у другого убавится.</p><kockers-pool><div class="d-split big" id="edge"><i data-body><span>Работа</span><b>7</b></i><i data-body><span>Телефон</span><b>3</b></i><input type="range" min="0" max="10" value="7" aria-label="Работа и телефон, всего 10 часов" aria-valuetext="Работа 7, телефон 3"></div></kockers-pool></div>
+    <div class="cell"><h3>Перелив</h3><p>Перенос показан как перелив из одного сосуда в другой. В конце струйка рвётся.</p><kockers-pool style="--bond:14"><div class="d-split thread" id="flow"><i data-body data-bond="f"></i><i data-body data-bond="f"></i><i class="wire" data-body data-bond="f" data-shade="0"></i><progress max="100" value="64" aria-label="Перенос снимков"></progress></div></kockers-pool><div class="line"><span id="flow-text">Осталось 1,2 ГБ</span><button type="button" class="d-btn" id="flow-go">Перелить снова</button></div></div>
+    <div class="cell"><h3>Поле с остатком</h3><div class="d-field"><label for="memo">Заметка к дню</label><textarea class="d-input" id="memo" rows="2" maxlength="140">Перенести встречу, чтобы успеть почитать</textarea><kockers-pool style="--bond:4;--capillary:5"><div class="d-split left" data-for="memo"><i data-body data-shade="0"></i><i></i></div></kockers-pool><span class="d-hint" id="memo-left"></span></div></div>
+    <div class="cell wide"><h3>Таблица сходится</h3><table class="d-table" id="sum"><thead><tr><th>Дело</th><th>Было</th><th>Стало</th><th>Разница</th></tr></thead><tbody></tbody><tfoot><tr><th>Итого</th><td></td><td></td><td></td></tr></tfoot></table></div>
+    <div class="cell"><h3>Нехватка</h3><p>Диалог предлагает, откуда взять.</p><kockers-pool><button type="button" class="d-btn" data-body id="ask">Добавить 2 часа сна</button></kockers-pool></div>
+  </div>
+</section>
+
+<section class="plate parts soft">
+  <h2><kockers-line>Компоненты без закона</kockers-line></h2>
+  <div class="bay">
+    <div class="cell"><h3>Сегмент</h3><p>Капля перетекает под выбранный пункт. Второй признак выбора — цвет подписи.</p><kockers-pool><div class="d-seg" role="tablist" aria-label="Период" data-tabs><i data-body="flow" data-follow="[aria-selected=true]"></i><button type="button" role="tab" aria-selected="true">День</button><button type="button" role="tab" aria-selected="false">Неделя</button><button type="button" role="tab" aria-selected="false">Месяц</button></div></kockers-pool></div>
+    <div class="cell"><h3>Меню</h3><p>Ртуть кнопки вытекает и становится подсветкой пункта. Кнопка на это время пуста.</p><kockers-pool><div class="d-menu"><i data-body="flow" data-follow="[data-lit]"></i><button type="button" class="d-btn" aria-haspopup="menu" aria-expanded="false">Ещё</button><div role="menu" hidden><button type="button" role="menuitem" tabindex="-1">Повторить завтра</button><button type="button" role="menuitem" tabindex="-1">Разделить пополам</button><button type="button" role="menuitem" tabindex="-1">Убрать из дня</button></div></div></kockers-pool></div>
+    <div class="cell"><h3>Кнопки</h3><p>Ртутная на экране одна: та, что переливает.</p><kockers-pool class="line start"><button type="button" class="d-btn" data-body>Перелить час</button><button type="button" class="d-btn">Отменить</button><button type="button" class="d-btn" disabled>Часов нет</button></kockers-pool></div>
+    <div class="cell"><h3>Переключатели</h3><kockers-pool><div class="d-row"><label for="s1">Не беспокоить ночью</label><span class="d-switch"><input id="s1" type="checkbox" role="switch" checked><i data-body="spring" data-k="4"></i></span></div><div class="d-row"><label for="s2">Учитывать дорогу</label><span class="d-switch"><input id="s2" type="checkbox" role="switch"><i data-body="spring" data-k="4"></i></span></div></kockers-pool></div>
+    <div class="cell"><h3>Выбор</h3><div role="radiogroup" aria-label="Как часто"><label class="d-pick"><input type="radio" name="p" checked>Каждый день</label><label class="d-pick"><input type="radio" name="p">Только по будням</label></div><label class="d-pick"><input type="checkbox" checked>Напоминать за час</label></div>
+    <div class="cell"><h3>Поле</h3><div class="d-field"><label for="deal">Новое дело</label><input class="d-input" id="deal" placeholder="Прогулка"><span class="d-hint">Час для него возьмём у другого дела</span></div></div>
+  </div>
+</section>
+
+<section class="plate voice">
+  <h2><kockers-line>Откуда и куда</kockers-line></h2>
+  <p class="lead">Сообщение называет источник и получателя: узнав о прибавке, человек спросит, у кого забрали.</p>
+  <dl>
+    <div><dt>Сохранено</dt><dd>Час ушёл из телефона в книгу</dd></div>
+    <div><dt>Превышен лимит</dt><dd>Не хватает двух часов. Взять из телефона?</dd></div>
+    <div><dt>Удалить дело?</dt><dd>Куда перелить 3 часа: в сон или в книгу?</dd></div>
+    <div><dt>Нет данных</dt><dd>Пусто: в 23:00 последний час ушёл в сон</dd></div>
+  </dl>
+</section>
+
+<section class="plate sound" data-theme="dark">
+  <h2><kockers-line>Большое звучит ниже</kockers-line></h2>
+  <kockers-pool class="keys" data-live id="keys"></kockers-pool>
+  <div class="cols"><div><h3>Высота</h3><p>Вдвое больше лужа — на большую терцию ниже звук. Размер лужи в «Сутках» понятен на слух.</p></div><div><h3>Отклик в руке</h3><p>Пока капля тянется, телефон мелко вибрирует. При отрыве — один удар 16 мс, при слиянии — 9 мс. Вибрация включается вместе со звуком и работает на Android, на iPhone её нет.</p></div><div><h3>Тишина</h3><p>По умолчанию звук выключен. Звучат перелив, натяжение, отрыв и слияние, нажатия молчат.</p><button type="button" class="d-btn" id="feel-2">Включить звук</button></div></div>
+</section>
+
+<section class="plate screens">
+  <h2><kockers-line>Обычные экраны</kockers-line></h2>
+  <div class="phones">
+    <article class="phone"><header>Хранилище</header><kockers-pool style="--capillary:16"><div class="stack"><i data-body style="flex:41"><span>Фото</span><b>41</b></i><i data-body style="flex:28"><span>Видео</span><b>28</b></i><i data-body style="flex:14"><span>Прочее</span><b>14</b></i><i class="free" style="flex:17"><span>Свободно</span><b>17</b></i></div></kockers-pool><p>100 ГБ. Удалишь видео — вырастет «Свободно».</p></article>
+    <article class="phone"><header>Настройки</header><kockers-pool><div class="d-row"><label for="n1">Тёмная тема ночью</label><span class="d-switch"><input id="n1" type="checkbox" role="switch" checked><i data-body="spring" data-k="4"></i></span></div><div class="d-row"><label for="n2">Звук перелива</label><span class="d-switch"><input id="n2" type="checkbox" role="switch"><i data-body="spring" data-k="4"></i></span></div></kockers-pool><div class="d-row"><span>Начало недели</span><span>Пн</span></div><div class="d-row"><span>Шаг перелива<small>Меньше часа не переливаем</small></span><span>1 ч</span></div><div class="d-row"><span>Экспорт дня</span><span>CSV</span></div></article>
+    <article class="phone chat"><header>Лена</header><p class="in">Успеешь к семи?</p><p class="out">Да, беру час у дороги: еду на метро</p><p class="in">Тогда купи хлеб</p><p class="out">Хлеб — это ещё 10 минут. Ладно</p><kockers-pool class="send"><label class="d-sr" for="msg">Сообщение</label><input class="d-input" id="msg" placeholder="Сообщение"><button type="button" class="d-btn" data-body aria-label="Отправить"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 17V3.5M4 9l6-6 6 6"/></svg></button></kockers-pool></article>
+  </div>
+  <p class="note">В хранилище закон действует, в настройках и чате молчит. Ртуть только там, где что-то движется.</p>
+</section>
+
+<section class="plate bedside" data-theme="dark">
+  <div><h2><kockers-line>Ночью ртуть</kockers-line><kockers-line>светлее комнаты</kockers-line></h2><p>Ртуть одна и та же, меняется то, что она отражает: днём тёмную студию, ночью свет экрана. Вместе с отражением меняется цвет подписи, контраст не&nbsp;ниже 7&nbsp;:&nbsp;1.</p></div>
+  <div class="scene" data-quad="57.765,32.338 79.316,32.904 74.872,73.241 53.593,70.837">
+    <div class="glass phone-ui" data-w="360" data-h="790"><time>23:10</time><p class="big">Осталось<br>50 минут</p><kockers-pool data-flat style="--capillary:18;--bond:14"><i data-body><span>Сон</span><b>50</b></i></kockers-pool><p>Прожито 23 часа 10 минут. Взять время больше не у кого.</p></div>
+    <img src="images/web/nightstand.webp" alt="Телефон с приложением «Сутки» ночью на тумбочке у кровати" loading="lazy">
+  </div>
+</section>
+
+<section class="plate street" data-theme="dark">
+  <div class="scene wide" data-quad="31.858,26.586 42.606,27.934 42.692,58.168 31.959,59.541">
+    <div class="glass poster" data-theme="light" data-w="420" data-h="860"><b>Больше</b><b>не станет.</b><b>Перелей.</b><kockers-pool data-flat style="--capillary:26"><i data-body></i></kockers-pool><p>Сутки. Приложение,<br>в котором 24 часа</p></div>
+    <img src="images/web/billboard.webp" alt="Ночная остановка под дождём, в световом коробе плакат приложения «Сутки»" loading="lazy">
+  </div>
+</section>
+
+<section class="plate paper">
+  <h2><kockers-line>Сумма</kockers-line><kockers-line>сходится</kockers-line></h2>
+  <div class="receipt" id="receipt"><b>Сутки</b><p>Четверг, 24 декабря</p><table class="d-table"><tbody></tbody><tfoot><tr><th>Итого</th><td>24</td></tr></tfoot></table><p>Сдачи нет. Прожитое обмену не подлежит.</p></div>
+  <p>Часы в чеке взяты из приложения выше: перелей там час, и строки здесь поменяются. Итог останется 24.</p>
+</section>
+
+<section class="plate never" data-theme="dark">
+  <h2 class="d-sr">Чего здесь не бывает</h2>
+  <ul><li><kockers-line>Цвет в покое</kockers-line></li><li><kockers-line>Меню из воздуха</kockers-line></li><li><kockers-line>Лента без конца</kockers-line></li><li><kockers-line>Блеск на карточке</kockers-line></li><li><kockers-line>Текст на кромке</kockers-line></li><li><kockers-line>Капля без числа</kockers-line></li></ul>
+</section>
+
+<section class="plate end" data-theme="light">
+  <figure data-shot="drain"><img src="images/web/drain.webp" alt="Последние капли ртути у слива раковины" decoding="async" loading="lazy"></figure>
+  <div><h2><kockers-line>Сутки прошли</kockers-line></h2><p>Все 24 часа в «Прожито». Брендбук закончился вместе с ними.</p><kockers-pool><a class="d-btn" data-body href="#top" id="again">Начать новые</a></kockers-pool></div>
+</section>
+</main>
+
+<div class="clock" aria-hidden="true"><span id="clock">00:00</span><kockers-pool style="--capillary:5;--bond:2"><i class="lived"></i><i class="ahead" data-body data-shade="0" data-bow="0"></i></kockers-pool><span id="ahead">осталось 24 часа</span></div>
+
+<dialog class="d-dialog" id="lack" aria-labelledby="lack-t"><h2 id="lack-t">Не хватает двух часов. Откуда взять?</h2><p>Осталось 17 часов, все заняты.</p><form method="dialog"><label class="d-pick"><input type="radio" name="from" value="screen" checked><span>Из телефона, там <b>3 часа</b></span></label><label class="d-pick"><input type="radio" name="from" value="work"><span>Из работы, там <b>7 часов</b></span></label><br><div class="d-acts"><kockers-pool><button type="button" class="d-btn" data-body data-close value="ok">Перелить 2 часа</button></kockers-pool><button type="button" class="d-btn" data-close value="">Оставить как есть</button></div></form></dialog>
+
+<script src="kit/kockers.js"></script><script src="kit/decant.js"></script><script src="kit/law.js"></script><script src="book.js"></script>
+</body></html>

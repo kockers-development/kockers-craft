@@ -1462,6 +1462,17 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
   if (!isNonEmptyString2(styleJson.previewPreset)) {
     errors.push({ file: styleFile, message: "\u041E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043F\u043E\u043B\u0435 previewPreset" });
   }
+  for (const key of ["law", "boundary"]) {
+    if (styleJson[key] !== void 0 && !isNonEmptyString2(styleJson[key])) {
+      errors.push({ file: styleFile, message: `\u041F\u043E\u043B\u0435 ${key} \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043D\u0435\u043F\u0443\u0441\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u043E\u0439` });
+    }
+  }
+  if (styleJson.signature !== void 0 && (!isStringArray(styleJson.signature) || styleJson.signature.length === 0)) {
+    errors.push({ file: styleFile, message: "\u041F\u043E\u043B\u0435 signature \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043D\u0435\u043F\u0443\u0441\u0442\u044B\u043C \u043C\u0430\u0441\u0441\u0438\u0432\u043E\u043C \u0441\u0442\u0440\u043E\u043A" });
+  }
+  if (styleJson.coverTone !== void 0 && styleJson.coverTone !== "dark" && styleJson.coverTone !== "light") {
+    errors.push({ file: styleFile, message: "coverTone \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C dark \u0438\u043B\u0438 light" });
+  }
   let darkPalette;
   let lightPalette;
   if (!isPlainObject2(styleJson.palette)) {
@@ -1545,7 +1556,11 @@ function validateStyleRecord(styleJson, guide, tokensJson, tokensCss, dirPath, e
       guide: guide.trim(),
       tokensCss: tokensCss.trim(),
       tokensJson,
-      dirPath
+      dirPath,
+      ...styleJson.law !== void 0 ? { law: styleJson.law.trim() } : {},
+      ...styleJson.boundary !== void 0 ? { boundary: styleJson.boundary.trim() } : {},
+      ...styleJson.signature !== void 0 ? { signature: styleJson.signature.map((s) => s.trim()) } : {},
+      ...styleJson.coverTone !== void 0 ? { coverTone: styleJson.coverTone } : {}
     }
   };
 }
@@ -1727,12 +1742,15 @@ function loadKnowledge(rootDir, options = {}) {
           });
         } else {
           seenStyleIds.set(validatedStyle.style.id, styleRelDir);
+          if (fs2.existsSync(path2.join(styleAbsDir, "cover.webp"))) validatedStyle.style.cover = true;
+          if (fs2.existsSync(path2.join(styleAbsDir, "book", "index.html"))) validatedStyle.style.book = true;
           const registryPath = path2.join(styleAbsDir, "kit", "registry.json");
           if (fs2.existsSync(registryPath)) {
-            const core = JSON.parse(fs2.readFileSync(registryPath, "utf8")).core;
+            const { core, components } = JSON.parse(fs2.readFileSync(registryPath, "utf8"));
             validatedStyle.style.kit = true;
             validatedStyle.style.kitStacks = [
-              ...core?.files?.length ? ["react", "html"] : [],
+              ...core?.files?.length && components?.some((c) => c.react) ? ["react"] : [],
+              ...core?.files?.length ? ["html"] : [],
               ...core?.compose ? ["android-compose"] : []
             ];
           }
@@ -1849,11 +1867,19 @@ function sentences(text) {
 function firstSentence(text) {
   return sentences(text)[0] ?? "";
 }
+function styleLawLines(style) {
+  return [
+    ...style.law ? [`- \u0417\u0430\u043A\u043E\u043D: ${style.law}`] : [],
+    ...style.boundary ? [`- \u0413\u0440\u0430\u043D\u0438\u0446\u0430: ${style.boundary}`] : [],
+    ...style.signature?.length ? [`- \u0423\u0437\u043D\u0430\u0451\u0442\u0441\u044F \u043F\u043E: ${style.signature.join("; ")}`] : []
+  ];
+}
 function buildStyleCard(style) {
   const d = style.palette.dark;
   const l = style.palette.light;
   const px = (v) => v.replace(/px$/, "");
   const lines = [
+    ...styleLawLines(style),
     `- \u041F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438: ground ${d.ground} \u2192 surface ${d.surface} \u2192 raised ${d.raised}; \u0442\u0435\u043A\u0441\u0442 ${d.fg} / ${d.dim}; \u0430\u043A\u0446\u0435\u043D\u0442 ${d.accent}. \u0421\u0432\u0435\u0442\u043B\u0430\u044F: ${l.ground} \u2192 ${l.surface} \u2192 ${l.raised}, \u0442\u0435\u043A\u0441\u0442 ${l.fg}.`,
     `- \u0420\u0430\u0434\u0438\u0443\u0441\u044B: ${Object.entries(style.radii).map(([k, v]) => `${k} ${px(v)}`).join(" \xB7 ")}.`
   ];
@@ -2951,13 +2977,15 @@ ${tierBlock(`:root:not([data-theme="${first}"]) ${sel}, :root:not([data-theme="$
   for (const group of tokens.type.groups) {
     for (const s of group.styles) {
       const ls = s.letterSpacing ? ` letter-spacing: ${s.letterSpacing};` : "";
+      const fs11 = s.fontStretch ? ` font-stretch: ${s.fontStretch};` : "";
       const tt = s.textTransform ? ` text-transform: ${s.textTransform};` : "";
-      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${ls}${tt} }`);
+      out.push(`.${s.name} { font-family: var(--font-${s.family ?? group.family}); font-size: ${s.fontSize}; line-height: ${s.lineHeight}; font-weight: ${s.fontWeight};${fs11}${ls}${tt} }`);
     }
   }
   for (const f of tokens.type.fonts) {
     const ur = f.unicodeRange ? ` unicode-range: ${f.unicodeRange};` : "";
-    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight}; font-style: normal; font-display: swap;${ur} }`);
+    const st = f.stretch ? ` font-stretch: ${f.stretch};` : "";
+    out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight};${st} font-style: normal; font-display: swap;${ur} }`);
   }
   const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");
   const radiusNames = hasCard24 ? { "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" } : { "radius-6": "key", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
@@ -4617,6 +4645,9 @@ function upsertStyle(rootDir, input) {
   const typography = assertObjectField(input.typography, "typography");
   const principles = assertStringArrayField(input.principles, "principles");
   const previewPreset = assertOptionalStringField(input.previewPreset, "previewPreset");
+  const law = assertOptionalStringField(input.law, "law")?.trim();
+  const boundary = assertOptionalStringField(input.boundary, "boundary")?.trim();
+  const signature = input.signature !== void 0 ? assertStringArrayField(input.signature, "signature") : void 0;
   const rawTokensCssInput = assertOptionalStringField(input.tokensCss, "tokensCss");
   const rawGuideInput = assertOptionalStringField(input.guide, "guide");
   const tokensJsonInput = input.tokensJson !== void 0 ? assertObjectField(input.tokensJson, "tokensJson") : void 0;
@@ -4638,7 +4669,10 @@ function upsertStyle(rootDir, input) {
     motion,
     typography,
     principles,
-    previewPreset: previewPreset?.trim() || cleanId
+    previewPreset: previewPreset?.trim() || cleanId,
+    ...law ? { law } : {},
+    ...boundary ? { boundary } : {},
+    ...signature?.length ? { signature } : {}
   };
   const kitManaged = fs8.existsSync(path8.join(styleDirAbs, "kit", "tokens.css"));
   const tokensJson = kitManaged ? JSON.parse(fs8.readFileSync(path8.join(styleDirAbs, "tokens.json"), "utf8")) : tokensJsonInput ?? {
@@ -4728,6 +4762,20 @@ var DEFAULT_PORT = 4177;
 var MAX_BODY_BYTES = 2 * 1024 * 1024;
 var SAFE_FONT_NAME_RE = /^[A-Za-z0-9._-]+\.woff2$/;
 var ALLOWED_LOCAL_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost"]);
+var BOOK_ROUTE_RE = /^\/books\/([^/]+)(\/.*)?$/;
+var COVER_ROUTE_RE = /^\/styles\/([^/]+)\/cover\.webp$/;
+var BOOK_CONTENT_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".mp4": "video/mp4"
+};
 function resolveFontFile(rootDir, fontName) {
   const direct = path9.join(rootDir, "assets", "fonts", fontName);
   if (fs9.existsSync(direct)) return direct;
@@ -4739,6 +4787,30 @@ function resolveFontFile(rootDir, fontName) {
     if (fs9.existsSync(candidate)) return candidate;
   }
   return null;
+}
+function resolveInsideDir(baseDir, relPath) {
+  const abs = path9.resolve(baseDir, `./${relPath}`);
+  return abs.startsWith(path9.resolve(baseDir) + path9.sep) ? abs : null;
+}
+function resolveBookFile(styleDir, rawPath) {
+  const rel = decodeURIComponent(rawPath).replace(/^\/+/, "");
+  if (rel.startsWith("kit/")) return resolveInsideDir(path9.join(styleDir, "kit"), rel.slice("kit/".length));
+  return resolveInsideDir(path9.join(styleDir, "book"), !rel || rel.endsWith("/") ? `${rel}index.html` : rel);
+}
+function sendBookFile(res, filePath) {
+  const contentType = filePath ? BOOK_CONTENT_TYPES[path9.extname(filePath).toLowerCase()] : void 0;
+  if (!filePath || !contentType || !fs9.statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
+    sendError(res, 404, "\u0424\u0430\u0439\u043B \u0441\u0442\u0438\u043B\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
+    return;
+  }
+  res.writeHead(200, {
+    "Content-Type": contentType,
+    "Cache-Control": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "frame-ancestors 'self'",
+    "X-Frame-Options": "SAMEORIGIN"
+  });
+  res.end(fs9.readFileSync(filePath));
 }
 var HttpError = class extends Error {
   constructor(statusCode, message) {
@@ -5005,6 +5077,24 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           "Cache-Control": "public, max-age=3600"
         });
         res.end(fs9.readFileSync(logoPath));
+        return;
+      }
+      const styleRoute = method === "GET" ? COVER_ROUTE_RE.exec(pathname) ?? BOOK_ROUTE_RE.exec(pathname) : null;
+      if (styleRoute) {
+        const [, styleId, bookPath] = styleRoute;
+        if (!STYLE_ID_RE.test(styleId)) {
+          sendError(res, 400, "\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 id \u0441\u0442\u0438\u043B\u044F");
+          return;
+        }
+        const styleDir = path9.join(rootDir, "knowledge", "styles", styleId);
+        if (pathname.startsWith("/styles/")) {
+          sendBookFile(res, path9.join(styleDir, "cover.webp"));
+        } else if (!bookPath) {
+          res.writeHead(302, { Location: `/books/${styleId}/${parsedUrl.search}` });
+          res.end();
+        } else {
+          sendBookFile(res, resolveBookFile(styleDir, bookPath));
+        }
         return;
       }
       if (method === "GET" && pathname === "/api/data") {

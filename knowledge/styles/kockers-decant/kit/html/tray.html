@@ -1,0 +1,10 @@
+<kockers-pool style="width: 100%; --capillary: 18; --bond: 18">
+  <kockers-tray id="day" role="group" aria-label="Часы по делам" style="height: 340px">
+    <div data-value="7" data-dry data-key="past">Прожито</div>
+    <button type="button" data-value="8" data-key="work" data-out="работы" data-in="работу">Работа</button>
+    <button type="button" data-value="4" data-key="screen" data-out="телефона" data-in="телефон">Телефон</button>
+    <button type="button" data-value="3" data-key="book" data-out="книги" data-in="книгу">Книга</button>
+    <button type="button" data-value="2" data-key="sleep" data-out="сна" data-in="сон">Сон</button>
+  </kockers-tray>
+</kockers-pool>
+<script>document.getElementById("day").addEventListener("pour", (e) => console.log(e.detail));</script>

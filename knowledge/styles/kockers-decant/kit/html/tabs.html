@@ -1,0 +1,14 @@
+<kockers-pool>
+  <div class="d-seg" role="tablist" aria-label="Период" data-tabs>
+    <i data-body="flow" data-follow="[aria-selected=true]"></i>
+    <button type="button" role="tab" aria-selected="true" aria-controls="p-day">День</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="p-week">Неделя</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="p-month">Месяц</button>
+  </div>
+</kockers-pool>
+<div style="width: 100%">
+  <div role="tabpanel" id="p-day">Осталось 17 часов</div>
+  <div role="tabpanel" id="p-week" hidden>Осталось 89 часов</div>
+  <div role="tabpanel" id="p-month" hidden>Осталось 401 час</div>
+</div>
+<script>document.querySelectorAll("[data-tabs]").forEach((el) => Kockers.tabs(el));</script>

@@ -8,6 +8,7 @@ ru-text: ты
 
 - `knowledge/` — единственный источник правды (Markdown-карточки с YAML frontmatter, стили в `knowledge/styles/`, рецепты экранов в `knowledge/recipes/` и общий реестр проектов организации в `knowledge/projects.json`).
 - `knowledge/styles/<id>/` — `style.json`, `GUIDE.md`, `tokens.json` и `kit/`: копируемые компоненты с `registry.json`. Стеки `html`, `react` и `android-compose` есть не у каждого стиля, сверяйся с `registry.json`.
+- В `style.json` поля `law`, `boundary`, `signature` и `coverTone` описывают идею стиля, `status: "draft"` помечает черновик: снимает его только владелец. Рядом лежат `cover.webp` (обложка тома 1200×1500) и `book/` — живая книга стиля, `craft ui` отдаёт её по адресу `/books/<id>/`, а кит внутри неё — по `/books/<id>/kit/`.
 - `src/` — ядро на TypeScript (парсер и валидатор базы, BM25-поиск, движок `craft_check`, DOM-аудитор `craft_audit`, установка китов, реестр проектов `projects.ts`, MCP-сервер + MCP App, CLI `craft`, локальный HTTP-сервер дашборда, PreInvocation-хук).
 - `ui/` — фронтенд GUI-дашборда (собирается в самодостаточный `dist/app.html` для `craft ui` и MCP App).
 - `dist/` — собранные самодостаточные бандлы (`server.mjs`, `cli.mjs`, `hook.mjs`, `app.html`, `index.json`), коммитятся в репозиторий, чтобы плагин работал без `node_modules` через `kockers-updater`.
@@ -25,6 +26,7 @@ ru-text: ты
 ## Правила
 
 - Комментарии в коде не писать (кроме `TODO`).
+- Новый стиль — брендбук с одним законом, порядок работы в `knowledge/checklists/new-style-brandbook.md`. Картинки и 3D разрешены любому стилю и проекту: агент пишет промпты в `images/PROMPTS.md`, пользователь генерирует и складывает файлы в папку стиля, точные сцены рендерятся в Blender.
 - Никаких личных данных, секретов, IP и приватных путей в `knowledge/` — репозиторий публичный.
 - Никаких упоминаний Claude, Anthropic или AI в коммитах и релизах.
 - После изменений, которые должны дойти до пользователей через `kockers-updater`, поднимать версию в `package.json` и `plugin.json`, пересобирать `dist/`, пушить `main` и создавать GitHub Release `vX.Y.Z`.
