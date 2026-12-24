@@ -84,7 +84,7 @@ function fitFrame(frame: HTMLIFrameElement, name: string): void {
     const prev = frame.style.height;
     frame.style.height = "0px";
     const bodyH = doc.body.scrollHeight + 8;
-    const next = `${Math.min(Math.max(doc.documentElement.scrollHeight, bodyH, MENU_ROOM[name] ?? 0, 96), 560)}px`;
+    const next = `${Math.min(Math.max(doc.documentElement.scrollHeight, bodyH, MENU_ROOM[name] ?? 0, 96), name === "scene" ? 1200 : 560)}px`;
     if (next !== prev) frame.style.height = next;
     else frame.style.height = prev;
   };

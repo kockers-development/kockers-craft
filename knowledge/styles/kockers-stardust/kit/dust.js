@@ -358,7 +358,7 @@
         const next = list?.offsetHeight ?? 0;
         const width = d.host.clientWidth;
         const from = d.grow ? d.host.offsetHeight : d.tall;
-        if (d.wide === width && from && next !== d.tall && !still()) {
+        if (Math.abs(d.wide - width) < 24 && from && next !== d.tall && !still()) {
           d.grow?.cancel();
           const grow = d.host.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${next}px`, overflow: "clip" }], { duration: 360, easing: "cubic-bezier(0.2, 0, 0, 1)" });
           d.grow = grow;
@@ -508,7 +508,7 @@
       const { w, ready } = this;
       if (!this.measure() && ready) return;
       this.ready = true;
-      this.sync(!ready || w !== this.w);
+      this.sync(!ready || (w !== this.w && !live.has(this)));
       this.draw();
     }
 
