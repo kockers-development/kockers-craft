@@ -27,7 +27,7 @@
   - `ru-text/` — русский текст интерфейса, типографика, ошибки и пустые состояния;
   - `engineering-qa/` — проверка через CDP, автотесты без подгонки, гигиена Git и релизов.
 - **`knowledge/checklists/`** — сводные чеклисты старта и сдачи по платформам.
-- **`knowledge/styles/`** — стили дизайна (`kockers-soft-minimal`, `material-3-expressive`) с `style.json`, `GUIDE.md`, `tokens.json` и `tokens.css`.
+- **`knowledge/styles/`** — стили дизайна (`kockers-soft-minimal`, `kockers-premium-street`, `kockers-stardust`, `material-3-expressive`) с `style.json`, `GUIDE.md`, `tokens.json` и `tokens.css`.
 - **`knowledge/projects.json`** — общий реестр проектов организации `kockers-development` с режимами защиты и применения дизайна.
 
 ## Установка

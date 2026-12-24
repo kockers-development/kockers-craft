@@ -12,6 +12,7 @@ interface KitGallery {
   title: string;
   css: string;
   js: string;
+  scene: string;
   tiers: KitTierInfo[];
   components: { name: string; title: string; html: string; usage: string }[];
 }
@@ -63,6 +64,15 @@ function frameDoc(
     extra.after ?? "",
     "<script>Kockers.mountIcons();Kockers.tips();</script></body></html>",
   ].join("\n");
+}
+
+export function renderKitScene(styleId: string, theme: "dark" | "light"): HTMLElement | null {
+  const gallery = kits.find((k) => k.style === styleId);
+  if (!gallery?.scene) return null;
+  const frame = h("iframe", { className: "kit-frame kit-frame--scene", attrs: { title: `Пример: ${gallery.title}` } }) as HTMLIFrameElement;
+  frame.srcdoc = frameDoc(gallery, "scene", gallery.scene, theme, "");
+  frame.addEventListener("load", () => fitFrame(frame, "scene"));
+  return frame;
 }
 
 const MENU_ROOM: Record<string, number> = { select: 220 };

@@ -1,0 +1,7 @@
+<label class="t-dropzone" style="width: 100%" data-k-dropzone>
+  <kockers-dust kind="figure" figure="arrow"></kockers-dust>
+  <b>Перетащи снимки сюда</b>
+  <span>или нажми, чтобы выбрать, JPG и PNG до 10 МБ</span>
+  <input type="file" accept="image/*" multiple>
+</label>
+<script>document.querySelectorAll("[data-k-dropzone]").forEach((el) => Kockers.dropzone(el, { onFiles: (files) => console.log(files) }));</script>

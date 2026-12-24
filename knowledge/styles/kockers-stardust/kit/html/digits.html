@@ -1,0 +1,11 @@
+<button type="button" class="t-btn ib s48" aria-label="Меньше" data-step="-1"><i data-icon="minus"></i></button>
+<span class="t-digits" id="shots-count"><kockers-dust kind="digits" value="28" size="72" places="2"></kockers-dust><span class="sr" role="status">28</span></span>
+<button type="button" class="t-btn ib s48" aria-label="Больше" data-step="1"><i data-icon="plus"></i></button>
+<script>
+  let shots = 28;
+  document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
+    shots = Math.max(0, shots + Number(b.dataset.step));
+    document.querySelector("#shots-count kockers-dust").setAttribute("value", shots);
+    document.querySelector("#shots-count .sr").textContent = shots;
+  }));
+</script>

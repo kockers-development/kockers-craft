@@ -1,0 +1,493 @@
+{
+  "style": "kockers-stardust",
+  "core": {
+    "files": [
+      "tokens.css",
+      "kockers.css",
+      "kockers.js",
+      "dust.js",
+      "tailwind.css",
+      "fonts/KockersSans-Regular.woff2",
+      "fonts/KockersSans-Medium.woff2",
+      "fonts/KockersSans-Bold.woff2"
+    ],
+    "html": [
+      "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
+      "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
+      "<script src=\"{dir}/kockers.js\"></script>",
+      "<script src=\"{dir}/dust.js\"></script>",
+      "<script>Kockers.keys(); Kockers.theme.follow(); Kockers.tips(); Kockers.mountIcons();</script>"
+    ],
+    "react": [
+      "import \"{dir}/tokens.css\";",
+      "import \"{dir}/kockers.css\";",
+      "import \"{dir}/kockers.js\";",
+      "import \"{dir}/dust.js\";",
+      "window.Kockers.keys(); window.Kockers.theme.follow();"
+    ],
+    "tailwind": [
+      "@import \"tailwindcss\";",
+      "@import \"{dir}/tailwind.css\";",
+      "@import \"{dir}/kockers.css\";"
+    ]
+  },
+  "components": [
+    {
+      "name": "icon",
+      "title": "Icon",
+      "react": {
+        "files": [
+          "react/Icon.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Icon name=\"search\" />"
+    },
+    {
+      "name": "dust",
+      "title": "Dust",
+      "docs": "docs/components/Dust.md",
+      "react": {
+        "files": [
+          "react/Dust.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Dust kind=\"loader\" />\nawait scatter(cardRef.current);"
+    },
+    {
+      "name": "button",
+      "title": "Button",
+      "html": "html/button.html",
+      "react": {
+        "files": [
+          "react/Button.tsx",
+          "react/AsyncButton.tsx"
+        ],
+        "registryDeps": [
+          "icon",
+          "tooltip",
+          "dust"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<AsyncButton action={save} busy=\"Сохраняем\" done=\"Сохранено\">Сохранить</AsyncButton>\n<Button>Отмена</Button>\n<IconButton icon=\"trash\" label=\"Удалить\" kbd={[\"Del\"]} />",
+      "docs": "docs/components/Button.md"
+    },
+    {
+      "name": "toggle",
+      "title": "Toggle",
+      "html": "html/toggle.html",
+      "usage": "<Toggle label=\"Копировать в облако\" checked={on} onChange={setOn} />\n<SettingRow label=\"Копировать в облако\" description=\"Новые снимки уходят сразу\" defaultChecked />",
+      "react": {
+        "files": [
+          "react/Toggle.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "docs": "docs/components/Toggle.md"
+    },
+    {
+      "name": "choice",
+      "title": "Checkbox и Radio",
+      "docs": "docs/components/Choice.md",
+      "html": "html/choice.html",
+      "react": {
+        "files": [
+          "react/Choice.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Checkbox defaultChecked>Оригиналы</Checkbox>\n<Radio name=\"when\" value=\"now\" defaultChecked>Сразу</Radio>"
+    },
+    {
+      "name": "tabs",
+      "title": "Tabs",
+      "html": "html/tabs.html",
+      "react": {
+        "files": [
+          "react/Tabs.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Segment label=\"Период\" value={period} onChange={setPeriod}\n  options={[{ value: \"day\", label: \"День\" }, { value: \"week\", label: \"Неделя\" }]} />",
+      "docs": "docs/components/Tabs.md"
+    },
+    {
+      "name": "slider",
+      "title": "Slider",
+      "docs": "docs/components/Slider.md",
+      "html": "html/slider.html",
+      "react": {
+        "files": [
+          "react/Slider.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Slider label=\"Качество копии\" min={10} max={100} value={quality} onChange={setQuality} format={(v) => `${v}%`} />"
+    },
+    {
+      "name": "progress",
+      "title": "Progress",
+      "docs": "docs/components/Progress.md",
+      "html": "html/progress.html",
+      "react": {
+        "files": [
+          "react/Progress.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Progress label=\"Копирование\" value={42} />\n<Progress label=\"Подключение\" />"
+    },
+    {
+      "name": "loader",
+      "title": "Loader",
+      "docs": "docs/components/Progress.md",
+      "html": "html/loader.html",
+      "react": {
+        "files": [
+          "react/Progress.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Loader label=\"Загрузка\" />"
+    },
+    {
+      "name": "digits",
+      "title": "DotNumber",
+      "docs": "docs/components/DotNumber.md",
+      "html": "html/digits.html",
+      "react": {
+        "files": [
+          "react/DotNumber.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<DotNumber value={total} size={72} places={3} />"
+    },
+    {
+      "name": "dot-chart",
+      "title": "DotChart",
+      "docs": "docs/components/DotChart.md",
+      "html": "html/dot-chart.html",
+      "react": {
+        "files": [
+          "react/DotChart.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<DotChart label=\"Снимки по альбомам\" rows={[{ key: \"bay\", label: \"Залив\", value: 48 }, { key: \"dunes\", label: \"Дюны\", value: 32 }]} />"
+    },
+    {
+      "name": "word",
+      "title": "DotWord",
+      "docs": "docs/components/DotWord.md",
+      "html": "html/word.html",
+      "react": {
+        "files": [
+          "react/DotNumber.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<DotWord as=\"h1\">Архив</DotWord>"
+    },
+    {
+      "name": "dropzone",
+      "title": "Dropzone",
+      "html": "html/dropzone.html",
+      "react": {
+        "files": [
+          "react/Dropzone.tsx"
+        ],
+        "registryDeps": [
+          "button",
+          "dust"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Dropzone onFiles={(files) => setPhoto(URL.createObjectURL(files[0]))}\n  preview={photo} onRemove={() => setPhoto(undefined)} />",
+      "docs": "docs/components/Dropzone.md"
+    },
+    {
+      "name": "empty-state",
+      "title": "EmptyState",
+      "html": "html/empty-state.html",
+      "react": {
+        "files": [
+          "react/EmptyState.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<EmptyState figure=\"search\" title=\"Такого альбома нет\" hint=\"Проверь название.\" action={<Button>Показать все</Button>} />",
+      "docs": "docs/components/EmptyState.md"
+    },
+    {
+      "name": "status",
+      "title": "Status",
+      "html": "html/status.html",
+      "react": {
+        "files": [
+          "react/Status.tsx"
+        ],
+        "registryDeps": [
+          "dust"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Status tone=\"ok\">Синхронизировано</Status>",
+      "docs": "docs/components/Status.md"
+    },
+    {
+      "name": "field",
+      "title": "Field",
+      "html": "html/field.html",
+      "react": {
+        "files": [
+          "react/Field.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Field label=\"Название\" placeholder=\"Например, наушники\" />\n<TextArea label=\"Описание\" />"
+    },
+    {
+      "name": "select",
+      "title": "Select",
+      "html": "html/select.html",
+      "react": {
+        "files": [
+          "react/Select.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Select\n  label=\"Статус\"\n  options={[{ value: \"want\", label: \"Хочу\" }, { value: \"bought\", label: \"Куплено\" }]}\n  value={status}\n  onChange={setStatus}\n/>"
+    },
+    {
+      "name": "chip",
+      "title": "Chip",
+      "html": "html/chip.html",
+      "react": {
+        "files": [
+          "react/Chip.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Chip>Хочу</Chip>\n<Chip tone=\"accent\">Куплено</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>"
+    },
+    {
+      "name": "card",
+      "title": "Card",
+      "html": "html/card.html",
+      "react": {
+        "files": [
+          "react/Card.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<CardGrid>\n  <Card title=\"Заголовок\" footer={<Button variant=\"primary\">Действие</Button>}>Текст</Card>\n</CardGrid>"
+    },
+    {
+      "name": "media-card",
+      "title": "MediaCard",
+      "html": "html/media-card.html",
+      "react": {
+        "files": [
+          "react/Card.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<CardGrid>\n  <MediaCard image={item.photo} title={item.name} chips={<Chip tone=\"accent\">Хочу</Chip>}\n    footer={<><b className=\"num\">{item.price}</b><Button size=\"sm\">Открыть</Button></>} />\n</CardGrid>"
+    },
+    {
+      "name": "summary-card",
+      "title": "SummaryCard",
+      "html": "html/summary-card.html",
+      "react": {
+        "files": [
+          "react/Card.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<SummaryCard title=\"Итого\" rows={[{ label: \"Желаний\", value: 12 }]}\n  total={{ label: \"Сумма\", value: \"48 900 ₽\" }} action={<Button variant=\"primary\">Поделиться</Button>} />"
+    },
+    {
+      "name": "scrollbox",
+      "title": "ScrollBox",
+      "html": "html/scrollbox.html",
+      "react": {
+        "files": [
+          "react/ScrollBox.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<ScrollBox style={{ maxHeight: 360 }}>{children}</ScrollBox>"
+    },
+    {
+      "name": "table",
+      "title": "Table",
+      "html": "html/table.html",
+      "react": {
+        "files": [
+          "react/Table.tsx"
+        ],
+        "registryDeps": [
+          "icon",
+          "scrollbox",
+          "empty-state"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Table rows={items} rowKey={(r) => r.id} columns={[\n  { key: \"name\", header: \"Название\", cell: (r) => r.name, truncate: true },\n  { key: \"price\", header: \"Цена\", cell: (r) => r.price, numeric: true },\n]} />"
+    },
+    {
+      "name": "dialog",
+      "title": "Dialog",
+      "html": "html/dialog.html",
+      "react": {
+        "files": [
+          "react/Dialog.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Редактировать желание\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button variant=\"primary\">Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Статус\" options={statuses} /></DialogForm>\n</Dialog>"
+    },
+    {
+      "name": "sheet",
+      "title": "Sheet",
+      "html": "html/sheet.html",
+      "react": {
+        "files": [
+          "react/Sheet.tsx"
+        ],
+        "registryDeps": [
+          "button"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Sheet open={open} onOpenChange={setOpen} title=\"Подробности\">{children}</Sheet>"
+    },
+    {
+      "name": "accordion",
+      "title": "Accordion",
+      "html": "html/accordion.html",
+      "react": {
+        "files": [
+          "react/Accordion.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Accordion items={[{ value: \"a\", title: \"Как добавить желание\", content: \"Нажми «Добавить».\" }]} />"
+    },
+    {
+      "name": "toast",
+      "title": "Toast",
+      "html": "html/toast.html",
+      "react": {
+        "files": [
+          "react/Toast.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<ToastProvider><App /></ToastProvider>\nconst toast = useToast();\ntoast(\"Желание удалено\", { label: \"Вернуть\", onClick: undo });"
+    },
+    {
+      "name": "menu",
+      "title": "Menu",
+      "html": "html/menu.html",
+      "usage": "Меню в HTML; в React — Select или собственный Popover из Base UI с классом t-menu."
+    },
+    {
+      "name": "kbd",
+      "title": "Kbd",
+      "html": "html/kbd.html",
+      "react": {
+        "files": [
+          "react/Kbd.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Keys keys={[\"Ctrl\", \"K\"]} />"
+    },
+    {
+      "name": "tooltip",
+      "title": "Tooltip",
+      "html": "html/tooltip.html",
+      "react": {
+        "files": [
+          "react/Tooltip.tsx"
+        ],
+        "registryDeps": [
+          "kbd"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<TooltipProvider>\n  <Tooltip content=\"Копировать\" kbd={[\"Ctrl\", \"C\"]}><button className=\"t-btn\">Копировать</button></Tooltip>\n</TooltipProvider>"
+    }
+  ]
+}

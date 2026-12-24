@@ -1,0 +1,10 @@
+<button type="button" class="t-btn p async" id="save-button" data-state="idle"><kockers-dust kind="state"></kockers-dust><span class="stack" aria-live="polite"><span class="s-idle">Сохранить</span><span class="s-busy">Сохраняем</span><span class="s-done">Сохранено</span><span class="s-fail">Повторить</span></span></button>
+<button type="button" class="t-btn">Отмена</button>
+<button type="button" class="t-btn g">Позже</button>
+<button type="button" class="t-btn d">Удалить</button>
+<button type="button" class="t-btn ib" aria-label="Удалить" data-tip="Удалить" data-kbd="Del"><i data-icon="trash"></i></button>
+<script>
+  document.getElementById("save-button").addEventListener("click", (e) => {
+    Kockers.dust.run(e.currentTarget, () => new Promise((done) => setTimeout(done, 1300))).catch(() => Kockers.toast("Не удалось сохранить"));
+  });
+</script>

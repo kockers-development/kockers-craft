@@ -1,0 +1,64 @@
+<style>
+  body { display: block; padding: 24px; }
+  .scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; }
+  .scene > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .scene .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  @media (max-width: 640px) { .scene { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<div class="scene">
+  <div>
+    <div class="line">
+      <span class="t-digits" id="scene-total"><kockers-dust kind="digits" value="180" size="64" places="3"></kockers-dust><span class="sr" role="status">180</span></span>
+      <button type="button" class="t-btn p async" id="scene-add" data-state="idle"><kockers-dust kind="state"></kockers-dust><span class="stack" aria-live="polite"><span class="s-idle">Добавить 12</span><span class="s-busy">Добавляем</span><span class="s-done">Добавлено</span><span class="s-fail">Повторить</span></span></button>
+    </div>
+    <div class="t-progress" role="progressbar" aria-label="Добавление снимков" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><kockers-dust kind="progress"></kockers-dust></div>
+    <div class="t-setrow"><div class="tx"><b>Копировать в облако</b></div><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Копировать в облако"><kockers-dust kind="switch"></kockers-dust></button></div>
+  </div>
+  <div>
+    <div class="t-seg" role="group" aria-label="Группировка" id="scene-group" style="align-self: flex-start">
+      <kockers-dust kind="segment"></kockers-dust>
+      <button type="button" aria-pressed="true" value="album"><span class="lbl" data-text="По альбомам">По альбомам</span></button>
+      <button type="button" aria-pressed="false" value="year"><span class="lbl" data-text="По годам">По годам</span></button>
+    </div>
+    <div class="t-units"><kockers-dust kind="units"></kockers-dust><ul id="scene-rows"></ul></div>
+  </div>
+</div>
+<script>
+  Kockers.toggles(document);
+  const sets = { album: [["Залив", 48, 1], ["Дюны", 32, 2], ["Хребет", 64, 3], ["Сияние", 36, 4]], year: [["2024", 52, 5], ["2025", 60, 6], ["2026", 68, 7]] };
+  let group = "album";
+  const byId = (id) => document.getElementById(id);
+  function draw() {
+    byId("scene-rows").replaceChildren(...sets[group].map(([name, value, tone]) => {
+      const li = document.createElement("li");
+      Object.assign(li.dataset, { key: name, value, tone });
+      li.innerHTML = '<div class="hd"><span></span><b></b></div><div class="dots"></div>';
+      li.querySelector("span").textContent = name;
+      li.querySelector("b").textContent = value;
+      return li;
+    }));
+    const total = sets[group].reduce((sum, row) => sum + row[1], 0);
+    document.querySelector("#scene-total kockers-dust").setAttribute("value", total);
+    document.querySelector("#scene-total .sr").textContent = total;
+  }
+  byId("scene-group").addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    for (const other of byId("scene-group").querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
+    group = button.value;
+    draw();
+  });
+  byId("scene-add").addEventListener("click", (e) => {
+    const bar = document.querySelector("[role=progressbar]");
+    Kockers.dust.run(e.currentTarget, async () => {
+      for (let i = 0; i <= 12; i++) {
+        bar.setAttribute("aria-valuenow", Math.round((i / 12) * 100));
+        await new Promise((next) => setTimeout(next, 90));
+      }
+      sets.album[0][1] += 12;
+      sets.year[2][1] += 12;
+      draw();
+    }).then(() => setTimeout(() => bar.setAttribute("aria-valuenow", 0), 1800));
+  });
+  draw();
+</script>

@@ -179,6 +179,7 @@ export function initKit(rootDir: string, opts: KitInitOptions) {
     let content: string | Buffer = fs.readFileSync(insideOf(base, rel));
     if (rel === "tokens.css" && opts.accent) {
       const tokens = JSON.parse(fs.readFileSync(path.join(base, "..", "tokens.json"), "utf8")) as KitTokens;
+      if (!tokens.color.tokens.some((t) => t.name === `acc-${opts.accent}`)) throw new Error(`У стиля "${opts.style}" один акцент, --accent для него не задаётся.`);
       content = renderKitCss(withAccent(tokens, opts.accent as KitAccent)).tokensCss;
     }
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);

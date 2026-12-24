@@ -201,7 +201,8 @@ function readKitGalleries() {
       style: styleId,
       title: styleMeta.name ?? styleId,
       css: `${read("tokens.css").replaceAll('url("fonts/', 'url("/fonts/')}\n${read("kockers.css")}`,
-      js: read("kockers.js"),
+      js: registry.core.files.filter((f) => f.endsWith(".js")).map(read).join("\n"),
+      scene: fs.existsSync(path.join(kitDir, "scene.html")) ? read("scene.html") : "",
       tiers,
       components: registry.components
         .filter((c) => c.html)

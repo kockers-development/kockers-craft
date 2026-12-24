@@ -1,0 +1,5 @@
+<div class="t-slider-wrap" style="width: 100%">
+  <div class="t-slider-head"><label class="t-field-label" for="copy-quality">Качество копии</label><output for="copy-quality" id="copy-quality-value">70%</output></div>
+  <div class="t-slider"><kockers-dust kind="slider"></kockers-dust><input type="range" id="copy-quality" min="10" max="100" value="70"></div>
+</div>
+<script>document.getElementById("copy-quality").addEventListener("input", (e) => { document.getElementById("copy-quality-value").textContent = e.target.value + "%"; });</script>

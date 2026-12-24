@@ -19944,6 +19944,7 @@ function initKit(rootDir, opts) {
     let content = fs5.readFileSync(insideOf(base, rel));
     if (rel === "tokens.css" && opts.accent) {
       const tokens = JSON.parse(fs5.readFileSync(path5.join(base, "..", "tokens.json"), "utf8"));
+      if (!tokens.color.tokens.some((t) => t.name === `acc-${opts.accent}`)) throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${opts.style}" \u043E\u0434\u0438\u043D \u0430\u043A\u0446\u0435\u043D\u0442, --accent \u0434\u043B\u044F \u043D\u0435\u0433\u043E \u043D\u0435 \u0437\u0430\u0434\u0430\u0451\u0442\u0441\u044F.`);
       content = renderKitCss(withAccent(tokens, opts.accent)).tokensCss;
     }
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);

@@ -20,7 +20,7 @@ import {
   renderStyleScene,
   renderTextComparePair,
 } from "./demos.js";
-import { renderComponentsView } from "./components-view.js";
+import { renderComponentsView, renderKitScene } from "./components-view.js";
 
 export type TabId = "catalog" | "anti-patterns" | "styles" | "components" | "projects";
 export type EnvMode = "local" | "mcp" | "standalone";
@@ -991,7 +991,7 @@ function renderStylesView(state: UiState, actions: AppActions): HTMLElement {
       ),
     );
 
-    card.appendChild(renderStyleScene(style, previewTheme, actions.notify));
+    card.appendChild(renderKitScene(style.id, previewTheme) ?? renderStyleScene(style, previewTheme, actions.notify));
 
     const subSeg = h(
       "div",

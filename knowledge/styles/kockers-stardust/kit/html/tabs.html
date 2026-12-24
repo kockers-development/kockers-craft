@@ -1,0 +1,12 @@
+<div style="width: 100%">
+  <div class="t-seg" role="tablist" aria-label="Период" data-k-tabs>
+    <kockers-dust kind="segment"></kockers-dust>
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-day"><span class="lbl" data-text="День">День</span></button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-week"><span class="lbl" data-text="Неделя">Неделя</span></button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-month"><span class="lbl" data-text="Месяц">Месяц</span></button>
+  </div>
+  <div role="tabpanel" id="tab-day" class="small-13" style="margin-top: 12px">Сегодня добавлено 12 снимков.</div>
+  <div role="tabpanel" id="tab-week" class="small-13" style="margin-top: 12px" hidden>За неделю добавлено 48 снимков.</div>
+  <div role="tabpanel" id="tab-month" class="small-13" style="margin-top: 12px" hidden>За месяц добавлено 210 снимков.</div>
+</div>
+<script>document.querySelectorAll("[data-k-tabs]").forEach((el) => Kockers.tabs(el));</script>
