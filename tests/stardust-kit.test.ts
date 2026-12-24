@@ -112,6 +112,19 @@ describe("kit стиля kockers-stardust", () => {
     }
   });
 
+  it("у каждого компонента есть описание, в нём только существующие классы и функции", () => {
+    const css = read("kit/kockers.css");
+    const js = read("kit/kockers.js") + read("kit/dust.js");
+    const docs = fs.readdirSync(path.join(KIT, "docs"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".md"));
+    for (const c of loadKitRegistry(REPO_ROOT, STYLE).components) if (c.name !== "icon") assert.ok(c.docs, `${c.name}: нет описания`);
+    for (const f of docs) {
+      const text = read(`kit/docs/${f}`);
+      assert.doesNotMatch(text, /title=|[A-Z]:\\Users/, f);
+      for (const [cls] of text.matchAll(/\bt-[a-z]+(?:-[a-z]+)*/g)) assert.ok(css.includes(`.${cls}`), `${f}: ${cls}`);
+      for (const [, fn] of text.matchAll(/Kockers\.(?:dust\.)?(\w+)/g)) assert.match(js, new RegExp(`\\b${fn}\\b`), `${f}: ${fn}`);
+    }
+  });
+
   it("init и add ставят движок точек вместе с набором, чужой акцент отклоняется", () => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "kc-stardust-"));
     try {

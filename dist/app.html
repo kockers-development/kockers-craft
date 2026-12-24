@@ -10086,88 +10086,88 @@ kockers-dust[kind="digits"] { max-width: none; font-family: var(--font-sans); }
 <span class="t-status" role="status"><kockers-dust kind="status" tone="danger"></kockers-dust>\u041D\u0435\u0442 \u0441\u0432\u044F\u0437\u0438</span>
 `,usage:'<Status tone="ok">\u0421\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u043D\u043E</Status>'},{name:"field",title:"Field",html:`<label class="t-field-wrap">
   <span class="t-field-label">\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435</span>
-  <span class="t-field"><input placeholder="\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u043D\u0430\u0443\u0448\u043D\u0438\u043A\u0438"></span>
+  <span class="t-field"><input placeholder="\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0417\u0430\u043B\u0438\u0432"></span>
 </label>
 <label class="t-field-wrap">
   <span class="t-field-label">\u041E\u043F\u0438\u0441\u0430\u043D\u0438\u0435</span>
-  <span class="t-field area"><textarea placeholder="\u041F\u0430\u0440\u0430 \u0441\u043B\u043E\u0432 \u043E \u0436\u0435\u043B\u0430\u043D\u0438\u0438"></textarea></span>
+  <span class="t-field area"><textarea placeholder="\u0413\u0434\u0435 \u0438 \u043A\u043E\u0433\u0434\u0430 \u0441\u043D\u044F\u0442\u043E"></textarea></span>
 </label>
-`,usage:`<Field label="\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435" placeholder="\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u043D\u0430\u0443\u0448\u043D\u0438\u043A\u0438" />
+`,usage:`<Field label="\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435" placeholder="\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0417\u0430\u043B\u0438\u0432" />
 <TextArea label="\u041E\u043F\u0438\u0441\u0430\u043D\u0438\u0435" />`},{name:"select",title:"Select",html:`<div class="t-field-wrap">
-  <span class="t-field-label">\u0421\u0442\u0430\u0442\u0443\u0441</span>
+  <span class="t-field-label">\u0410\u043B\u044C\u0431\u043E\u043C</span>
   <div class="t-select" data-k-select>
-    <input type="hidden" name="status">
-    <button type="button" class="t-field"><span class="val ph">\u0412\u044B\u0431\u0435\u0440\u0438</span><i data-icon="chevron"></i></button>
+    <input type="hidden" name="album">
+    <button type="button" class="t-field"><span class="val ph">\u0412\u0441\u0435 \u0430\u043B\u044C\u0431\u043E\u043C\u044B</span><i data-icon="chevron"></i></button>
     <div class="t-menu" role="listbox" hidden>
-      <button type="button" role="option" data-value="want">\u0425\u043E\u0447\u0443</button>
-      <button type="button" role="option" data-value="bought">\u041A\u0443\u043F\u043B\u0435\u043D\u043E</button>
+      <button type="button" role="option" data-value="bay">\u0417\u0430\u043B\u0438\u0432</button>
+      <button type="button" role="option" data-value="dunes">\u0414\u044E\u043D\u044B</button>
     </div>
   </div>
 </div>
 <script>document.querySelectorAll("[data-k-select]").forEach((el) => Kockers.select(el, { onChange: (v) => console.log(v) }));<\/script>
 `,usage:`<Select
-  label="\u0421\u0442\u0430\u0442\u0443\u0441"
-  options={[{ value: "want", label: "\u0425\u043E\u0447\u0443" }, { value: "bought", label: "\u041A\u0443\u043F\u043B\u0435\u043D\u043E" }]}
-  value={status}
-  onChange={setStatus}
-/>`},{name:"chip",title:"Chip",html:`<span class="t-chip">\u0425\u043E\u0447\u0443</span>
-<span class="t-chip ac">\u041A\u0443\u043F\u043B\u0435\u043D\u043E</span>
+  label="\u0410\u043B\u044C\u0431\u043E\u043C"
+  options={[{ value: "bay", label: "\u0417\u0430\u043B\u0438\u0432" }, { value: "dunes", label: "\u0414\u044E\u043D\u044B" }]}
+  value={album}
+  onChange={setAlbum}
+/>`},{name:"chip",title:"Chip",html:`<span class="t-chip">\u0410\u0432\u0433\u0443\u0441\u0442</span>
+<span class="t-chip ac">\u0418\u0437\u0431\u0440\u0430\u043D\u043D\u043E\u0435</span>
 <span class="t-chip s22">\u041D\u043E\u0432\u043E\u0435</span>
-<span class="t-chip x">\u041F\u043E\u0434\u0430\u0440\u043E\u043A<button type="button" aria-label="\u0423\u0431\u0440\u0430\u0442\u044C"><i data-icon="x" data-size="12"></i></button></span>
-`,usage:`<Chip>\u0425\u043E\u0447\u0443</Chip>
-<Chip tone="accent">\u041A\u0443\u043F\u043B\u0435\u043D\u043E</Chip>
+<span class="t-chip x">\u0417\u0430\u043B\u0438\u0432<button type="button" aria-label="\u0423\u0431\u0440\u0430\u0442\u044C"><i data-icon="x" data-size="12"></i></button></span>
+`,usage:`<Chip>\u0410\u0432\u0433\u0443\u0441\u0442</Chip>
+<Chip tone="accent">\u0418\u0437\u0431\u0440\u0430\u043D\u043D\u043E\u0435</Chip>
 <Chip onRemove={() => remove(tag)}>{tag}</Chip>`},{name:"card",title:"Card",html:`<div class="t-grid">
   <section class="t-card">
-    <h3>\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A</h3>
-    <p>\u041A\u043E\u0440\u043E\u0442\u043A\u043E\u0435 \u043F\u043E\u044F\u0441\u043D\u0435\u043D\u0438\u0435.</p>
-    <div class="ft"><button type="button" class="t-btn p">\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435</button></div>
+    <h3>\u041A\u043E\u043F\u0438\u044F \u0433\u043E\u0442\u043E\u0432\u0430</h3>
+    <p>180 \u0441\u043D\u0438\u043C\u043A\u043E\u0432 \u0443\u0436\u0435 \u0432 \u043E\u0431\u043B\u0430\u043A\u0435.</p>
+    <div class="ft"><button type="button" class="t-btn p">\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0430\u0440\u0445\u0438\u0432</button></div>
   </section>
 </div>
 `,usage:`<CardGrid>
-  <Card title="\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A" footer={<Button variant="primary">\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435</Button>}>\u0422\u0435\u043A\u0441\u0442</Card>
+  <Card title="\u041A\u043E\u043F\u0438\u044F \u0433\u043E\u0442\u043E\u0432\u0430" footer={<Button variant="primary">\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0430\u0440\u0445\u0438\u0432</Button>}>180 \u0441\u043D\u0438\u043C\u043A\u043E\u0432 \u0443\u0436\u0435 \u0432 \u043E\u0431\u043B\u0430\u043A\u0435.</Card>
 </CardGrid>`},{name:"media-card",title:"MediaCard",html:`<div class="t-grid">
   <article class="t-card media">
-    <div class="ph"><img src="photo.jpg" alt=""></div>
+    <div class="ph"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cpath fill='%23f0a868' d='M0 0h400v300H0z'/%3E%3Ccircle cx='290' cy='110' r='34' fill='%23ffe3b0'/%3E%3Cpath fill='%23c4573f' d='M0 190 90 120l80 60 70-40 160 90v70H0z'/%3E%3Cpath fill='%235b2a4f' d='m0 240 120-40 110 40 170-50v110H0z'/%3E%3C/svg%3E" alt=""></div>
     <div class="bd">
-      <h3>\u041D\u0430\u0443\u0448\u043D\u0438\u043A\u0438</h3>
-      <p>\u041A\u043E\u0440\u043E\u0442\u043A\u043E\u0435 \u043E\u043F\u0438\u0441\u0430\u043D\u0438\u0435</p>
-      <div class="chips"><span class="t-chip ac">\u0425\u043E\u0447\u0443</span></div>
+      <h3>\u0417\u0430\u043B\u0438\u0432</h3>
+      <p>\u0410\u0432\u0433\u0443\u0441\u0442, \u0432\u0435\u0447\u0435\u0440\u043D\u044F\u044F \u0441\u044A\u0451\u043C\u043A\u0430</p>
+      <div class="chips"><span class="t-chip ac">\u041D\u043E\u0432\u044B\u0439</span></div>
     </div>
-    <div class="ft"><b class="num">12 400 \u20BD</b><button type="button" class="t-btn s32">\u041E\u0442\u043A\u0440\u044B\u0442\u044C</button></div>
+    <div class="ft"><b class="num">48 \u0441\u043D\u0438\u043C\u043A\u043E\u0432</b><button type="button" class="t-btn s32">\u041E\u0442\u043A\u0440\u044B\u0442\u044C</button></div>
   </article>
 </div>
 `,usage:`<CardGrid>
-  <MediaCard image={item.photo} title={item.name} chips={<Chip tone="accent">\u0425\u043E\u0447\u0443</Chip>}
-    footer={<><b className="num">{item.price}</b><Button size="sm">\u041E\u0442\u043A\u0440\u044B\u0442\u044C</Button></>} />
+  <MediaCard image={album.cover} title={album.name} chips={<Chip tone="accent">\u041D\u043E\u0432\u044B\u0439</Chip>}
+    footer={<><b className="num">{album.count}</b><Button size="sm">\u041E\u0442\u043A\u0440\u044B\u0442\u044C</Button></>} />
 </CardGrid>`},{name:"summary-card",title:"SummaryCard",html:`<aside class="t-card summary">
-  <h3>\u0418\u0442\u043E\u0433\u043E</h3>
-  <dl><dt>\u0416\u0435\u043B\u0430\u043D\u0438\u0439</dt><dd>12</dd><dt>\u041A\u0443\u043F\u043B\u0435\u043D\u043E</dt><dd>4</dd></dl>
-  <div class="total"><span>\u0421\u0443\u043C\u043C\u0430</span><span>48 900 \u20BD</span></div>
-  <button type="button" class="t-btn p">\u041F\u043E\u0434\u0435\u043B\u0438\u0442\u044C\u0441\u044F</button>
+  <h3>\u0410\u0440\u0445\u0438\u0432</h3>
+  <dl><dt>\u0410\u043B\u044C\u0431\u043E\u043C\u043E\u0432</dt><dd>4</dd><dt>\u041D\u0435 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043E</dt><dd>12</dd></dl>
+  <div class="total"><span>\u0421\u043D\u0438\u043C\u043A\u043E\u0432</span><span>180</span></div>
+  <button type="button" class="t-btn p">\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0435</button>
 </aside>
-`,usage:`<SummaryCard title="\u0418\u0442\u043E\u0433\u043E" rows={[{ label: "\u0416\u0435\u043B\u0430\u043D\u0438\u0439", value: 12 }]}
-  total={{ label: "\u0421\u0443\u043C\u043C\u0430", value: "48 900 \u20BD" }} action={<Button variant="primary">\u041F\u043E\u0434\u0435\u043B\u0438\u0442\u044C\u0441\u044F</Button>} />`},{name:"scrollbox",title:"ScrollBox",html:`<div class="t-scrollbox" style="max-height: 360px">
+`,usage:`<SummaryCard title="\u0410\u0440\u0445\u0438\u0432" rows={[{ label: "\u0410\u043B\u044C\u0431\u043E\u043C\u043E\u0432", value: 4 }]}
+  total={{ label: "\u0421\u043D\u0438\u043C\u043A\u043E\u0432", value: 180 }} action={<Button variant="primary">\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0435</Button>} />`},{name:"scrollbox",title:"ScrollBox",html:`<div class="t-scrollbox" style="max-height: 360px">
   <div class="t-scroll">\u0414\u043B\u0438\u043D\u043D\u043E\u0435 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435</div>
 </div>
 `,usage:"<ScrollBox style={{ maxHeight: 360 }}>{children}</ScrollBox>"},{name:"table",title:"Table",html:`<div class="t-scrollbox" style="max-height: 360px">
   <div class="t-scroll">
     <table class="t-table">
-      <thead><tr><th aria-sort="ascending"><button type="button">\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435<i data-icon="chevron"></i></button></th><th class="num">\u0426\u0435\u043D\u0430</th></tr></thead>
+      <thead><tr><th aria-sort="ascending"><button type="button">\u0410\u043B\u044C\u0431\u043E\u043C<i data-icon="chevron"></i></button></th><th class="num">\u0421\u043D\u0438\u043C\u043A\u043E\u0432</th></tr></thead>
       <tbody>
-        <tr><td class="trunc">\u041D\u0430\u0443\u0448\u043D\u0438\u043A\u0438</td><td class="num">12 400</td></tr>
-        <tr aria-selected="true"><td class="trunc">\u041A\u0440\u0443\u0436\u043A\u0430</td><td class="num">900</td></tr>
+        <tr><td class="trunc">\u0414\u044E\u043D\u044B</td><td class="num">32</td></tr>
+        <tr aria-selected="true"><td class="trunc">\u0417\u0430\u043B\u0438\u0432</td><td class="num">48</td></tr>
       </tbody>
     </table>
   </div>
 </div>
-`,usage:`<Table rows={items} rowKey={(r) => r.id} columns={[
-  { key: "name", header: "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435", cell: (r) => r.name, truncate: true },
-  { key: "price", header: "\u0426\u0435\u043D\u0430", cell: (r) => r.price, numeric: true },
+`,usage:`<Table rows={albums} rowKey={(r) => r.id} columns={[
+  { key: "name", header: "\u0410\u043B\u044C\u0431\u043E\u043C", cell: (r) => r.name, truncate: true },
+  { key: "count", header: "\u0421\u043D\u0438\u043C\u043A\u043E\u0432", cell: (r) => r.count, numeric: true },
 ]} />`},{name:"dialog",title:"Dialog",html:`<dialog class="t-dlg wide" id="edit-dialog" aria-labelledby="edit-dialog-title">
-  <h2 id="edit-dialog-title">\u0420\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0436\u0435\u043B\u0430\u043D\u0438\u0435</h2>
+  <h2 id="edit-dialog-title">\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0430\u043B\u044C\u0431\u043E\u043C</h2>
   <form class="form" id="edit-form">
     <label class="t-field-wrap"><span class="t-field-label">\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435</span><span class="t-field"><input name="title" required></span></label>
-    <label class="t-field-wrap"><span class="t-field-label">\u0426\u0435\u043D\u0430</span><span class="t-field"><input name="price" inputmode="numeric"></span></label>
+    <label class="t-field-wrap"><span class="t-field-label">\u041C\u0435\u0441\u0442\u043E</span><span class="t-field"><input name="place"></span></label>
   </form>
   <div class="btns">
     <button type="button" class="t-btn d">\u0423\u0434\u0430\u043B\u0438\u0442\u044C</button>
@@ -10180,22 +10180,22 @@ kockers-dust[kind="digits"] { max-width: none; font-family: var(--font-sans); }
   document.querySelector("#edit-dialog [data-close]").addEventListener("click", () => editDialog.close());
   document.getElementById("edit-form").addEventListener("submit", (e) => { e.preventDefault(); editDialog.close(); });
 <\/script>
-`,usage:`<Dialog open={open} onOpenChange={setOpen} title="\u0420\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0436\u0435\u043B\u0430\u043D\u0438\u0435" wide
+`,usage:`<Dialog open={open} onOpenChange={setOpen} title="\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0430\u043B\u044C\u0431\u043E\u043C" wide
   actions={<><Button variant="danger">\u0423\u0434\u0430\u043B\u0438\u0442\u044C</Button><Button onClick={() => setOpen(false)}>\u041E\u0442\u043C\u0435\u043D\u0430</Button><Button variant="primary">\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C</Button></>}>
-  <DialogForm><Field label="\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435" /><Select label="\u0421\u0442\u0430\u0442\u0443\u0441" options={statuses} /></DialogForm>
-</Dialog>`},{name:"sheet",title:"Sheet",html:`<aside class="t-sheet" id="details-sheet" role="dialog" aria-modal="true" aria-label="\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438" hidden>
-  <h2 class="dialog-22">\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438</h2>
-  <p>\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u0448\u0442\u043E\u0440\u043A\u0438.</p>
+  <DialogForm><Field label="\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435" /><Select label="\u041C\u0435\u0441\u0442\u043E" options={places} /></DialogForm>
+</Dialog>`},{name:"sheet",title:"Sheet",html:`<aside class="t-sheet" id="details-sheet" role="dialog" aria-modal="true" aria-label="\u041E \u0441\u043D\u0438\u043C\u043A\u0435" hidden>
+  <h2 class="dialog-22">\u041E \u0441\u043D\u0438\u043C\u043A\u0435</h2>
+  <p>\u0417\u0430\u043B\u0438\u0432, 14 \u0430\u0432\u0433\u0443\u0441\u0442\u0430, 19:42.</p>
 </aside>
 <script>Kockers.show(document.getElementById("details-sheet"), "sheet");<\/script>
-`,usage:'<Sheet open={open} onOpenChange={setOpen} title="\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438">{children}</Sheet>'},{name:"accordion",title:"Accordion",html:`<div class="t-accordion">
-  <details name="faq" open><summary>\u041A\u0430\u043A \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0436\u0435\u043B\u0430\u043D\u0438\u0435<i data-icon="chevron"></i></summary><div class="body">\u041D\u0430\u0436\u043C\u0438 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C\xBB \u0438 \u0437\u0430\u043F\u043E\u043B\u043D\u0438 \u0444\u043E\u0440\u043C\u0443.</div></details>
-  <details name="faq"><summary>\u041A\u0430\u043A \u043F\u043E\u0434\u0435\u043B\u0438\u0442\u044C\u0441\u044F \u0441\u043F\u0438\u0441\u043A\u043E\u043C<i data-icon="chevron"></i></summary><div class="body">\u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439 \u0441\u0441\u044B\u043B\u043A\u0443 \u043D\u0430 \u0441\u043F\u0438\u0441\u043E\u043A.</div></details>
+`,usage:'<Sheet open={open} onOpenChange={setOpen} title="\u041E \u0441\u043D\u0438\u043C\u043A\u0435">{children}</Sheet>'},{name:"accordion",title:"Accordion",html:`<div class="t-accordion">
+  <details name="faq" open><summary>\u041A\u0443\u0434\u0430 \u043A\u043E\u043F\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0441\u043D\u0438\u043C\u043A\u0438<i data-icon="chevron"></i></summary><div class="body">\u0412 \u043E\u0431\u043B\u0430\u043A\u043E, \u043A\u0430\u043A \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F Wi-Fi.</div></details>
+  <details name="faq"><summary>\u041A\u0430\u043A \u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u044B\u0439 \u0441\u043D\u0438\u043C\u043E\u043A<i data-icon="chevron"></i></summary><div class="body">\u041D\u0430\u0436\u043C\u0438 \xAB\u0412\u0435\u0440\u043D\u0443\u0442\u044C\xBB \u0432 \u0443\u0432\u0435\u0434\u043E\u043C\u043B\u0435\u043D\u0438\u0438 \u0441\u0440\u0430\u0437\u0443 \u043F\u043E\u0441\u043B\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u044F.</div></details>
 </div>
-`,usage:'<Accordion items={[{ value: "a", title: "\u041A\u0430\u043A \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0436\u0435\u043B\u0430\u043D\u0438\u0435", content: "\u041D\u0430\u0436\u043C\u0438 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C\xBB." }]} />'},{name:"toast",title:"Toast",html:`<script>Kockers.toast("\u0416\u0435\u043B\u0430\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E", { action: "\u0412\u0435\u0440\u043D\u0443\u0442\u044C", onAction: () => console.log("undo") });<\/script>
+`,usage:'<Accordion items={[{ value: "a", title: "\u041A\u0443\u0434\u0430 \u043A\u043E\u043F\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0441\u043D\u0438\u043C\u043A\u0438", content: "\u0412 \u043E\u0431\u043B\u0430\u043A\u043E, \u043A\u0430\u043A \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F Wi-Fi." }]} />'},{name:"toast",title:"Toast",html:`<script>Kockers.toast("\u0421\u043D\u0438\u043C\u043E\u043A \u0443\u0434\u0430\u043B\u0451\u043D", { action: "\u0412\u0435\u0440\u043D\u0443\u0442\u044C", onAction: () => console.log("undo") });<\/script>
 `,usage:`<ToastProvider><App /></ToastProvider>
 const toast = useToast();
-toast("\u0416\u0435\u043B\u0430\u043D\u0438\u0435 \u0443\u0434\u0430\u043B\u0435\u043D\u043E", { label: "\u0412\u0435\u0440\u043D\u0443\u0442\u044C", onClick: undo });`},{name:"menu",title:"Menu",html:`<div class="t-menu" role="menu">
+toast("\u0421\u043D\u0438\u043C\u043E\u043A \u0443\u0434\u0430\u043B\u0451\u043D", { label: "\u0412\u0435\u0440\u043D\u0443\u0442\u044C", onClick: undo });`},{name:"menu",title:"Menu",html:`<div class="t-menu" role="menu">
   <button type="button" role="menuitem"><i data-icon="copy" data-size="14"></i>\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C<span class="kb">Ctrl C</span></button>
   <hr>
   <button type="button" role="menuitem" class="dg"><i data-icon="trash" data-size="14"></i>\u0423\u0434\u0430\u043B\u0438\u0442\u044C</button>

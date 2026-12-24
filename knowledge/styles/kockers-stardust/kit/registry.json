@@ -278,6 +278,7 @@
     {
       "name": "field",
       "title": "Field",
+      "docs": "docs/components/Field.md",
       "html": "html/field.html",
       "react": {
         "files": [
@@ -286,11 +287,12 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<Field label=\"Название\" placeholder=\"Например, наушники\" />\n<TextArea label=\"Описание\" />"
+      "usage": "<Field label=\"Название\" placeholder=\"Например, Залив\" />\n<TextArea label=\"Описание\" />"
     },
     {
       "name": "select",
       "title": "Select",
+      "docs": "docs/components/Select.md",
       "html": "html/select.html",
       "react": {
         "files": [
@@ -303,11 +305,12 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Select\n  label=\"Статус\"\n  options={[{ value: \"want\", label: \"Хочу\" }, { value: \"bought\", label: \"Куплено\" }]}\n  value={status}\n  onChange={setStatus}\n/>"
+      "usage": "<Select\n  label=\"Альбом\"\n  options={[{ value: \"bay\", label: \"Залив\" }, { value: \"dunes\", label: \"Дюны\" }]}\n  value={album}\n  onChange={setAlbum}\n/>"
     },
     {
       "name": "chip",
       "title": "Chip",
+      "docs": "docs/components/Chip.md",
       "html": "html/chip.html",
       "react": {
         "files": [
@@ -318,11 +321,12 @@
         ],
         "peerDependencies": []
       },
-      "usage": "<Chip>Хочу</Chip>\n<Chip tone=\"accent\">Куплено</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>"
+      "usage": "<Chip>Август</Chip>\n<Chip tone=\"accent\">Избранное</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>"
     },
     {
       "name": "card",
       "title": "Card",
+      "docs": "docs/components/Card.md",
       "html": "html/card.html",
       "react": {
         "files": [
@@ -331,11 +335,12 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<CardGrid>\n  <Card title=\"Заголовок\" footer={<Button variant=\"primary\">Действие</Button>}>Текст</Card>\n</CardGrid>"
+      "usage": "<CardGrid>\n  <Card title=\"Копия готова\" footer={<Button variant=\"primary\">Открыть архив</Button>}>180 снимков уже в облаке.</Card>\n</CardGrid>"
     },
     {
       "name": "media-card",
       "title": "MediaCard",
+      "docs": "docs/components/MediaCard.md",
       "html": "html/media-card.html",
       "react": {
         "files": [
@@ -344,11 +349,12 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<CardGrid>\n  <MediaCard image={item.photo} title={item.name} chips={<Chip tone=\"accent\">Хочу</Chip>}\n    footer={<><b className=\"num\">{item.price}</b><Button size=\"sm\">Открыть</Button></>} />\n</CardGrid>"
+      "usage": "<CardGrid>\n  <MediaCard image={album.cover} title={album.name} chips={<Chip tone=\"accent\">Новый</Chip>}\n    footer={<><b className=\"num\">{album.count}</b><Button size=\"sm\">Открыть</Button></>} />\n</CardGrid>"
     },
     {
       "name": "summary-card",
       "title": "SummaryCard",
+      "docs": "docs/components/SummaryCard.md",
       "html": "html/summary-card.html",
       "react": {
         "files": [
@@ -357,11 +363,12 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<SummaryCard title=\"Итого\" rows={[{ label: \"Желаний\", value: 12 }]}\n  total={{ label: \"Сумма\", value: \"48 900 ₽\" }} action={<Button variant=\"primary\">Поделиться</Button>} />"
+      "usage": "<SummaryCard title=\"Архив\" rows={[{ label: \"Альбомов\", value: 4 }]}\n  total={{ label: \"Снимков\", value: 180 }} action={<Button variant=\"primary\">Скопировать остальные</Button>} />"
     },
     {
       "name": "scrollbox",
       "title": "ScrollBox",
+      "docs": "docs/components/Scrollbar.md",
       "html": "html/scrollbox.html",
       "react": {
         "files": [
@@ -375,6 +382,7 @@
     {
       "name": "table",
       "title": "Table",
+      "docs": "docs/components/Table.md",
       "html": "html/table.html",
       "react": {
         "files": [
@@ -387,11 +395,12 @@
         ],
         "peerDependencies": []
       },
-      "usage": "<Table rows={items} rowKey={(r) => r.id} columns={[\n  { key: \"name\", header: \"Название\", cell: (r) => r.name, truncate: true },\n  { key: \"price\", header: \"Цена\", cell: (r) => r.price, numeric: true },\n]} />"
+      "usage": "<Table rows={albums} rowKey={(r) => r.id} columns={[\n  { key: \"name\", header: \"Альбом\", cell: (r) => r.name, truncate: true },\n  { key: \"count\", header: \"Снимков\", cell: (r) => r.count, numeric: true },\n]} />"
     },
     {
       "name": "dialog",
       "title": "Dialog",
+      "docs": "docs/components/Dialog.md",
       "html": "html/dialog.html",
       "react": {
         "files": [
@@ -402,11 +411,12 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Редактировать желание\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button variant=\"primary\">Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Статус\" options={statuses} /></DialogForm>\n</Dialog>"
+      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Изменить альбом\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button variant=\"primary\">Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Место\" options={places} /></DialogForm>\n</Dialog>"
     },
     {
       "name": "sheet",
       "title": "Sheet",
+      "docs": "docs/components/Sheet.md",
       "html": "html/sheet.html",
       "react": {
         "files": [
@@ -419,11 +429,12 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Sheet open={open} onOpenChange={setOpen} title=\"Подробности\">{children}</Sheet>"
+      "usage": "<Sheet open={open} onOpenChange={setOpen} title=\"О снимке\">{children}</Sheet>"
     },
     {
       "name": "accordion",
       "title": "Accordion",
+      "docs": "docs/components/Accordion.md",
       "html": "html/accordion.html",
       "react": {
         "files": [
@@ -436,11 +447,12 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Accordion items={[{ value: \"a\", title: \"Как добавить желание\", content: \"Нажми «Добавить».\" }]} />"
+      "usage": "<Accordion items={[{ value: \"a\", title: \"Куда копируются снимки\", content: \"В облако, как только появится Wi-Fi.\" }]} />"
     },
     {
       "name": "toast",
       "title": "Toast",
+      "docs": "docs/components/Toast.md",
       "html": "html/toast.html",
       "react": {
         "files": [
@@ -451,17 +463,19 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<ToastProvider><App /></ToastProvider>\nconst toast = useToast();\ntoast(\"Желание удалено\", { label: \"Вернуть\", onClick: undo });"
+      "usage": "<ToastProvider><App /></ToastProvider>\nconst toast = useToast();\ntoast(\"Снимок удалён\", { label: \"Вернуть\", onClick: undo });"
     },
     {
       "name": "menu",
       "title": "Menu",
+      "docs": "docs/components/Menu.md",
       "html": "html/menu.html",
       "usage": "Меню в HTML; в React — Select или собственный Popover из Base UI с классом t-menu."
     },
     {
       "name": "kbd",
       "title": "Kbd",
+      "docs": "docs/components/Kbd.md",
       "html": "html/kbd.html",
       "react": {
         "files": [
@@ -475,6 +489,7 @@
     {
       "name": "tooltip",
       "title": "Tooltip",
+      "docs": "docs/components/Tooltip.md",
       "html": "html/tooltip.html",
       "react": {
         "files": [
