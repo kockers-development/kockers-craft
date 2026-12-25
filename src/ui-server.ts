@@ -76,7 +76,12 @@ function resolveBookFile(styleDir: string, rawPath: string): string | null {
   return resolveInsideDir(path.join(styleDir, "book"), !rel || rel.endsWith("/") ? `${rel}index.html` : rel);
 }
 
-function sendBookFile(res: http.ServerResponse, filePath: string | null): void {
+function withAgentation(html: string): string {
+  const end = html.lastIndexOf("</body>");
+  return end < 0 ? html : `${html.slice(0, end)}<script src="/__dev/agentation.js"></script>${html.slice(end)}`;
+}
+
+function sendBookFile(res: http.ServerResponse, filePath: string | null, agentation = false): void {
   const contentType = filePath ? BOOK_CONTENT_TYPES[path.extname(filePath).toLowerCase()] : undefined;
   if (!filePath || !contentType || !fs.statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
     sendError(res, 404, "Файл стиля не найден");
@@ -89,7 +94,8 @@ function sendBookFile(res: http.ServerResponse, filePath: string | null): void {
     "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Frame-Options": "SAMEORIGIN",
   });
-  res.end(fs.readFileSync(filePath));
+  const body = fs.readFileSync(filePath);
+  res.end(agentation && contentType.startsWith("text/html") ? withAgentation(body.toString("utf8")) : body);
 }
 
 class HttpError extends Error {
@@ -370,10 +376,7 @@ export function createUiRequestHandler(
         }
         let html = fs.readFileSync(htmlPath, "utf8");
         if (agentationEnabled && fs.existsSync(agentationBundlePath)) {
-          html = html.replace(
-            "</body>",
-            '<script src="/__dev/agentation.js"></script></body>',
-          );
+          html = withAgentation(html);
         }
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -446,7 +449,7 @@ export function createUiRequestHandler(
           res.writeHead(302, { Location: `/books/${styleId}/${parsedUrl.search}` });
           res.end();
         } else {
-          sendBookFile(res, resolveBookFile(styleDir, bookPath));
+          sendBookFile(res, resolveBookFile(styleDir, bookPath), agentationEnabled && fs.existsSync(agentationBundlePath));
         }
         return;
       }

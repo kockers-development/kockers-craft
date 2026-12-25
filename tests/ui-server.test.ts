@@ -256,6 +256,27 @@ describe("UI HTTP server API and security", () => {
     }
   });
 
+  it("adds the Agentation overlay at the end of the dashboard and the book only on request", async () => {
+    const tag = '<script src="/__dev/agentation.js"></script></body>';
+    const write = (rel: string, text: string) => {
+      const file = path.join(tempRoot, rel);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+    };
+    write("dist/app.html", "<body><script>const t = '</body>';</script></body></html>");
+    write(".tmp/agentation-overlay.js", "1");
+    write("knowledge/styles/kockers-stardust/book/index.html", "<body>Книга</body>");
+    const dev = await startUiServer({ rootDir: tempRoot, port: 0, strictPort: true, agentation: true });
+    try {
+      const get = async (url: string) => (await fetch(url)).text();
+      assert.equal(await get(`${dev.url}/`), `<body><script>const t = '</body>';</script>${tag}</html>`);
+      assert.equal(await get(`${dev.url}/books/kockers-stardust/`), `<body>Книга${tag}`);
+      assert.doesNotMatch(await get(`${started?.url}/books/kockers-stardust/`), /agentation/);
+    } finally {
+      await dev.close();
+    }
+  });
+
   it("keeps book routes inside the style folder and behind the Host check", async () => {
     assert.ok(started);
     const port = started.port;

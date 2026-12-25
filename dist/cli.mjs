@@ -4797,7 +4797,11 @@ function resolveBookFile(styleDir, rawPath) {
   if (rel.startsWith("kit/")) return resolveInsideDir(path9.join(styleDir, "kit"), rel.slice("kit/".length));
   return resolveInsideDir(path9.join(styleDir, "book"), !rel || rel.endsWith("/") ? `${rel}index.html` : rel);
 }
-function sendBookFile(res, filePath) {
+function withAgentation(html) {
+  const end = html.lastIndexOf("</body>");
+  return end < 0 ? html : `${html.slice(0, end)}<script src="/__dev/agentation.js"></script>${html.slice(end)}`;
+}
+function sendBookFile(res, filePath, agentation = false) {
   const contentType = filePath ? BOOK_CONTENT_TYPES[path9.extname(filePath).toLowerCase()] : void 0;
   if (!filePath || !contentType || !fs9.statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
     sendError(res, 404, "\u0424\u0430\u0439\u043B \u0441\u0442\u0438\u043B\u044F \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
@@ -4810,7 +4814,8 @@ function sendBookFile(res, filePath) {
     "Content-Security-Policy": "frame-ancestors 'self'",
     "X-Frame-Options": "SAMEORIGIN"
   });
-  res.end(fs9.readFileSync(filePath));
+  const body = fs9.readFileSync(filePath);
+  res.end(agentation && contentType.startsWith("text/html") ? withAgentation(body.toString("utf8")) : body);
 }
 var HttpError = class extends Error {
   constructor(statusCode, message) {
@@ -5021,10 +5026,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
         }
         let html = fs9.readFileSync(htmlPath, "utf8");
         if (agentationEnabled && fs9.existsSync(agentationBundlePath)) {
-          html = html.replace(
-            "</body>",
-            '<script src="/__dev/agentation.js"></script></body>'
-          );
+          html = withAgentation(html);
         }
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -5093,7 +5095,7 @@ function createUiRequestHandler(rootDir, getBoundPort, options = {}) {
           res.writeHead(302, { Location: `/books/${styleId}/${parsedUrl.search}` });
           res.end();
         } else {
-          sendBookFile(res, resolveBookFile(styleDir, bookPath));
+          sendBookFile(res, resolveBookFile(styleDir, bookPath), agentationEnabled && fs9.existsSync(agentationBundlePath));
         }
         return;
       }
