@@ -96,7 +96,7 @@ code { font: 400 14px/1.5 "Cascadia Mono", Consolas, monospace; }
 .cell .d-menu__card { background: var(--ground); }
 .cell h3 + kockers-pool, .cell h3 + .d-field, .cell h3 + table { margin-top: 8px; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .start { justify-content: flex-start; } .cell .line:not(kockers-pool) { margin-top: 18px; }
-.d-split.big { height: 132px; } .d-split.big > i { border-radius: 44px; display: flex; flex-direction: column; padding: 20px 26px; color: var(--accent-ink); font-style: normal; overflow: hidden; white-space: nowrap; } .d-split.big b { font-size: 58px; line-height: 1; letter-spacing: -.02em; font-stretch: 60%; font-weight: 721; }
+.d-split.big { height: 132px; } .d-split.big > i { border-radius: 44px; display: flex; flex-direction: column; padding: 20px 0; color: var(--accent-ink); font-style: normal; overflow: hidden; white-space: nowrap; container-type: inline-size; } .d-split.big > i > * { padding-left: clamp(0px, 50cqi - 18px, 26px); transition: opacity .14s; } @container (max-width: 112px) { .d-split.big span { opacity: 0; } } @container (max-width: 46px) { .d-split.big b { opacity: 0; } } .d-split.big b { font-size: 58px; line-height: 1; letter-spacing: -.02em; font-stretch: 60%; font-weight: 721; }
 
 .voice { display: grid; gap: 40px; align-content: space-between; } .voice > h2 kockers-line { font-size: clamp(44px, 12vw, 220px); }
 .voice dl div { display: grid; grid-template-columns: 4fr 8fr; align-items: baseline; padding: 14px 0; border-top: 1px solid color-mix(in srgb, var(--fg), transparent 82%); } .voice dt { color: var(--dim); text-decoration: line-through; } .voice dd { font-size: clamp(22px, 3vw, 44px); line-height: 1.12; font-stretch: 74%; font-weight: 670; letter-spacing: -.01em; text-wrap: balance; }
@@ -152,6 +152,9 @@ code { font: 400 14px/1.5 "Cascadia Mono", Consolas, monospace; }
 .clock::before { inset: -26px 0 0; background: linear-gradient(transparent, var(--ground) 46%); }
 .mast[data-veil]::before, .clock[data-veil]::before { opacity: 1; }
 @media (max-width: 700px) {
+  .type .d-table { font-size: clamp(12px, 3.6vw, 14px); font-stretch: 72%; }
+  .type .d-table :is(th, td) { white-space: nowrap; }
+  .type .d-table td:first-child { font-size: min(1em, 22px) !important; }
   #profile { display: none; }
   #edge span { font-stretch: 62%; }
 }

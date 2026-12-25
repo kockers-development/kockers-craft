@@ -63,7 +63,7 @@
   --size-control: 52px;
   --size-row: 68px;
   --dur-snap: 240ms;
-  --dur-out: 260ms;
+  --dur-out: 270ms;
   --dur-open: 380ms;
   --dur-join: 460ms;
   --ease-pour: cubic-bezier(0.32, 0.72, 0, 1);

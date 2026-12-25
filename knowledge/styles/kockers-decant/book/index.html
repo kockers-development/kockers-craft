@@ -80,15 +80,15 @@
 <section class="plate break" data-theme="dark">
   <figure data-shot="dark"><img src="images/web/dark.webp" alt="Капля отрывается от лужи, между ними тонкая шейка" decoding="async" loading="lazy"></figure>
   <div><h2><kockers-line>Рвётся</kockers-line><kockers-line>на ускорении</kockers-line></h2>
-  <p>Шейка истончается всё быстрее и рвётся всегда при одном зазоре: 0,45 радиуса капли, но не больше 36 px. До этого порога капля возвращается сама.</p>
+  <p>Шейка рвётся от расстояния, а не от времени: при зазоре в 0,8 радиуса капли. К концу она тончает всё быстрее.</p>
   <h2><kockers-line>Сливается</kockers-line><kockers-line>с торможением</kockers-line></h2>
-  <p>Шейка возникает сразу и расширяется всё медленнее. Поэтому у слияния и отрыва разные кривые.</p>
-  <dl class="spec"><div><dt>Отрыв</dt><dd>240 мс <code>cubic-bezier(.4, 0, 1, 1)</code></dd></div><div><dt>Слияние</dt><dd>460 мс <code>cubic-bezier(.32, .72, 0, 1)</code></dd></div><div><dt>Отмена</dt><dd>в любой момент, капля возвращается тем же путём</dd></div></dl></div>
+  <p>Шейка возникает сразу и расширяется всё медленнее. Сливаются капли гораздо ближе, чем рвутся, поэтому на границе шейка не мигает.</p>
+  <dl class="spec"><div><dt>Отрыв</dt><dd>зазор 0,8 радиуса, от 12 до 56 px</dd></div><div><dt>Слияние</dt><dd>зазор меньше 0,18 радиуса</dd></div><div><dt>Обрывки шейки</dt><dd>втягиваются за 190 мс</dd></div><div><dt>Отмена</dt><dd>отпусти каплю мимо лужи или нажми Esc: она вернётся</dd></div></dl></div>
 </section>
 
 <section class="plate film">
   <h2><kockers-line>Цвет — это натяжение</kockers-line></h2>
-  <kockers-pool id="neck" style="--capillary:34"><i data-body data-bond="n" data-bow="0"></i><i data-body data-bond="n" data-bow="0"></i></kockers-pool>
+  <kockers-pool id="neck" style="--capillary:34"><i data-body="spring" data-bow="0"></i><i data-body="spring" data-bow="0"></i></kockers-pool>
   <div class="cols"><div class="pull"><label class="d-label" for="tension">Растяни каплю</label><kockers-pool><div class="d-split" style="--cut:14px"><i data-body></i><i data-body></i><input id="tension" type="range" min="0" max="100" value="0"></div></kockers-pool></div>
   <p>В покое ртуть серебряная. Когда она тянется, на шейке видна цветная плёнка, после отрыва цвет гаснет. Кроме плёнки, цветом выделена только ошибка.</p>
   <figure class="scale"><canvas id="film" aria-hidden="true"></canvas><p class="d-hint">Оттенок зависит от толщины плёнки, как у мыльного пузыря</p></figure></div>
@@ -98,9 +98,9 @@
 <section class="plate type">
   <p class="specimen" id="specimen" aria-hidden="true">Сутки</p>
   <div class="ruler"><label class="d-label" for="wide">Ширина <output id="wide-out">100 %</output>, вес <output id="heavy-out">552</output></label><kockers-pool><div class="d-split" style="--cut:14px"><i data-body></i><i data-body></i><input id="wide" aria-label="Ширина" type="range" min="50" max="200" value="100"></div></kockers-pool></div>
-  <div class="cols"><div><h2><kockers-line>Краска постоянна</kockers-line></h2><p>Science Gothic меняет ширину от 50 до 200 %. Чем шире слово, тем тоньше штрих, и чёрного на листе остаётся столько же.</p><p>Крупная строка всегда занимает всю ширину колонки. Проведи курсором по любому заголовку: слово под курсором расширится, соседние сожмутся.</p></div>
+  <div class="cols"><div><h2><kockers-line>Краска постоянна</kockers-line></h2><p>Science Gothic меняет ширину от 50 до 200 %. Чем шире слово, тем тоньше штрих, и чёрного на листе остаётся столько же.</p><p>Крупная строка занимает всю ширину колонки. Проведи курсором по любому заголовку: слово под курсором расширится, соседние сожмутся.</p></div>
   <table class="d-table scale"><thead><tr><th>Роль</th><th>Кегль</th><th>Ширина</th><th>Вес</th></tr></thead><tbody>
-  <tr><td style="font-stretch:60%;font-weight:721;font-size:34px;line-height:1">Плакат</td><td>56–190</td><td>по колонке</td><td>по ширине</td></tr>
+  <tr><td style="font-stretch:60%;font-weight:721;font-size:34px;line-height:1">Плакат</td><td>28–270</td><td>по колонке</td><td>по ширине</td></tr>
   <tr><td style="font-stretch:76%;font-weight:664;font-size:26px;line-height:1.1">Заголовок</td><td>30/34</td><td>76&nbsp;%</td><td>664</td></tr>
   <tr><td>Текст</td><td>16/24</td><td>100&nbsp;%</td><td>400</td></tr>
   <tr><td style="font-stretch:112%;font-weight:460;font-size:14px">Подпись</td><td>14/20</td><td>112&nbsp;%</td><td>460</td></tr></tbody></table></div>
@@ -117,7 +117,7 @@
   <h2><kockers-line>Компоненты с законом</kockers-line></h2>
   <div class="bay">
     <div class="cell wide"><h3>Граница</h3><p>Ползунок делит целое на двоих. Сдвинь границу: одному прибавится, у другого убавится.</p><kockers-pool><div class="d-split big" id="edge"><i data-body><span>Работа</span><b>7</b></i><i data-body><span>Телефон</span><b>3</b></i><input type="range" min="0" max="10" value="7" aria-label="Работа и телефон, всего 10 часов" aria-valuetext="Работа 7, телефон 3"></div></kockers-pool></div>
-    <div class="cell"><h3>Перелив</h3><p>Перенос показан как перелив из одного сосуда в другой. В конце струйка рвётся.</p><kockers-pool style="--bond:14"><div class="d-split thread" id="flow"><i data-body data-bond="f"></i><i data-body data-bond="f"></i><i class="wire" data-body data-bond="f" data-shade="0"></i><progress max="100" value="64" aria-label="Перенос снимков"></progress></div></kockers-pool><div class="line"><span id="flow-text">Осталось 1,2 ГБ</span><button type="button" class="d-btn" id="flow-go">Перелить снова</button></div></div>
+    <div class="cell"><h3>Перелив</h3><p>Перенос показан как перелив из одного сосуда в другой. В конце струйка рвётся.</p><kockers-pool><div class="d-split thread" id="flow"><i data-body></i><i data-body></i><progress max="100" value="64" aria-label="Перенос снимков"></progress></div></kockers-pool><div class="line"><span id="flow-text">Осталось 1,2 ГБ</span><button type="button" class="d-btn" id="flow-go">Перелить снова</button></div></div>
     <div class="cell"><h3>Поле с остатком</h3><div class="d-field"><label for="memo">Заметка к дню</label><textarea class="d-input" id="memo" rows="2" maxlength="140">Перенести встречу, чтобы успеть почитать</textarea><kockers-pool style="--bond:4;--capillary:5"><div class="d-split left" data-for="memo"><i data-body data-shade="0"></i><i></i></div></kockers-pool><span class="d-hint" id="memo-left"></span></div></div>
     <div class="cell wide"><h3>Таблица сходится</h3><table class="d-table" id="sum"><thead><tr><th>Дело</th><th>Было</th><th>Стало</th><th>Разница</th></tr></thead><tbody></tbody><tfoot><tr><th>Итого</th><td></td><td></td><td></td></tr></tfoot></table></div>
     <div class="cell"><h3>Нехватка</h3><p>Диалог предлагает, откуда взять.</p><kockers-pool><button type="button" class="d-btn" data-body id="ask">Добавить 2 часа сна</button></kockers-pool></div>

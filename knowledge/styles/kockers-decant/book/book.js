@@ -4,8 +4,9 @@
 
   for (const img of $$("[data-shot] img")) img.addEventListener("error", () => { img.hidden = true; });
 
+  let shown = -1, busy = false;
   const asked = new URLSearchParams(location.search).get("theme");
-  const theme = (t) => { root.dataset.theme = t; $("#theme").textContent = t === "dark" ? "День" : "Ночь"; };
+  const theme = (t) => { root.dataset.theme = t; $("#theme").textContent = t === "dark" ? "День" : "Ночь"; for (const e of $$(".mast, .mast > *, .clock, .clock > *")) e.removeAttribute("data-theme"); if (shown >= 0) pass(); };
   theme(asked === "dark" ? "dark" : "light");
   $("#theme").onclick = () => theme(root.dataset.theme === "dark" ? "light" : "dark");
   addEventListener("message", (e) => { if (e.data?.type === "craft:theme") theme(e.data.theme === "dark" ? "dark" : "light"); });
@@ -14,37 +15,36 @@
   sound.forEach((b) => (b.onclick = () => { Law.feel.set(!Law.feel.on); if (Law.feel.on) Law.feel.play("pour", 9000); }));
   document.addEventListener("feel", (e) => { $("#feel").setAttribute("aria-pressed", e.detail); $("#feel-2").textContent = e.detail ? "Выключить звук" : "Включить звук"; });
 
-  const veils = [[$(".mast"), () => 40], [$(".clock"), () => innerHeight - 24]]; let shown = -1, busy = false;
+  const veils = [[$(".mast"), () => 40], [$(".clock"), () => innerHeight - 24]];
   const time = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor(h % 1 * 60)).padStart(2, "0")}`;
   const pass = () => {
     busy = false; const max = root.scrollHeight - innerHeight, day = max > 0 ? Math.min(1, scrollY / max) : 0, h = day * 24;
     root.style.setProperty("--day", day.toFixed(4)); root.style.setProperty("--hour", h.toFixed(2));
-    $("#clock").textContent = time(Math.min(h, 23.999)); const left = Math.ceil(24 - h); $("#ahead").textContent = left ? `${Law.forms(left, ["остался", "осталось", "осталось"])} ${left}\u00a0${Law.forms(left, ["час", "часа", "часов"])}` : "сутки прошли";
+    $("#clock").textContent = time(Math.min(h, 23.999)); const left = h > 23.95 ? 0 : Math.max(1, Math.round(24 - h)); $("#ahead").textContent = left ? `${Law.forms(left, ["остался", "осталось", "осталось"])} ${left}\u00a0${Law.forms(left, ["час", "часа", "часов"])}` : "сутки прошли";
     if (Math.abs(h - shown) > .04) { shown = h; Decant.wake(); }
     for (const [bar, y] of veils) {
-      const at = (x, y0) => document.elementsFromPoint(Math.min(innerWidth - 2, x), Math.min(innerHeight - 2, y0)).find((q) => q.closest(".plate")), tint = (e, el) => { const t = el?.closest("[data-theme]")?.dataset.theme; if (t) e.dataset.theme = t; else e.removeAttribute("data-theme"); };
-      const mid = at(innerWidth / 2, y()), plate = mid?.closest(".plate"), slim = innerWidth <= 900, veil = !!plate && !plate.matches(slim ? ".bed, .street" : ".bed, .street, .end, .matter") && (slim || plate.offsetHeight > innerHeight + 8);
+      const at = (x, y0) => document.elementsFromPoint(Math.min(innerWidth - 2, x), Math.min(innerHeight - 2, y0)).find((q) => q.closest(".plate")), tint = (e, el) => { const t = el?.closest("[data-theme]")?.dataset.theme; if (t === e.dataset.theme) return; if (t) e.dataset.theme = t; else e.removeAttribute("data-theme"); };
+      const mid = at(innerWidth / 2, y()), plate = mid?.closest(".plate"), slim = innerWidth <= 900, at0 = plate?.getBoundingClientRect(), veil = !!plate && !plate.matches(slim ? ".bed, .street" : ".bed, .street, .end, .matter") && (slim || (bar.matches(".mast") ? at0.top < -24 : at0.bottom > innerHeight + 34));
       bar.toggleAttribute("data-veil", veil); tint(bar, mid); for (const b of bar.children) { const r = b.getBoundingClientRect(); tint(b, veil ? mid : at(r.left + r.width / 2, r.top + r.height / 2)); }
     }
   };
   addEventListener("scroll", () => { if (!busy) { busy = true; requestAnimationFrame(pass); } }, { passive: true }); addEventListener("resize", pass); pass();
 
-  const tabs = $$("[data-tabs]").map((t) => Kockers.tabs(t)); Kockers.keys();
+  const tabs = $$("[data-tabs]").map((t) => Kockers.tabs(t, { onChange: (b) => t.dispatchEvent(new CustomEvent("change", { detail: { index: $$("[role=tab]", t).indexOf(b) } })) })); Kockers.keys();
 
-  const day = $("#day"), log = $("#log"), first = { ...day.values };
-  const names = { past: "Прожито", work: "Работа", screen: "Телефон", book: "Книга", road: "Дорога", food: "Еда", sleep: "Сон" }, order = Object.keys(names);
+  const day = $("#day"), log = $("#log"), days = [{ ...day.values }, { past: 0, work: 8, screen: 2, book: 1, road: 2, food: 2, sleep: 9 }], starts = days.map((d) => ({ ...d })); let which = 0;
+  const names = { past: "Прожито", work: "Работа", screen: "Телефон", book: "Книга", road: "Дорога", food: "Еда", sleep: "Сон" }, order = Object.keys(names), sum = (v) => order.reduce((n, k) => n + v[k], 0);
   const paint = () => {
-    const v = day.values;
-    $("#sum tbody").innerHTML = order.map((k) => { const d = v[k] - first[k]; return `<tr><td>${names[k]}</td><td>${first[k]}</td><td>${v[k]}</td><td>${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}</td></tr>`; }).join("");
-    $$("#sum tfoot td").forEach((td, i) => (td.textContent = [24, 24, 0][i]));
+    const v = (days[which] = { ...day.values }), was = starts[which], rest = sum(v) - v.past;
+    $(".head .d-label").textContent = which ? "Пятница, 25 декабря" : "Четверг, 24 декабря"; $("#left").textContent = `${rest}\u00a0${Law.forms(rest, ["час", "часа", "часов"])}`;
+    $("#sum tbody").innerHTML = order.map((k) => { const d = v[k] - was[k]; return `<tr><td>${names[k]}</td><td>${was[k]}</td><td>${v[k]}</td><td>${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}</td></tr>`; }).join("");
+    $$("#sum tfoot td").forEach((td, i) => (td.textContent = [sum(was), sum(v), sum(v) - sum(was)][i]));
     $("#receipt tbody").innerHTML = order.map((k) => `<tr><td>${names[k]}</td><td>${v[k]}</td></tr>`).join("");
   };
   paint();
-  day.addEventListener("pour", ({ detail: d }) => {
-    paint(); const li = document.createElement("li"); li.textContent = d.text;
-    log.prepend(li); while (log.children.length > 3) log.lastChild.remove();
-    if (!d.back) Law.toast({ text: d.text, quiet: true, undo: () => day.pour(d.to, d.from, d.amount, true) });
-  });
+  const note = (t) => { const li = document.createElement("li"); li.textContent = t; log.prepend(li); while (log.children.length > 3) log.lastChild.remove(); };
+  day.addEventListener("pour", ({ detail: d }) => { paint(); note(d.text); if (!d.back) Law.toast({ text: d.text, quiet: true, undo: () => day.undo() }); });
+  $("#app [data-tabs]").addEventListener("change", ({ detail }) => { if (detail.index === which) return; which = detail.index; day.fill(days[which]); paint(); log.replaceChildren(); note(which ? "Завтра ещё не началось, прожитого нет" : `Сегодня прожито ${days[0].past} часов`); });
 
   const edge = $("#edge"), pull = $("input", edge);
   pull.addEventListener("input", () => { const [a, b] = $$("b", edge); a.textContent = pull.value; b.textContent = 10 - pull.value; pull.setAttribute("aria-valuetext", `Работа ${pull.value}, телефон ${10 - pull.value}`); Law.feel.play("tick", 9000); });
@@ -82,13 +82,11 @@
   const setWord = () => { const s = +wideIn.value; Law.ink(word, s); $("#wide-out").textContent = `${s}\u00a0%`; $("#heavy-out").textContent = Law.weight(s); wideIn.setAttribute("aria-valuetext", `${s} ${Law.forms(s, ["процент", "процента", "процентов"])}, вес ${Law.weight(s)}`); };
   wideIn.addEventListener("input", setWord); setWord();
 
-  const neck = $("#neck"), [a, b] = $$("i", neck), ten = $("#tension"); let snapped = false, touched = false;
+  const neck = $("#neck"), [a, b] = $$("i", neck), ten = $("#tension"); let cut = false, touched = false; b.tieTo = a;
   const stretch = () => {
-    const W = neck.clientWidth, H = neck.clientHeight, t = ten.value / 100, cut = t > .86, far = cut ? 1 : t / .86, R = Math.min(H * .47, W * .2), r = R * (.42 + .16 * far), body = Math.max(R, W * .30), gone = t > .02 ? Math.PI * r * r * far : 0;
-    const wide1 = body * 2 - gone / (R * 2), x = wide1 - r * 1.15 + far * (W - wide1 - r * 1.1);
-    a.style.cssText = `left:0;top:${H / 2 - R}px;width:${wide1}px;height:${R * 2}px;border-radius:${R}px`; b.style.cssText = `left:${x}px;top:${H / 2 - r}px;width:${r * 2}px;height:${r * 2}px`;
-    const space = Math.max(0, x - wide1); b.dataset.k = cut ? 10 : Math.round(space * 2 + 5 + 60 * (1 - far)); const n = cut ? 0 : Math.pow(far, 1.3); a.dataset.tension = (n * .55).toFixed(2); b.dataset.tension = n.toFixed(2);
-    if (cut !== snapped) { snapped = cut; Law.feel.play(cut ? "snap" : "join", 7000); } ten.setAttribute("aria-valuetext", cut ? "Капля оторвалась" : ((p) => `Натяжение ${p} ${Law.forms(p, ["процент", "процента", "процентов"])}`)(Math.round(far * 100)));
+    const W = neck.clientWidth, H = neck.clientHeight, t = ten.value / 100, R = Math.min(H * .47, W * .2), r = R * .56, full = Math.max(R * 2, W * .56), x = full - r * 1.5 + t * (W - 6 - full + r * .5), out = Math.min(1, Math.max(0, (x - full + r) / (2 * r))), wide1 = full - Math.PI * r * r * out / (2 * R), most = W - 6 - 2 * r - wide1, reach = most * .74, gap = x - r - wide1;
+    a.style.cssText = `left:0;top:${H / 2 - R}px;width:${wide1}px;height:${R * 2}px;border-radius:${R}px`; b.style.cssText = `left:${x - r}px;top:${H / 2 - r}px;width:${r * 2}px;height:${r * 2}px`; b.dataset.reach = reach;
+    cut = gap > reach || (cut && gap > reach * .22); ten.setAttribute("aria-valuetext", cut ? "Капля оторвалась" : ((p) => `Натяжение ${p} ${Law.forms(p, ["процент", "процента", "процентов"])}`)(Math.round(100 * Math.min(1, Math.max(0, gap / reach)))));
   };
   const setTen = (v) => { ten.value = v; ten.closest(".d-split").paint(); stretch(); };
   ten.addEventListener("input", () => { touched = true; stretch(); }); new ResizeObserver(stretch).observe(neck);
