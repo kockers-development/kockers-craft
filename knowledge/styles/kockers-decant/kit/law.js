@@ -32,6 +32,10 @@
     }
     return texts.map((t) => tables.get(ink + t));
   };
+  const kerns = (list, ink) => {
+    const pair = list.map((t, i) => t + (list[i + 1] ?? "")), one = widths(list, ink), two = widths(pair, ink), at = STOPS.indexOf(100);
+    return pair.map((_, i) => (i + 1 < list.length ? two[i][at] - one[i][at] - one[i + 1][at] : 0));
+  };
   const ready = () => document.fonts.load('400 100px "Science Gothic"', "Яg8").then(() => document.fonts.ready);
 
   const ink = (el, s, kind = "loud") => { el.style.fontStretch = `${s.toFixed(1)}%`; el.style.fontWeight = weight(s, kind); };
@@ -49,43 +53,50 @@
     return true;
   };
 
+  const lines = new Set(); let hand = null;
+  const lead = () => { for (const l of lines) l.feel(hand); };
+  const listen = () => {
+    if (listen.on) return; listen.on = true;
+    addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; hand = [e.clientX, e.clientY]; lead(); }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", () => { hand = null; lead(); });
+  };
+
   class Line extends HTMLElement {
     connectedCallback() {
-      if (this.words) { this.ro?.observe(this); this.io?.observe(this); return; } if (later(this)) return;
-      this.kind = this.dataset.ink || "loud";
-      const list = this.textContent.trim().split(/\s+/);
-      this.words = list.map((t, i) => ({ t, u: i ? 0 : 1, to: 0, el: Object.assign(document.createElement("span"), { textContent: t }) }));
-      this.replaceChildren(...this.words.flatMap((w, i) => (i ? [" ", w.el] : [w.el])));
-      this.step = (dt) => { let live = false; for (const w of this.words) live = pull(w, "u", w.to, dt, 95, 13) || live; this.pour(); return live; };
+      if (this.glyphs) { this.ro?.observe(this); this.io?.observe(this); return; } if (later(this)) return;
+      this.kind = this.dataset.ink || "loud"; this.x = 0; this.s = 1; this.to = { x: 0, s: 0 };
+      this.glyphs = [...this.textContent.trim().replace(/\s+/g, " ")].map((t) => ({ t: t === " " ? "\u00a0" : t, el: Object.assign(document.createElement("span"), { textContent: t }) }));
+      this.replaceChildren(...this.glyphs.map((g) => g.el));
+      this.step = (dt) => { const a = pull(this, "x", this.to.x, dt, 130, 21, .0008), b = pull(this, "s", this.to.s, dt, 80, 16, .0008); this.pour(); return a || b; };
       ready().then(() => {
-        this.fits = () => { this.pour(); return false; }; this.ro = new ResizeObserver(() => loop(this.fits)); this.ro.observe(this);
-        this.setAttribute("data-set", ""); this.pour();
-        this.io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; this.io.disconnect(); this.io = null; loop(this.step); }, { threshold: .4 });
+        this.fits = () => { this.plan(); this.pour(); return false; }; this.ro = new ResizeObserver(() => loop(this.fits)); this.ro.observe(this);
+        this.setAttribute("data-set", ""); this.fits();
+        this.io = new IntersectionObserver(([e]) => { const live = this.dataset.still === undefined && !still.matches; if (e.isIntersecting && !this.met) { this.met = true; loop(this.step); } if (e.isIntersecting && live) { lines.add(this); listen(); } else lines.delete(this); }, { threshold: .3 });
         this.io.observe(this);
       });
-      if (this.dataset.still !== undefined) return;
-      this.addEventListener("pointermove", (e) => {
-        if (this.io) return;
-        for (const w of this.words) { const r = w.el.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / (r.width * .5 + 60); w.to = Math.exp(-x * x * 1.4); }
-        loop(this.step);
-      });
-      this.addEventListener("pointerleave", () => { for (const w of this.words) w.to = 0; loop(this.step); });
     }
-    disconnectedCallback() { queueMicrotask(() => { if (!this.isConnected) { this.ro?.disconnect(); this.io?.disconnect(); Decant.halt(this.step); } }); }
+    disconnectedCallback() { queueMicrotask(() => { if (!this.isConnected) { this.ro?.disconnect(); this.io?.disconnect(); lines.delete(this); Decant.halt(this.step); } }); }
+    feel(at) {
+      let s = 0; if (at) { const r = this.getBoundingClientRect(), dy = Math.max(r.top - at[1], at[1] - r.bottom, 0) / r.height, dx = Math.max(r.left - at[0], at[0] - r.right, 0) / r.height; s = clamp(1 - Math.hypot(dx, dy) / .8, 0, 1); if (s) { this.to.x = clamp((at[0] - r.left) / r.width, 0, 1); if (this.s < .02) this.x = this.to.x; } }
+      if (s === this.to.s && !s) return; this.to.s = s * s * (3 - 2 * s); loop(this.step);
+    }
+    plan() {
+      this.style.fontSize = "0"; const W = this.clientWidth; this.style.fontSize = ""; this.even = null; if (!W) return;
+      const rows = widths(this.glyphs.map((g) => g.t), this.kind), kern = kerns(this.glyphs.map((g) => g.t), this.kind), tight = kern.reduce((a, b) => a + b, 0), sum = (f) => rows.reduce((s, r, i) => s + f(r, i), 0);
+      let size = parseFloat(getComputedStyle(this).fontSize); const free = () => W / size - tight - .01, least = sum((r) => r[0]);
+      if (least > free()) { size = W / (least + tight + .02); this.style.fontSize = `${size}px`; }
+      let a = 50, b = 200; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; sum((r) => along(r, m)) < free() ? (a = m) : (b = m); }
+      const base = rows.map((r) => along(r, a)), goal = Math.min(free(), sum((r) => r.at(-1))); let x = 0;
+      this.even = { rows, kern, base, goal, mid: base.map((w, i) => { const c = x + w / 2; x += w + kern[i]; return c / (W / size); }) };
+    }
     pour() {
-      const W = this.clientWidth; if (!W) return;
-      this.style.fontSize = "";
-      const rows = widths([...this.words.map((w) => w.t), "\u00a0"], this.kind), gap = rows.pop()[2];
-      let size = parseFloat(getComputedStyle(this).fontSize); const free = () => W / size - gap * (this.words.length - 1) - .02;
-      const least = rows.reduce((s, r) => s + r[0], 0);
-      if (least > free()) { size = W / (least + gap * (this.words.length - 1) + .04); this.style.fontSize = `${size}px`; }
-      const room = free(), sum = (f) => rows.reduce((s, r, i) => s + f(r, i), 0);
-      let a = 50, b = 200; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; sum((r) => along(r, m)) < room ? (a = m) : (b = m); }
-      const base = rows.map((r) => along(r, a)), full = sum((r) => r.at(-1)), goal = Math.min(room, full);
-      const lean = this.words.length > 1 ? +this.dataset.lean || .9 : 0;
-      const want = (k) => rows.map((r, i) => clamp(base[i] * Math.max(.2, 1 + lean * this.words[i].u) * k, r[0], r.at(-1)));
-      let lo = .1, hi = 6; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; want(m).reduce((s, v) => s + v, 0) < goal ? (lo = m) : (hi = m); }
-      want(lo).forEach((em, i) => ink(this.words[i].el, inverse(rows[i], em), this.kind));
+      const e = this.even; if (!e) return; const lean = (+this.dataset.lean || 1.15) * this.s, pull = e.mid.map((m) => 1 + lean * Math.exp(-(((m - this.x) / .2) ** 2)));
+      const want = (k) => e.rows.map((r, i) => clamp(e.base[i] * pull[i] * k, r[0], r.at(-1)));
+      let lo = .1, hi = 4; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; want(m).reduce((s, v) => s + v, 0) < e.goal ? (lo = m) : (hi = m); }
+      want(lo).forEach((em, i) => {
+        const g = this.glyphs[i], s = Math.round(inverse(e.rows[i], em) * 2) / 2, st = g.el.style; if (g.at !== s) { g.at = s; st.fontStretch = `${s}%`; st.fontWeight = weight(s, this.kind); }
+        st.marginRight = `${(em - along(e.rows[i], s) + e.kern[i]).toFixed(4)}em`;
+      });
     }
   }
 
@@ -226,7 +237,6 @@
         const size = p.flat ? h * .46 : clamp(Math.min(h * .46, w * .62, h - top * 2 - 18), 18, 190); p.num.style.fontSize = `${size}px`;
         p.tag.style.fontStretch = w < 78 ? "50%" : w < 104 ? "62%" : w < 130 ? "78%" : "";
         fit(p.num, p.flat ? size * .7 : (w - pad * 2) * .82, { min: 50, max: p.empty ? 60 : 165, size });
-        const spare = p.flat ? "0" : clamp((h - top * 2 - 22 - size - low * .36) / (low * .08), 0, 1).toFixed(2); if (!p.dry && p.el.dataset.window !== spare) p.el.dataset.window = spare;
       }
       return live;
     }
@@ -349,10 +359,10 @@
   const split = (el) => {
     const input = el.querySelector("input[type=range]"), bar = el.querySelector("progress"), field = el.dataset.for && document.getElementById(el.dataset.for), [a, b] = el.querySelectorAll("[data-body]");
     const read = () => (input ? (input.value - input.min) / (input.max - input.min || 1) : bar ? bar.value / bar.max : field ? 1 - clamp(field.value.length / field.maxLength, 0, 1) : +el.dataset.share || 0);
-    const now = { s: read() }, show = () => { el.style.setProperty("--share", now.s.toFixed(5)); if (bar && b) b.dataset.wire = now.s > .985 ? 0 : 3; const pool = el.closest("kockers-pool"); if (pool) pool.dirty = true; };
+    const now = { s: read() }, show = () => { el.style.setProperty("--share", now.s.toFixed(5)); if (bar && b) b.dataset.wire = now.s > .985 || now.s < .004 ? 0 : 5; const pool = el.closest("kockers-pool"); if (pool) pool.dirty = true; };
     const step = (dt) => { const live = pull(now, "s", read(), dt, 420, 41, .0004); show(); return live; };
     const paint = () => { loop(step); el.dispatchEvent(new CustomEvent("share", { detail: read() })); };
-    if (bar && b) { b.tieTo = a; a.dataset.round = b.dataset.round = ""; }
+    for (const e of [a, b]) if (e) e.dataset.round = ""; if (bar && b) b.tieTo = a;
     input?.addEventListener("input", paint); field?.addEventListener("input", paint); el.paint = paint; show(); paint();
   };
 

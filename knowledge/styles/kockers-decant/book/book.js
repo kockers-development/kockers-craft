@@ -15,17 +15,20 @@
   sound.forEach((b) => (b.onclick = () => { Law.feel.set(!Law.feel.on); if (Law.feel.on) Law.feel.play("pour", 9000); }));
   document.addEventListener("feel", (e) => { $("#feel").setAttribute("aria-pressed", e.detail); $("#feel-2").textContent = e.detail ? "Выключить звук" : "Включить звук"; });
 
-  const veils = [[$(".mast"), () => 40], [$(".clock"), () => innerHeight - 24]];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const time = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor(h % 1 * 60)).padStart(2, "0")}`;
   const pass = () => {
     busy = false; const max = root.scrollHeight - innerHeight, day = max > 0 ? Math.min(1, scrollY / max) : 0, h = day * 24;
     root.style.setProperty("--day", day.toFixed(4)); root.style.setProperty("--hour", h.toFixed(2));
     $("#clock").textContent = time(Math.min(h, 23.999)); const left = h > 23.95 ? 0 : Math.max(1, Math.round(24 - h)); $("#ahead").textContent = left ? `${Law.forms(left, ["остался", "осталось", "осталось"])} ${left}\u00a0${Law.forms(left, ["час", "часа", "часов"])}` : "сутки прошли";
-    if (Math.abs(h - shown) > .04) { shown = h; Decant.wake(); }
-    for (const [bar, y] of veils) {
-      const at = (x, y0) => document.elementsFromPoint(Math.min(innerWidth - 2, x), Math.min(innerHeight - 2, y0)).find((q) => q.closest(".plate")), tint = (e, el) => { const t = el?.closest("[data-theme]")?.dataset.theme; if (t === e.dataset.theme) return; if (t) e.dataset.theme = t; else e.removeAttribute("data-theme"); };
-      const mid = at(innerWidth / 2, y()), plate = mid?.closest(".plate"), slim = innerWidth <= 900, at0 = plate?.getBoundingClientRect(), veil = !!plate && !plate.matches(slim ? ".bed, .street" : ".bed, .street, .end, .matter") && (slim || (bar.matches(".mast") ? at0.top < -24 : at0.bottom > innerHeight + 34));
-      bar.toggleAttribute("data-veil", veil); tint(bar, mid); for (const b of bar.children) { const r = b.getBoundingClientRect(); tint(b, veil ? mid : at(r.left + r.width / 2, r.top + r.height / 2)); }
+    if (Math.abs(h - shown) > .3) { shown = h; Decant.wake(); }
+    for (const bar of [$(".mast"), $(".clock")]) {
+      const top = bar.matches(".mast"), slim = innerWidth <= 900, box = bar.getBoundingClientRect(), under = (x, y) => document.elementsFromPoint(Math.min(innerWidth - 2, x), clamp(y, 1, innerHeight - 2)).find((q) => q.closest(".plate"));
+      const tint = (e, el) => { const t = el?.closest("[data-theme]")?.dataset.theme; if (t === e.dataset.theme) return; if (t) e.dataset.theme = t; else e.removeAttribute("data-theme"); };
+      const edge = under(innerWidth / 2, top ? 1 : innerHeight - 2), plate = edge?.closest(".plate"), r = plate?.getBoundingClientRect(), bare = !plate || plate.matches(slim ? ".bed, .street" : ".bed, .street, .end, .matter");
+      const veil = !bare && (slim || (top ? r.top < -24 : r.bottom > innerHeight + 34)), cut = bare ? 200 : top ? clamp(box.bottom - r.bottom, 0, box.height) : clamp(r.top - box.top + 26, 0, box.height + 26);
+      bar.toggleAttribute("data-veil", veil); bar.style.setProperty("--cut", `${cut.toFixed(1)}px`); tint(bar, edge);
+      for (const b of bar.children) { const q = b.getBoundingClientRect(), y = q.top + q.height / 2, own = veil && (top ? y < r.bottom : y > r.top); tint(b, own ? edge : under(q.left + q.width / 2, y)); }
     }
   };
   addEventListener("scroll", () => { if (!busy) { busy = true; requestAnimationFrame(pass); } }, { passive: true }); addEventListener("resize", pass); pass();
@@ -68,15 +71,22 @@
   const drops = $("#drops");
   [14, 26, 44, 74, 118, 170].forEach((d) => { const i = document.createElement("i"); i.dataset.body = ""; i.dataset.bow = "0"; i.dataset.window = d > 60 ? 1 : 0; i.style.cssText = `width:${d}px;height:${d}px`; if (d < 40) i.dataset.capillary = d / 2; drops.append(i); });
   { const i = document.createElement("i"); i.dataset.body = ""; i.dataset.capillary = "20"; drops.append(i); }
+  const slice = (w, tall = 44, wet = 2.85) => {
+    const a = tall / 2 / Math.sin(wet / 2), run = (k) => { let x = 0, y = 0, f = 0; const p = [[0, 0]]; while (f < wet && x < w && p.length < 4000) { f += (k + y / a / a) * .25; x += Math.cos(f) * .25; y += Math.sin(f) * .25; p.push([x, y]); } return p; };
+    let lo = 1e-12, hi = 1; for (let i = 0; i < 60; i++) { const k = Math.sqrt(lo * hi); if (Math.max(...run(k).map((q) => q[0])) > w / 2) lo = k; else hi = k; } return run(hi);
+  };
   const side = $("#profile"), draw = () => {
-    const box = drops.getBoundingClientRect(), cap = 40; let d = "";
-    for (const i of drops.querySelectorAll("i")) { const r = i.getBoundingClientRect(), x = r.left - box.left, w = r.width, h = cap * (1 - Math.exp(-w / 58)) + 3, e = Math.min(w / 2, h * .95); d += `M${x + e * .55} 60C${x - e * .28} ${60 - h * .3} ${x + e * .1} ${60 - h} ${x + e} ${60 - h}L${x + w - e} ${60 - h}C${x + w - e * .1} ${60 - h} ${x + w + e * .28} ${60 - h * .3} ${x + w - e * .55} 60Z`; }
-    side.innerHTML = `<path d="${d}" fill="var(--accent)"/><path d="M0 60.75H${box.width}" stroke="var(--line)" stroke-width="1.5"/>`;
+    const box = drops.getBoundingClientRect(), base = 52; let d = "";
+    for (const i of drops.querySelectorAll("i")) {
+      const r = i.getBoundingClientRect(), x = r.left - box.left, w = Math.min(r.width, 260), flat = r.width - w, p = slice(w).filter((_, n, l) => n % 5 === 0 || n === l.length - 1), high = p.at(-1)[1], at = (q, s) => `${(x + w / 2 + (s > 0 ? flat : 0) + q[0] * s).toFixed(1)} ${(base - high + q[1]).toFixed(1)}`;
+      d += `M${p.toReversed().map((q) => at(q, -1)).join("L")}L${p.map((q) => at(q, 1)).join("L")}Z`;
+    }
+    side.innerHTML = `<defs><linearGradient id="fade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="glass" maskUnits="userSpaceOnUse" x="0" y="0" width="${box.width}" height="${base}"><rect width="${box.width}" height="${base}" fill="url(#fade)"/></mask></defs><path d="${d}" fill="var(--accent)"/><g transform="translate(0 ${base * 2 + 3}) scale(1 -1)" mask="url(#glass)"><path d="${d}" fill="var(--accent)"/></g>`;
   };
   new ResizeObserver(draw).observe(drops);
 
   const keys = $("#keys"), scale = wide ? Math.min(1.05, (keys.clientWidth - 7 * 16) / 1305) : .68;
-  for (let n = 1; n <= 8; n++) { const d = Math.sqrt(n * 6400) * scale, b = document.createElement("button"); b.type = "button"; b.dataset.body = ""; b.dataset.bow = "0"; b.style.cssText = `width:${d}px;height:${d}px`; const hz = Math.round(Law.feel.tone(n * 9800)); b.innerHTML = `<b>${n}</b>${n > 1 || wide ? `<span>${hz}\u00a0Гц</span>` : ""}`; b.setAttribute("aria-label", `${n} ${Law.forms(n, ["час", "часа", "часов"])}, ${hz} ${Law.forms(hz, ["герц", "герца", "герц"])}`); b.onclick = () => { if (!Law.feel.on) Law.feel.set(true); Law.feel.play("join", n * 9800); }; keys.append(b); }
+  for (let n = 1; n <= 8; n++) { const d = Math.sqrt(n * 6400) * scale, b = document.createElement("button"); b.type = "button"; b.dataset.body = ""; b.dataset.bow = "0"; b.dataset.window = "1"; b.style.cssText = `width:${d}px;height:${d}px`; const hz = Math.round(Law.feel.tone(n * 9800)); b.innerHTML = `<b>${n}</b>${n > 1 || wide ? `<span>${hz}\u00a0Гц</span>` : ""}`; b.setAttribute("aria-label", `${n} ${Law.forms(n, ["час", "часа", "часов"])}, ${hz} ${Law.forms(hz, ["герц", "герца", "герц"])}`); b.onclick = () => { if (!Law.feel.on) Law.feel.set(true); Law.feel.play("join", n * 9800); }; keys.append(b); }
 
   const word = $("#specimen"), wideIn = $("#wide");
   const setWord = () => { const s = +wideIn.value; Law.ink(word, s); $("#wide-out").textContent = `${s}\u00a0%`; $("#heavy-out").textContent = Law.weight(s); wideIn.setAttribute("aria-valuetext", `${s} ${Law.forms(s, ["процент", "процента", "процентов"])}, вес ${Law.weight(s)}`); };
@@ -84,13 +94,13 @@
 
   const neck = $("#neck"), [a, b] = $$("i", neck), ten = $("#tension"); let cut = false, touched = false; b.tieTo = a;
   const stretch = () => {
-    const W = neck.clientWidth, H = neck.clientHeight, t = ten.value / 100, R = Math.min(H * .47, W * .2), r = R * .56, full = Math.max(R * 2, W * .56), x = full - r * 1.5 + t * (W - 6 - full + r * .5), out = Math.min(1, Math.max(0, (x - full + r) / (2 * r))), wide1 = full - Math.PI * r * r * out / (2 * R), most = W - 6 - 2 * r - wide1, reach = most * .74, gap = x - r - wide1;
-    a.style.cssText = `left:0;top:${H / 2 - R}px;width:${wide1}px;height:${R * 2}px;border-radius:${R}px`; b.style.cssText = `left:${x - r}px;top:${H / 2 - r}px;width:${r * 2}px;height:${r * 2}px`; b.dataset.reach = reach;
-    cut = gap > reach || (cut && gap > reach * .22); ten.setAttribute("aria-valuetext", cut ? "Капля оторвалась" : ((p) => `Натяжение ${p} ${Law.forms(p, ["процент", "процента", "процентов"])}`)(Math.round(100 * Math.min(1, Math.max(0, gap / reach)))));
+    const W = neck.clientWidth, H = neck.clientHeight, t = ten.value / 100, R = Math.min(H * .47, W * .2), r = R * .56, reach = r * .42, full = W - 6 - r * 2.7, x = full - r * 1.2 + t * r * 2.9, out = Math.min(1, Math.max(0, (x - full + r) / (2 * r))), wide1 = full - Math.PI * r * r * out / (2 * R), gap = x - r - wide1;
+    a.style.cssText = `left:0;top:${H / 2 - R}px;width:${wide1}px;height:${R * 2}px;border-radius:${R}px`; b.style.cssText = `left:${x - r}px;top:${H / 2 - r}px;width:${r * 2}px;height:${r * 2}px`; 
+    cut = gap > reach || (cut && gap > reach * .1); ten.setAttribute("aria-valuetext", cut ? "Капля оторвалась" : ((p) => `Натяжение ${p} ${Law.forms(p, ["процент", "процента", "процентов"])}`)(Math.round(100 * Math.min(1, Math.max(0, gap / reach)))));
   };
   const setTen = (v) => { ten.value = v; ten.closest(".d-split").paint(); stretch(); };
   ten.addEventListener("input", () => { touched = true; stretch(); }); new ResizeObserver(stretch).observe(neck);
-  new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); if (hot.matches) { setTen(70); return; } const t0 = performance.now(); const go = (t) => { if (touched) return; const k = Math.min(1, (t - t0 - 500) / 2600); if (k > 0) setTen(74 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .9 }).observe(neck);
+  new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); if (hot.matches) { setTen(58); return; } const t0 = performance.now(); const go = (t) => { if (touched) return; const k = Math.min(1, (t - t0 - 500) / 2600); if (k > 0) setTen(59 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: .9 }).observe(neck);
   { const film = $("#film"), w = (film.width = 700); film.height = 1; const c = film.getContext("2d"), im = c.createImageData(w, 1), L = [640, 535, 455]; for (let x = 0; x < w; x++) { const v = L.map((l) => .5 - .5 * Math.cos(4 * Math.PI * 1.33 * (100 + x * .27) / l)), y = v[0] * .3 + v[1] * .59 + v[2] * .11; v.forEach((q, k) => (im.data[x * 4 + k] = 255 * Math.min(1, .80 + (q / Math.max(y, .3) - 1) * .42))); im.data[x * 4 + 3] = 255; } c.putImageData(im, 0, 0); }
   const copy = (c) => navigator.clipboard?.writeText(c).then(() => Law.toast({ text: `${c} в буфере`, life: 2400 }), () => Law.toast({ text: `Буфер недоступен, скопируй вручную: ${c}` }));
   const swatches = () => { const css = getComputedStyle(root), at = (v) => css.getPropertyValue(v).trim(); $("#tones").replaceChildren(...[["Фарфор", "--ground", 30], ["Карточка", "--surface", 15], ["Чернила", "--fg", 14], ["Ртуть", "--accent", 12], ["Отсвет", "--accent-2", 11], ["Кромка", "--rim", 11], ["Прожитое", "--dry", 15], ["Ошибка", "--danger", 9]].map(([n, v, k]) => { const c = at(v), l = parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11, e = document.createElement("button"); e.type = "button"; e.style.cssText = `--c:${c};--t:${l > 130 ? "#0c0d12" : "#ffffff"};--n:${k}`; e.innerHTML = `<b>${n}</b><span>${c}</span>`; e.setAttribute("aria-label", `${n}, ${c}. Скопировать`); e.onclick = () => copy(c); return e; })); };

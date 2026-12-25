@@ -2,8 +2,13 @@
 <dialog class="d-dialog" id="lack" aria-labelledby="lack-t">
   <h2 id="lack-t">Не хватает двух часов. Откуда взять?</h2>
   <form method="dialog">
-    <label class="d-pick"><input type="radio" name="from" value="screen" checked>Из телефона, там 3 часа</label>
-    <label class="d-pick"><input type="radio" name="from" value="work">Из работы, там 7 часов</label>
+    <kockers-pool style="--capillary: 6">
+      <div>
+        <i data-body="flow" data-follow=":checked" data-inset="5"></i>
+        <label class="d-pick"><input type="radio" name="from" value="screen" checked>Из телефона, там 3 часа</label>
+        <label class="d-pick"><input type="radio" name="from" value="work">Из работы, там 7 часов</label>
+      </div>
+    </kockers-pool>
     <div class="d-acts">
       <kockers-pool><button type="button" class="d-btn" data-body data-close value="ok">Перелить 2 часа</button></kockers-pool>
       <button type="button" class="d-btn" data-close value="">Оставить как есть</button>
