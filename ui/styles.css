@@ -4850,6 +4850,7 @@ svg {
   color: var(--fg);
   font: inherit;
   text-align: left;
+  white-space: normal;
   cursor: pointer;
   transition: background-color var(--dur-hover) var(--ease);
 }
