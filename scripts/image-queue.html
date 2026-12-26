@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Очередь картинок</title>
+<link rel="stylesheet" href="/kit/tokens.css">
+<link rel="stylesheet" href="/kit/kockers.css">
+<script src="/kit/kockers.js"></script>
+<style>
+  body { margin: 0; padding: var(--space-8); }
+  header { padding: var(--space-24); }
+  h1 { margin: 0 0 var(--space-8); font-size: 42px; line-height: 1.06; letter-spacing: -.02em; }
+  header p { margin: 0; max-width: 62ch; color: var(--dim); font-size: 14px; line-height: 1.5; }
+  #error:not(:empty) { margin-top: var(--space-16); color: var(--danger); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-8); }
+  .t-card.media > .ph { position: relative; aspect-ratio: 3 / 2; }
+  .refs { position: absolute; inset: auto var(--space-8) var(--space-8); display: flex; gap: var(--space-8); }
+  .t-card.media > .ph:not(:has(> img)) { aspect-ratio: auto; } .ph:not(:has(> img)) > .refs { position: static; min-height: 64px; padding: var(--space-8); }
+  .refs button { width: 64px; height: 64px; padding: 0; border: 0; border-radius: var(--radius-12); overflow: hidden; cursor: pointer; box-shadow: var(--ring); }
+  .refs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .t-card.media > .bd > .hint { display: block; }
+  .t-card.media > .ft { flex-wrap: wrap; justify-content: flex-start; margin-top: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="count">Картинки</h1>
+  <p>Скопируй кадр, вставь его в Gemini и скачай результат. Имя и папку файл получит сам. Можно запустить несколько кадров подряд — скачивай их в том же порядке.</p>
+  <p id="error" role="alert"></p>
+</header>
+<main id="cards"></main>
+<script>
+  Kockers.keys(); Kockers.theme.follow(); Kockers.tips();
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
+  const btn = (kind, text, onclick) => el("button", { type: "button", className: `t-btn ${kind}`, textContent: text, onclick });
+  const send = (act, name) => fetch(`/${act}/${name}`, { method: "POST", headers: { "x-image-queue": "1" } });
+  const png = async (rel) => {
+    const bitmap = await createImageBitmap(await (await fetch(`/image/${rel}`)).blob());
+    const canvas = el("canvas", { width: bitmap.width, height: bitmap.height });
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    return new Promise((done) => canvas.toBlob(done, "image/png"));
+  };
+  const copy = async (parts, ok) => {
+    try { await navigator.clipboard.write([new ClipboardItem(parts)]); Kockers.toast(ok); return true; }
+    catch { Kockers.toast("Не скопировали — нажми ещё раз"); return false; }
+  };
+  const text = (c) => new Blob([`${c.prompt}\n\nAspect ratio ${c.ratio}.`], { type: "text/plain" });
+  const run = async (c) => {
+    const parts = { "text/plain": text(c) };
+    if (c.refs[0]) parts["image/png"] = png(c.refs[0]);
+    if (await copy(parts, c.refs.length > 1 ? "Скопированы текст и первая картинка" : c.refs[0] ? "Скопированы текст и картинка" : "Текст скопирован")) send("take", c.name);
+  };
+  const card = (c) => {
+    const box = el("section", { className: "t-card media" });
+    const ph = el("div", { className: "ph" }, c.done && el("img", { src: `/image/${c.done}`, alt: `Готовый кадр «${c.title}»` }));
+    if (!c.done || c.turn) ph.append(el("div", { className: "refs" }, ...c.refs.map((r, i) => {
+      const b = el("button", { type: "button", onclick: () => copy({ "image/png": png(r) }, "Картинка скопирована") }, el("img", { src: `/image/${r}`, alt: "" }));
+      b.setAttribute("aria-label", `Скопировать картинку ${i + 1}: ${r}`); b.dataset.tip = "Скопировать только картинку"; return b;
+    })));
+    box.append(ph,
+      el("div", { className: "bd" },
+        el("h3", { textContent: c.title }),
+        el("p", { textContent: `${c.name} · ${c.ratio}` }),
+        c.missing.length && el("p", { className: "hint", textContent: `Нет файла: ${c.missing.join(", ")}` }),
+        c.hint && !c.done && el("p", { className: "hint t-selectable", textContent: c.hint }),
+        el("div", { className: "chips" }, el("span", { className: `t-chip${c.turn ? " ac" : ""}`, textContent: c.turn ? `Ждём файл, ${c.turn}-й в очереди` : c.done ? "Готово" : "Не начат" }))),
+      el("div", { className: "ft" },
+        btn(c.done || c.turn ? "" : "p", c.done && !c.turn ? "Переделать" : "Скопировать", () => run(c)),
+        btn("g", "Только текст", () => copy({ "text/plain": text(c) }, "Текст скопирован")),
+        c.turn && btn("g", "Не ждать", () => send("drop", c.name))));
+    return box;
+  };
+  new EventSource("/events").onmessage = (e) => {
+    const { cards, error } = JSON.parse(e.data), left = cards.filter((c) => !c.done).length;
+    $("count").textContent = left ? `Готово ${cards.length - left} из ${cards.length}` : "Все кадры готовы";
+    document.title = $("count").textContent;
+    $("error").textContent = error;
+    $("cards").replaceChildren(...cards.sort((a, b) => Boolean(a.done && !a.turn) - Boolean(b.done && !b.turn)).map(card));
+  };
+</script>
+</body>
+</html>
