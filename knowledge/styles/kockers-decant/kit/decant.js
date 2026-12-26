@@ -164,9 +164,7 @@ void main() {
   class Body {
     constructor(el, pool, fresh) { this.el = el; this.pool = pool; this.box = null; this.press = 0; this.here = fresh && el.dataset.body !== "flow" ? 0 : 1; this.slots = new Set(); this.inks = new Set(); this.lobes = []; this.ties = []; this.tied = true; this.bow = 1; this.held = null; this.pinch = null; this.snap = null; this.sway = { q: 0, u: [1, 0], v: { q: 0 } }; this.wob = { t: 9, k: 0, a: 0 }; }
     rect(host) {
-      const flat = this.pool.dataset.flat !== undefined, o = flat ? { left: 0, top: 0 } : this.pool.box, s = flat ? 1 : this.pool.scale; let r;
-      if (flat) { let x = 0, y = 0; for (let e = host; e && e !== this.pool; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } r = { left: x, top: y, width: host.offsetWidth, height: host.offsetHeight }; }
-      else r = host.getBoundingClientRect();
+      const o = this.pool.box, s = this.pool.scale; let r = host.getBoundingClientRect();
       if (r.width < .5 || r.height < .5) return null;
       const st = getComputedStyle(host), br = st.borderTopLeftRadius, low = Math.min(r.width, r.height) / s;
       if (st.visibility === "hidden") return null;
@@ -383,8 +381,8 @@ void main() {
     }
     paint(fresh) {
       this.lit = false; if (!this.span || !this.groups || gl.isContextLost()) return;
-      const flat = this.dataset.flat !== undefined, [X0, Y0] = this.span, w = Math.max(1, this.span[2] - X0), h = Math.max(1, this.span[3] - Y0), k = flat ? 1 : this.scale; if (!fresh) this.box = this.getBoundingClientRect();
-      const vw = flat ? 1200 : innerWidth, vh = flat ? 900 : innerHeight, ox = (flat ? 360 : this.box.left) + X0 * k, oy = (flat ? 260 : this.box.top) + Y0 * k;
+      const [X0, Y0] = this.span, w = Math.max(1, this.span[2] - X0), h = Math.max(1, this.span[3] - Y0), k = this.scale; if (!fresh) this.box = this.getBoundingClientRect();
+      const vw = innerWidth, vh = innerHeight, ox = this.box.left + X0 * k, oy = this.box.top + Y0 * k;
       if (!fresh && this.spot && Math.hypot(ox - this.spot[0], oy - this.spot[1]) < 1 && !this.live) return; this.spot = [ox, oy];
       let dpr = Math.min(devicePixelRatio || 1, 2) * clamp(this.scale, 1, 1.5); dpr = Math.min(dpr, Math.sqrt(6e6 / (w * h)), 4096 / w, 4096 / h);
       const c = this.canvas, cw = Math.max(1, Math.round(w * dpr)), ch = Math.max(1, Math.round(h * dpr));
@@ -416,7 +414,7 @@ void main() {
   customElements.define("kockers-pool", Pool);
 
   addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" || calm.matches || ![...pools].some((p) => p.live && p.seen)) return; look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1; wake(); }, { passive: true });
-  addEventListener("scroll", () => { let any = false; for (const p of pools) if (p.seen && p.dataset.flat === undefined) any = p.lit = true; if (any) wake(); }, { passive: true, capture: true });
+  addEventListener("scroll", () => { let any = false; for (const p of pools) if (p.seen) any = p.lit = true; if (any) wake(); }, { passive: true, capture: true });
   plain.addEventListener("change", () => document.querySelectorAll("kockers-pool").forEach((p) => (plain.matches ? p.drain() : p.fill())));
   calm.addEventListener("change", () => pools.forEach((p) => p.wet()));
   const all = () => pools.forEach((p) => p.wet());

@@ -105,12 +105,4 @@
   const copy = (c) => navigator.clipboard?.writeText(c).then(() => Law.toast({ text: `${c} в буфере`, life: 2400 }), () => Law.toast({ text: `Буфер недоступен, скопируй вручную: ${c}` }));
   const swatches = () => { const css = getComputedStyle(root), at = (v) => css.getPropertyValue(v).trim(); $("#tones").replaceChildren(...[["Фарфор", "--ground", 30], ["Карточка", "--surface", 15], ["Чернила", "--fg", 14], ["Ртуть", "--accent", 12], ["Отсвет", "--accent-2", 11], ["Кромка", "--rim", 11], ["Прожитое", "--dry", 15], ["Ошибка", "--danger", 9]].map(([n, v, k]) => { const c = at(v), l = parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11, e = document.createElement("button"); e.type = "button"; e.style.cssText = `--c:${c};--t:${l > 130 ? "#0c0d12" : "#ffffff"};--n:${k}`; e.innerHTML = `<b>${n}</b><span>${c}</span>`; e.setAttribute("aria-label", `${n}, ${c}. Скопировать`); e.onclick = () => copy(c); return e; })); };
   swatches(); new MutationObserver(swatches).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-
-  const lay = (s) => {
-    const g = $(".glass", s), w = +g.dataset.w, h = +g.dataset.h, W = s.clientWidth, H = s.clientHeight, q = s.dataset.quad.split(" ").map((p) => p.split(",").map((v, i) => v / 100 * (i ? H : W)));
-    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, det = dx1 * dy2 - dx2 * dy1, m = (dx3 * dy2 - dx2 * dy3) / det, n = (dx1 * dy3 - dx3 * dy1) / det;
-    const t = [(x1 - x0 + m * x1) / w, (y1 - y0 + m * y1) / w, 0, m / w, (x3 - x0 + n * x3) / h, (y3 - y0 + n * y3) / h, 0, n / h, 0, 0, 1, 0, x0, y0, 0, 1];
-    g.style.width = `${w}px`; g.style.height = `${h}px`; g.style.transform = `matrix3d(${t.map((v) => +v.toFixed(8)).join()})`;
-  };
-  $$(".scene").forEach((s) => new ResizeObserver(() => lay(s)).observe(s));
 })();
