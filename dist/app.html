@@ -6567,6 +6567,7 @@ kockers-pool:not([data-wet]) [data-body]:not([data-body="flow"]) { background: v
 kockers-pool:not([data-wet]) :is([aria-selected="true"], [data-lit]) { background: var(--accent); }
 
 kockers-line { display: block; font-stretch: 100%; font-weight: 552; letter-spacing: -.02em; line-height: 1; }
+kockers-line .d-sr { user-select: none; -webkit-user-select: none; }
 kockers-line[data-set] { white-space: nowrap; font-stretch: 75%; font-kerning: none; text-rendering: geometricPrecision; }
 
 [data-tide] { -webkit-text-fill-color: transparent; --tide: var(--fg) var(--tide-a), var(--accent-ink) var(--tide-a) var(--tide-b), var(--fg) var(--tide-b); background: linear-gradient(90deg, var(--tide)) text !important; }
@@ -6591,7 +6592,7 @@ body .d-seg [aria-selected="true"] { color: var(--accent-ink); }
 .d-switch::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: 24px; background: var(--raised); }
 .d-switch::after { content: ""; position: absolute; left: 19px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--line); z-index: -2; }
 .d-switch input { position: absolute; inset: 0; z-index: 1; margin: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-.d-switch i { position: absolute; top: 6px; left: 6px; width: 36px; height: 36px; border-radius: 50%; }
+.d-switch i { position: absolute; top: 6px; left: 6px; width: 36px; height: 36px; border-radius: 50%; transition: left 1ms; }
 .d-switch:has(input:checked) i { left: 42px; }
 .d-switch:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 24px; }
 
@@ -6658,7 +6659,8 @@ body .d-toast :focus-visible { outline-color: var(--ground); outline-offset: -5p
 .d-pick input { appearance: none; flex: none; width: 28px; height: 28px; margin: 0; border: 2px solid var(--line); border-radius: 50%; background: var(--surface); }
 .d-pick input[type="checkbox"] { border-radius: 10px; }
 .d-pick input:checked { border-color: var(--fg); background: radial-gradient(circle at 50% 50%, var(--fg) 0 7px, transparent 7.6px); }
-kockers-pool[data-wet] .d-pick input { background: none; transition: border-color .2s; }
+kockers-pool[data-wet] .d-pick input { transition: border-color .2s; }
+kockers-pool[data-wet] .d-pick input:has(+ i[data-body]), kockers-pool[data-wet] :has(> i[data-follow=":checked"]) .d-pick input[type="radio"] { background: none; }
 .d-pick { position: relative; }
 .d-pick > i { position: absolute; left: 5px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; pointer-events: none; }
 .d-pick > input:not(:checked) + i { visibility: hidden; }
@@ -7423,9 +7425,9 @@ void main() {
       const el = this.el, b = this.shape, to = el.tieTo, home = to && this.pool.bodies.get(to), h = home?.shape; this.join = null; this.spikes = null;
       if (!b || !h) { this.snap = this.pinch = null; return false; }
       const wire = el.dataset.wire, stream = +wire > 0, r = Math.min(b.w, b.h), rh = Math.min(h.w, h.h), low = Math.min(r, rh), n = slope(h, b.x, b.y), d = sd(h, b.x, b.y), at = [b.x - n[0] * d, b.y - n[1] * d];
-      const gap = d > 0 ? sd(b, at[0], at[1]) : d - r, reach = +el.dataset.reach || clamp(low * .42, 5, 34), rho = wetting(reach, r), key = (now) => { if (now === this.tied) return; this.tied = now; el.toggleAttribute("data-free", !now); };
+      const gap = d > 0 ? sd(b, at[0], at[1]) : d - r, reach = +el.dataset.reach || clamp(low * .42, 5, 34), rho = wetting(reach * 1.25, r), key = (now) => { if (now === this.tied) return; this.tied = now; el.toggleAttribute("data-free", !now); };
       this.gap = gap; let live = false;
-      if (this.last && this.last !== to) { this.tied = false; this.pinch = this.snap = null; } this.last = to;
+      if (this.last && this.last !== to) { this.tied = false; this.pinch = this.snap = null; } else if (!this.last) key(gap <= 0 || stream || (wire !== "0" && gap < reach)); this.last = to;
       if (!this.tied && !this.snap && wire !== "0" && (stream || gap < Math.max(1.5, reach * .1))) { key(true); this.age = 0; this.half = 0; this.pool.say("join", el, r); this.ring(.10, n, r); home.kick(Math.min(4, r * .09) * 34, n); }
       if (this.tied) {
         this.age = (this.age ?? 9) + dt; const open = calm.matches ? 1 : Math.min(1, Math.sqrt(this.age / .17)); let m = null;
@@ -7438,7 +7440,7 @@ void main() {
         else if (gap > -r * 1.96 && wire !== "0") {
           m = gap < rho * 2 ? meniscus(h, b, at, n, gap, { rho }) : null;
           if (m && open < 1) { const most = low * .9 * open; if (m.half > most) m = meniscus(h, b, at, n, gap, { half: most }) ?? m; live = true; }
-          if (gap > 0 && (!m || gap >= reach || m.half < low * .16)) { this.pinch = { t: 0, half: Math.max(m?.half ?? 0, low * .2) }; live = true; m ??= meniscus(h, b, at, n, gap, { half: this.pinch.half }); }
+          if (gap > 0 && (!m || gap >= reach || (open === 1 && m.half < low * .16))) { this.pinch = { t: 0, half: Math.max(m?.half ?? 0, low * .2) }; live = true; m ??= meniscus(h, b, at, n, gap, { half: this.pinch.half }); }
         } else if (wire === "0") { if (gap > 0) { this.pinch = { t: 0, half: low * .2 }; live = true; } else key(false); }
         if (m && this.tied) { this.half = m.half; m.ten = stream || open < 1 ? 0 : clamp(1.1 - m.half / (low * .55), 0, 1); m.lim = m.half * 1.5 + low * .2; this.join = m; }
         const notch = !stream && this.tied ? Math.floor(clamp(gap / reach, 0, 1) * 5) : 0; if (notch > (this.notch ?? 0)) this.pool.say("tick", el, r); this.notch = notch;
@@ -7627,7 +7629,7 @@ void main() {
     const pair = list.map((t, i) => t + (list[i + 1] ?? "")), one = widths(list, ink), two = widths(pair, ink), at = STOPS.indexOf(100);
     return pair.map((_, i) => (i + 1 < list.length ? two[i][at] - one[i][at] - one[i + 1][at] : 0));
   };
-  const ready = () => document.fonts.load('400 100px "Science Gothic"', "\u042Fg8").then(() => document.fonts.ready);
+  const ready = () => document.fonts.load('400 100px "Science Gothic"', "\u042Fg8").catch(() => {}).then(() => document.fonts.ready);
 
   const ink = (el, s, kind = "loud") => { el.style.fontStretch = \`\${s.toFixed(1)}%\`; el.style.fontWeight = weight(s, kind); };
   const fit = (el, px, { kind = "loud", min = 50, max = 200, size = parseFloat(getComputedStyle(el).fontSize) } = {}) => {
@@ -7656,8 +7658,9 @@ void main() {
     connectedCallback() {
       if (this.glyphs) { this.ro?.observe(this); this.io?.observe(this); return; } if (later(this)) return;
       this.kind = this.dataset.ink || "loud"; this.x = 0; this.s = 1; this.to = { x: 0, s: 0 };
-      this.glyphs = [...this.textContent.trim().replace(/\\s+/g, " ")].map((t) => ({ t: t === " " ? "\\u00a0" : t, el: Object.assign(document.createElement("span"), { textContent: t }) }));
-      this.replaceChildren(...this.glyphs.map((g) => g.el));
+      const text = (this.querySelector(".d-sr") ?? this).textContent.trim().replace(/\\s+/g, " "), row = document.createElement("span"); row.setAttribute("aria-hidden", "true");
+      this.glyphs = [...text].map((t) => ({ t: t === " " ? "\\u00a0" : t, el: Object.assign(document.createElement("span"), { textContent: t }) }));
+      row.append(...this.glyphs.map((g) => g.el)); this.replaceChildren(Object.assign(document.createElement("span"), { className: "d-sr", textContent: text }), row);
       this.step = (dt) => { const a = pull(this, "x", this.to.x, dt, 130, 21, .0008), b = pull(this, "s", this.to.s, dt, 80, 16, .0008); this.pour(); return a || b; };
       ready().then(() => {
         this.fits = () => { this.plan(); this.pour(); return false; }; this.ro = new ResizeObserver(() => loop(this.fits)); this.ro.observe(this);
@@ -7668,7 +7671,7 @@ void main() {
     }
     disconnectedCallback() { queueMicrotask(() => { if (!this.isConnected) { this.ro?.disconnect(); this.io?.disconnect(); lines.delete(this); Decant.halt(this.step); } }); }
     feel(at) {
-      let s = 0; if (at) { const r = this.getBoundingClientRect(), dy = Math.max(r.top - at[1], at[1] - r.bottom, 0) / r.height, dx = Math.max(r.left - at[0], at[0] - r.right, 0) / r.height; s = clamp(1 - Math.hypot(dx, dy) / .8, 0, 1); if (s) { this.to.x = clamp((at[0] - r.left) / r.width, 0, 1); if (this.s < .02) this.x = this.to.x; } }
+      let s = 0; if (at && !still.matches) { const r = this.getBoundingClientRect(), dy = Math.max(r.top - at[1], at[1] - r.bottom, 0) / r.height, dx = Math.max(r.left - at[0], at[0] - r.right, 0) / r.height; s = clamp(1 - Math.hypot(dx, dy) / .8, 0, 1); if (s) { this.to.x = clamp((at[0] - r.left) / r.width, 0, 1); if (this.s < .02) this.x = this.to.x; } }
       if (s === this.to.s && !s) return; this.to.s = s * s * (3 - 2 * s); loop(this.step);
     }
     plan() {

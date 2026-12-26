@@ -86,7 +86,7 @@
   new ResizeObserver(draw).observe(drops);
 
   const keys = $("#keys"), scale = wide ? Math.min(1.05, (keys.clientWidth - 7 * 16) / 1305) : .68;
-  for (let n = 1; n <= 8; n++) { const d = Math.sqrt(n * 6400) * scale, b = document.createElement("button"); b.type = "button"; b.dataset.body = ""; b.dataset.bow = "0"; b.dataset.window = "1"; b.style.cssText = `width:${d}px;height:${d}px`; const hz = Math.round(Law.feel.tone(n * 9800)); b.innerHTML = `<b>${n}</b>${n > 1 || wide ? `<span>${hz}\u00a0Гц</span>` : ""}`; b.setAttribute("aria-label", `${n} ${Law.forms(n, ["час", "часа", "часов"])}, ${hz} ${Law.forms(hz, ["герц", "герца", "герц"])}`); b.onclick = () => { if (!Law.feel.on) Law.feel.set(true); Law.feel.play("join", n * 9800); }; keys.append(b); }
+  for (let n = 1; n <= 8; n++) { const d = Math.sqrt(n * 6400) * scale, b = document.createElement("button"); b.type = "button"; b.dataset.body = ""; b.dataset.bow = "0"; b.dataset.window = "1"; b.style.cssText = `width:${d}px;height:${d}px`; const hz = Math.round(Law.feel.tone(n * 9800)); b.innerHTML = `<b>${n}</b>${n > 1 ? `<span>${hz}\u00a0Гц</span>` : ""}`; b.setAttribute("aria-label", `${n} ${Law.forms(n, ["час", "часа", "часов"])}, ${hz} ${Law.forms(hz, ["герц", "герца", "герц"])}`); b.onclick = () => { if (!Law.feel.on) Law.feel.set(true); Law.feel.play("join", n * 9800); }; keys.append(b); }
 
   const word = $("#specimen"), wideIn = $("#wide");
   const setWord = () => { const s = +wideIn.value; Law.ink(word, s); $("#wide-out").textContent = `${s}\u00a0%`; $("#heavy-out").textContent = Law.weight(s); wideIn.setAttribute("aria-valuetext", `${s} ${Law.forms(s, ["процент", "процента", "процентов"])}, вес ${Law.weight(s)}`); };

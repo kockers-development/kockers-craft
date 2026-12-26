@@ -119,6 +119,12 @@ describe("kit стиля kockers-decant", () => {
     }
   });
 
+  it("скрипты набора подключаются без defer: заготовки вызывают их сразу", () => {
+    const { core } = JSON.parse(read("kit/registry.json"));
+    assert.match(read("kit/html/tabs.html") + read("kit/html/dialog.html"), /<script>/);
+    assert.doesNotMatch(core.html.join(""), /\b(?:defer|async|module)\b/);
+  });
+
   it("книга ссылается только на свои файлы", () => {
     const html = read("book/index.html");
     for (const [, rel] of html.matchAll(/(?:src|href)="((?!data:|#)[^"]+)"/g)) {

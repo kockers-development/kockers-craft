@@ -258,9 +258,9 @@ void main() {
       const el = this.el, b = this.shape, to = el.tieTo, home = to && this.pool.bodies.get(to), h = home?.shape; this.join = null; this.spikes = null;
       if (!b || !h) { this.snap = this.pinch = null; return false; }
       const wire = el.dataset.wire, stream = +wire > 0, r = Math.min(b.w, b.h), rh = Math.min(h.w, h.h), low = Math.min(r, rh), n = slope(h, b.x, b.y), d = sd(h, b.x, b.y), at = [b.x - n[0] * d, b.y - n[1] * d];
-      const gap = d > 0 ? sd(b, at[0], at[1]) : d - r, reach = +el.dataset.reach || clamp(low * .42, 5, 34), rho = wetting(reach, r), key = (now) => { if (now === this.tied) return; this.tied = now; el.toggleAttribute("data-free", !now); };
+      const gap = d > 0 ? sd(b, at[0], at[1]) : d - r, reach = +el.dataset.reach || clamp(low * .42, 5, 34), rho = wetting(reach * 1.25, r), key = (now) => { if (now === this.tied) return; this.tied = now; el.toggleAttribute("data-free", !now); };
       this.gap = gap; let live = false;
-      if (this.last && this.last !== to) { this.tied = false; this.pinch = this.snap = null; } this.last = to;
+      if (this.last && this.last !== to) { this.tied = false; this.pinch = this.snap = null; } else if (!this.last) key(gap <= 0 || stream || (wire !== "0" && gap < reach)); this.last = to;
       if (!this.tied && !this.snap && wire !== "0" && (stream || gap < Math.max(1.5, reach * .1))) { key(true); this.age = 0; this.half = 0; this.pool.say("join", el, r); this.ring(.10, n, r); home.kick(Math.min(4, r * .09) * 34, n); }
       if (this.tied) {
         this.age = (this.age ?? 9) + dt; const open = calm.matches ? 1 : Math.min(1, Math.sqrt(this.age / .17)); let m = null;
@@ -273,7 +273,7 @@ void main() {
         else if (gap > -r * 1.96 && wire !== "0") {
           m = gap < rho * 2 ? meniscus(h, b, at, n, gap, { rho }) : null;
           if (m && open < 1) { const most = low * .9 * open; if (m.half > most) m = meniscus(h, b, at, n, gap, { half: most }) ?? m; live = true; }
-          if (gap > 0 && (!m || gap >= reach || m.half < low * .16)) { this.pinch = { t: 0, half: Math.max(m?.half ?? 0, low * .2) }; live = true; m ??= meniscus(h, b, at, n, gap, { half: this.pinch.half }); }
+          if (gap > 0 && (!m || gap >= reach || (open === 1 && m.half < low * .16))) { this.pinch = { t: 0, half: Math.max(m?.half ?? 0, low * .2) }; live = true; m ??= meniscus(h, b, at, n, gap, { half: this.pinch.half }); }
         } else if (wire === "0") { if (gap > 0) { this.pinch = { t: 0, half: low * .2 }; live = true; } else key(false); }
         if (m && this.tied) { this.half = m.half; m.ten = stream || open < 1 ? 0 : clamp(1.1 - m.half / (low * .55), 0, 1); m.lim = m.half * 1.5 + low * .2; this.join = m; }
         const notch = !stream && this.tied ? Math.floor(clamp(gap / reach, 0, 1) * 5) : 0; if (notch > (this.notch ?? 0)) this.pool.say("tick", el, r); this.notch = notch;

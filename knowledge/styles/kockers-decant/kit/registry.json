@@ -5,9 +5,9 @@
     "html": [
       "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
       "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
-      "<script src=\"{dir}/kockers.js\" defer></script>",
-      "<script src=\"{dir}/decant.js\" defer></script>",
-      "<script src=\"{dir}/law.js\" defer></script>"
+      "<script src=\"{dir}/kockers.js\"></script>",
+      "<script src=\"{dir}/decant.js\"></script>",
+      "<script src=\"{dir}/law.js\"></script>"
     ],
     "react": [],
     "tailwind": ["@import \"tailwindcss\";", "@import \"{dir}/tailwind.css\";", "@import \"{dir}/kockers.css\";"]

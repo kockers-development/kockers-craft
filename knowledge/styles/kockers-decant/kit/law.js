@@ -36,7 +36,7 @@
     const pair = list.map((t, i) => t + (list[i + 1] ?? "")), one = widths(list, ink), two = widths(pair, ink), at = STOPS.indexOf(100);
     return pair.map((_, i) => (i + 1 < list.length ? two[i][at] - one[i][at] - one[i + 1][at] : 0));
   };
-  const ready = () => document.fonts.load('400 100px "Science Gothic"', "Яg8").then(() => document.fonts.ready);
+  const ready = () => document.fonts.load('400 100px "Science Gothic"', "Яg8").catch(() => {}).then(() => document.fonts.ready);
 
   const ink = (el, s, kind = "loud") => { el.style.fontStretch = `${s.toFixed(1)}%`; el.style.fontWeight = weight(s, kind); };
   const fit = (el, px, { kind = "loud", min = 50, max = 200, size = parseFloat(getComputedStyle(el).fontSize) } = {}) => {
@@ -65,8 +65,9 @@
     connectedCallback() {
       if (this.glyphs) { this.ro?.observe(this); this.io?.observe(this); return; } if (later(this)) return;
       this.kind = this.dataset.ink || "loud"; this.x = 0; this.s = 1; this.to = { x: 0, s: 0 };
-      this.glyphs = [...this.textContent.trim().replace(/\s+/g, " ")].map((t) => ({ t: t === " " ? "\u00a0" : t, el: Object.assign(document.createElement("span"), { textContent: t }) }));
-      this.replaceChildren(...this.glyphs.map((g) => g.el));
+      const text = (this.querySelector(".d-sr") ?? this).textContent.trim().replace(/\s+/g, " "), row = document.createElement("span"); row.setAttribute("aria-hidden", "true");
+      this.glyphs = [...text].map((t) => ({ t: t === " " ? "\u00a0" : t, el: Object.assign(document.createElement("span"), { textContent: t }) }));
+      row.append(...this.glyphs.map((g) => g.el)); this.replaceChildren(Object.assign(document.createElement("span"), { className: "d-sr", textContent: text }), row);
       this.step = (dt) => { const a = pull(this, "x", this.to.x, dt, 130, 21, .0008), b = pull(this, "s", this.to.s, dt, 80, 16, .0008); this.pour(); return a || b; };
       ready().then(() => {
         this.fits = () => { this.plan(); this.pour(); return false; }; this.ro = new ResizeObserver(() => loop(this.fits)); this.ro.observe(this);
@@ -77,7 +78,7 @@
     }
     disconnectedCallback() { queueMicrotask(() => { if (!this.isConnected) { this.ro?.disconnect(); this.io?.disconnect(); lines.delete(this); Decant.halt(this.step); } }); }
     feel(at) {
-      let s = 0; if (at) { const r = this.getBoundingClientRect(), dy = Math.max(r.top - at[1], at[1] - r.bottom, 0) / r.height, dx = Math.max(r.left - at[0], at[0] - r.right, 0) / r.height; s = clamp(1 - Math.hypot(dx, dy) / .8, 0, 1); if (s) { this.to.x = clamp((at[0] - r.left) / r.width, 0, 1); if (this.s < .02) this.x = this.to.x; } }
+      let s = 0; if (at && !still.matches) { const r = this.getBoundingClientRect(), dy = Math.max(r.top - at[1], at[1] - r.bottom, 0) / r.height, dx = Math.max(r.left - at[0], at[0] - r.right, 0) / r.height; s = clamp(1 - Math.hypot(dx, dy) / .8, 0, 1); if (s) { this.to.x = clamp((at[0] - r.left) / r.width, 0, 1); if (this.s < .02) this.x = this.to.x; } }
       if (s === this.to.s && !s) return; this.to.s = s * s * (3 - 2 * s); loop(this.step);
     }
     plan() {
