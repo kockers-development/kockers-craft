@@ -155,4 +155,9 @@ code { font: 400 14px/1.5 "Cascadia Mono", Consolas, monospace; }
   .type .d-table td:first-child { font-size: min(1em, 22px) !important; }
   #profile { display: none; }
   #edge span { font-stretch: 62%; }
+  .tones button { flex-basis: 40%; }
+  .receipt > b { font-size: min(62px, 14vw); }
+}
+@media (max-width: 480px) {
+  .mosaic figcaption { left: 8px; top: 12px; font-size: 14px; font-stretch: 50%; } .mosaic figcaption b { font-size: 32px; }
 }
