@@ -6,7 +6,7 @@ export interface CoverProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>
   title: ReactNode;
   by?: ReactNode;
   average?: number;
-  mine?: number;
+  mine?: number | null;
   selected?: boolean;
 }
 
@@ -15,7 +15,7 @@ export function Cover({ image, title, by, average, mine, selected, className, ty
     <button {...rest} type={type} className={className ? `t-cover ${className}` : "t-cover"} aria-pressed={selected}>
       <span className="pic">
         <img src={image} alt="" loading="lazy" />
-        {mine !== undefined ? <Rate value={mine} tag="ты" big /> : null}
+        <Rate value={mine ?? null} tag="ты" big />
       </span>
       <span className="name">{title}</span>
       {average !== undefined ? <Average value={average} /> : null}

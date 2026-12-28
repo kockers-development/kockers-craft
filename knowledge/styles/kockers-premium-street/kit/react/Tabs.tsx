@@ -1,5 +1,5 @@
 import { Tabs as Base } from "@base-ui/react/tabs";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export interface TabItem {
@@ -13,12 +13,13 @@ export interface TabsProps {
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
+  label?: string;
 }
 
-export function Tabs({ items, value, defaultValue, onChange }: TabsProps) {
+export function Tabs({ items, value, defaultValue, onChange, label }: TabsProps) {
   return (
     <Base.Root value={value} defaultValue={defaultValue ?? items[0]?.value} onValueChange={(v) => onChange?.(String(v))}>
-      <Base.List className="t-seg">
+      <Base.List className="t-seg" aria-label={label}>
         {items.map((item) => (
           <Base.Tab key={item.value} value={item.value}>
             {item.label}
@@ -26,7 +27,7 @@ export function Tabs({ items, value, defaultValue, onChange }: TabsProps) {
         ))}
       </Base.List>
       {items.map((item) => (
-        <Base.Panel key={item.value} value={item.value}>
+        <Base.Panel key={item.value} value={item.value} className="t-tabpanel">
           {item.content}
         </Base.Panel>
       ))}
@@ -43,8 +44,9 @@ export interface SegmentProps {
 }
 
 export function Segment({ options, value, onChange, label, factory }: SegmentProps) {
+  const [first] = useState(value);
   return (
-    <div className="t-seg" role="group" aria-label={label} data-mine={factory !== undefined && value !== factory ? "" : undefined}>
+    <div className="t-seg" role="group" aria-label={label} data-mine={value !== (factory ?? first) ? "" : undefined}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}
@@ -63,14 +65,16 @@ export interface TabTile {
 
 export function TabTiles({ items, value, onChange, label }: { items: TabTile[]; value: string; onChange: (value: string) => void; label: string }) {
   return (
-    <div className="t-tiles" role="tablist" aria-label={label}>
-      {items.map((t) => (
-        <button key={t.value} type="button" role="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)}>
-          <Icon name={t.icon} className="s24" />
-          {t.label}
-          {t.count ? <span className="n">{t.count}</span> : null}
-        </button>
-      ))}
-    </div>
+    <Base.Root value={value} onValueChange={(v) => onChange(String(v))}>
+      <Base.List className="t-tiles" aria-label={label} activateOnFocus>
+        {items.map((t) => (
+          <Base.Tab key={t.value} value={t.value}>
+            <Icon name={t.icon} size={24} />
+            {t.label}
+            {t.count ? <span className="n">{t.count}</span> : null}
+          </Base.Tab>
+        ))}
+      </Base.List>
+    </Base.Root>
   );
 }

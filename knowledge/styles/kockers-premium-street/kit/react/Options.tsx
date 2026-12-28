@@ -39,13 +39,15 @@ export interface OptionsProps<V extends string | number> {
 
 const LAYOUT = { wrap: "t-opts", strip: "t-strip", ten: "t-opts ten" } as const;
 
-export function Options<V extends string | number>({ options, value, onChange, label, factory = null, layout = "wrap" }: OptionsProps<V>) {
+export function Options<V extends string | number>({ options, value, onChange, label, factory, layout = "wrap" }: OptionsProps<V>) {
   const name = useId();
+  const [first] = useState(value);
+  const usual = factory === undefined ? first : factory;
   return (
     <fieldset className={LAYOUT[layout]}>
       <legend className="t-sr">{label}</legend>
       {options.map((o) => (
-        <Option key={o.value} type="radio" name={name} checked={o.value === value} mine={o.value === value && o.value !== factory} count={o.count} onChange={() => onChange(o.value)}>
+        <Option key={o.value} type="radio" name={name} checked={o.value === value} mine={o.value === value && o.value !== usual} count={o.count} onChange={() => onChange(o.value)}>
           {o.label}
         </Option>
       ))}
@@ -62,9 +64,10 @@ export interface OptionToggleProps {
   children: ReactNode;
 }
 
-export function OptionToggle({ checked, onChange, factory = false, small, count, children }: OptionToggleProps) {
+export function OptionToggle({ checked, onChange, factory, small, count, children }: OptionToggleProps) {
+  const [first] = useState(checked);
   return (
-    <Option type="checkbox" checked={checked} mine={checked !== factory} small={small} count={count} onChange={(e) => onChange(e.target.checked)}>
+    <Option type="checkbox" checked={checked} mine={checked !== (factory ?? first)} small={small} count={count} onChange={(e) => onChange(e.target.checked)}>
       {children}
     </Option>
   );

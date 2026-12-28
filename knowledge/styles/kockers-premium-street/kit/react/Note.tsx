@@ -13,7 +13,7 @@ export function Note({ author, rating, mine, children, actions }: NoteProps) {
     <article className="t-note" data-mine={mine ? "" : undefined}>
       <p className="who">
         <span>{author}</span>
-        {rating !== undefined ? <span className="t-avg">{rating}</span> : null}
+        {rating !== undefined ? <span className="t-avg">{String(rating).replace(".", ",")}</span> : null}
       </p>
       <p>{children}</p>
       {actions ? <div className="t-opts">{actions}</div> : null}

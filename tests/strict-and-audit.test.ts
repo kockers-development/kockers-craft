@@ -219,7 +219,7 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
   it("находит слой под текстом и возвращает страницу на место", async () => {
     const res = await runAudit({ url: `${base}/layers.html`, outDir: path.join(outRoot, "layers"), ...one, style: { id: "own", tokensJson: {} }, clicks: ["#open", "#item"] });
     const contrast = res.issues.filter((i) => /контраст/.test(i.fact));
-    assert.deepEqual(contrast.map((i) => i.selector), ["#chat > p:nth-of-type(1)", "#lost > span", "#pale > span"], JSON.stringify(contrast));
+    assert.deepEqual(contrast.map((i) => i.selector), ["#chat > p:nth-of-type(1)", "#lost > span", "#pale > span", "#hid > span"], JSON.stringify(contrast));
     assert.ok(!res.issues.some((i) => i.ruleId === "dom-step"));
     assert.ok(res.issues.some((i) => /меню=открыто страница=0 список=0/.test(i.fact)), JSON.stringify(res.issues));
   });

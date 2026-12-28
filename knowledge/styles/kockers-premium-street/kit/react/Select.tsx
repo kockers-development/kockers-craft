@@ -1,5 +1,5 @@
 import { Select as Base } from "@base-ui/react/select";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
 export interface SelectOption {
@@ -23,6 +23,9 @@ export interface SelectProps {
 
 export function Select({ options, value, defaultValue, onChange, placeholder = "Выбери", label, error, disabled, name, factory }: SelectProps) {
   const id = useId();
+  const [inner, setInner] = useState(defaultValue ?? null);
+  const current = value === undefined ? inner : value;
+  const [first] = useState(current);
   return (
     <div className="t-field-wrap">
       {label ? <span className="t-field-label" id={`${id}-label`}>{label}</span> : null}
@@ -30,11 +33,14 @@ export function Select({ options, value, defaultValue, onChange, placeholder = "
         items={options.map((o) => ({ value: o.value, label: o.label }))}
         value={value}
         defaultValue={defaultValue}
-        onValueChange={(v) => onChange?.(v)}
+        onValueChange={(v) => {
+          setInner(v);
+          onChange?.(v);
+        }}
         disabled={disabled}
         name={name}
       >
-        <div className="t-select" data-mine={factory !== undefined && value != null && value !== factory ? "" : undefined}>
+        <div className="t-select" data-mine={current !== null && current !== (factory === undefined ? first : factory) ? "" : undefined}>
           <Base.Trigger className={error ? "t-field err" : "t-field"} aria-labelledby={label ? `${id}-label` : undefined}>
             <Base.Value className="val" placeholder={placeholder} />
             <Base.Icon render={<Icon name="chevron" />} />

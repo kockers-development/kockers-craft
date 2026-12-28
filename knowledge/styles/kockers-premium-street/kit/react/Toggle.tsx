@@ -10,9 +10,10 @@ export interface ToggleProps {
   id?: string;
 }
 
-export function Toggle({ label, checked, defaultChecked = false, factory = defaultChecked, onChange, disabled, id }: ToggleProps) {
+export function Toggle({ label, checked, defaultChecked = false, factory, onChange, disabled, id }: ToggleProps) {
   const [inner, setInner] = useState(defaultChecked);
   const on = checked ?? inner;
+  const [first] = useState(on);
   return (
     <button
       type="button"
@@ -21,7 +22,7 @@ export function Toggle({ label, checked, defaultChecked = false, factory = defau
       role="switch"
       aria-checked={on}
       aria-label={label}
-      data-mine={on !== factory ? "" : undefined}
+      data-mine={on !== (factory ?? first) ? "" : undefined}
       disabled={disabled}
       onClick={() => {
         if (checked === undefined) setInner(!on);

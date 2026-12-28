@@ -17177,25 +17177,37 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     for (; n && !(el && n.contains(el)); n = n.parentElement) value *= Number(cs(n).opacity);
     return value;
   };
+  const stacks = (n) => {
+    const s = cs(n);
+    return n === document.documentElement || s.isolation === "isolate" || /fixed|sticky/.test(s.position) || (s.zIndex !== "auto" && (s.position !== "static" || /flex|grid/.test(cs(n.parentElement).display)))
+      || [s.transform, s.translate, s.rotate, s.scale, s.filter, s.backdropFilter, s.clipPath, s.perspective].some((v) => v && v !== "none") || Number(s.opacity) < 1 || s.mixBlendMode !== "normal" || /paint|layout|strict|content/.test(s.contain) || /transform|opacity|filter/.test(s.willChange);
+  };
+  const buried = (n) => {
+    for (let k = n; k && !stacks(k); k = k.parentElement) if (rgba(cs(k).backgroundColor)[3] > 0.5 || cs(k).backgroundImage !== "none") return true;
+    return false;
+  };
   const painted = (n, el, x, y) => {
     for (const side of ["::after", "::before"]) {
       const s = getComputedStyle(n, side);
-      if (s.content === "none" || s.content === "normal" || s.position !== "absolute" || Number(s.opacity) < 0.5) continue;
+      if (s.content === "none" || s.content === "normal" || s.position !== "absolute" || s.display === "none" || s.visibility !== "visible" || Number(s.opacity) < 0.5 || s.clipPath !== "none" || s.scale.split(" ").includes("0")) continue;
       const c = rgba(s.backgroundColor);
       if (c[3] <= 0.5) continue;
-      let raised = Number(s.zIndex) < 0;
+      const below = Number(s.zIndex) < 0;
+      if (below && buried(n)) continue;
+      let raised = below;
       for (let k = el; !raised && k && k !== n; k = k.parentElement) raised = cs(k).position !== "static";
       if (!raised) continue;
       let box = n;
       while (box.parentElement && cs(box).position === "static" && cs(box).transform === "none") box = box.parentElement;
       const b = box.getBoundingClientRect();
-      const m = s.transform === "none" ? null : new DOMMatrix(s.transform);
-      const left = b.left + px(cs(box).borderLeftWidth) + px(s.left) + px(s.marginLeft) + (m ? m.e : 0);
-      const top = b.top + px(cs(box).borderTopWidth) + px(s.top) + px(s.marginTop) + (m ? m.f : 0);
+      const [ox, oy] = s.transformOrigin.split(" ").map(px);
+      const left = b.left + px(cs(box).borderLeftWidth) + px(s.left) + px(s.marginLeft);
+      const top = b.top + px(cs(box).borderTopWidth) + px(s.top) + px(s.marginTop);
+      const at = new DOMMatrix(s.transform === "none" ? "" : s.transform).inverse().transformPoint({ x: x - left - ox, y: y - top - oy });
       const grow = s.boxSizing === "border-box" ? 0 : 1;
       const w = px(s.width) + grow * (px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth));
       const h = px(s.height) + grow * (px(s.paddingTop) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth));
-      if (x >= left && x <= left + w && y >= top && y <= top + h) return c;
+      if (at.x >= -ox && at.x <= w - ox && at.y >= -oy && at.y <= h - oy) return c;
     }
     return null;
   };
@@ -17278,7 +17290,7 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     const r = el.getBoundingClientRect();
     const s = cs(el);
     if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && [...el.querySelectorAll("img, video, canvas, svg")].some((n) => n.tagName !== "svg" || n.getBoundingClientRect().height >= 64)))) continue;
-    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || ((s.flexDirection.startsWith("column") || (styled && /grid/.test(s.display))) && el.children.length >= 2))) continue;
+    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || ((s.flexDirection.startsWith("column") || (styled && /grid/.test(s.display) && s.whiteSpace !== "nowrap")) && el.children.length >= 2))) continue;
     const { sizes, radii } = M.button;
     if (sizes.length && r.height > Math.max(...sizes) + 2) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка " + sizes.join("/") + " с white-space: nowrap; длинную подпись сократи");
     else if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне " + sizes.join("/"), fix("Используй .t-btn и модификаторы s32 / s48", "Возьми кнопку из набора стиля"));

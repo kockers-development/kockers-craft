@@ -35,17 +35,15 @@ export type IconName = keyof typeof ICONS;
 
 export interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
-  size?: 12 | 14 | 16 | 20;
+  size?: 12 | 14 | 16 | 20 | 24;
   label?: string;
 }
 
-export function Icon({ name, size = 16, label, className, children: _children, ...rest }: IconProps) {
+export function Icon({ name, size, label, className, children: _children, ...rest }: IconProps) {
   return (
     <svg
       {...rest}
-      className={className ? `t-ic ${className}` : "t-ic"}
-      width={size}
-      height={size}
+      className={["t-ic", size && `s${size}`, className].filter(Boolean).join(" ")}
       viewBox="0 0 24 24"
       role={label ? "img" : undefined}
       aria-label={label}

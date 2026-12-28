@@ -16,6 +16,9 @@ body { background: #121314; color: #f4f3ee; font: 400 16px/1.5 Arial, sans-serif
 .key { position: relative; } .key > i { position: absolute; inset: 0; background: #f4f3ee; } .key > span { position: relative; }
 .pick { position: relative; isolation: isolate; } .pick::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #f4f3ee; } .pick > .dark { color: #121314; }
 .side::before { inset: 0 0 0 80%; }
+.under { position: relative; background: #f4f3ee; color: #121314; } .under::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #121314; }
+.sweep::before { transform: scaleX(0); transform-origin: left; }
+.half::before { transform: scaleX(.5); transform-origin: right; }
 .menu { position: fixed; right: 0; bottom: 0; background: #121314; }
 .far { margin-top: 1600px; }
 </style>
@@ -29,6 +32,10 @@ body { background: #121314; color: #f4f3ee; font: 400 16px/1.5 Arial, sans-serif
 <p class="pick"><span class="dark">Заливка под текстом</span></p>
 <p class="pick" id="pale"><span>Светлое на заливке</span></p>
 <p class="pick side"><span>Заливка в стороне</span></p>
+<p class="under"><span>Псевдоэлемент под фоном</span></p>
+<p class="under" id="hid" style="color: #f4f3ee"><span>Светлое на своём фоне</span></p>
+<p class="pick sweep"><span>Заливка до наведения</span></p>
+<p class="pick half"><span>Заливка справа</span></p>
 <p class="far">Текст ниже первого экрана</p>
 <div class="menu"><button type="button" id="open">Меню</button><div id="menu" hidden><button type="button" id="item">Пункт</button></div></div>
 <script>

@@ -339,7 +339,25 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Tabs items={[{ value: \"week\", label: \"Неделя\", content: \"…\" }, { value: \"month\", label: \"Месяц\", content: \"…\" }]} />\n<Segment label=\"Тема\" factory=\"dark\" value={theme} onChange={setTheme} options={themes} />"
+      "usage": "<Tabs label=\"Период\" items={[{ value: \"week\", label: \"Неделя\", content: \"…\" }, { value: \"month\", label: \"Месяц\", content: \"…\" }]} />"
+    },
+    {
+      "name": "segment",
+      "title": "Segment",
+      "docs": "docs/components/Segment.md",
+      "html": "html/segment.html",
+      "react": {
+        "files": [
+          "react/Tabs.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Segment label=\"Тема\" factory=\"dark\" value={theme} onChange={setTheme} options={themes} />"
     },
     {
       "name": "tab-tiles",
@@ -404,12 +422,11 @@
         ],
         "registryDeps": [
           "empty-state",
-          "icon",
-          "scrollbox"
+          "icon"
         ],
         "peerDependencies": []
       },
-      "usage": "<Table rows={books} rowKey={(b) => b.id} columns={[\n  { key: \"name\", header: \"Книга\", cell: (b) => b.name },\n  { key: \"avg\", header: \"Средняя\", numeric: true, cell: (b) => b.avg },\n]} />"
+      "usage": "<Table label=\"Оценки\" rows={books} rowKey={(b) => b.id} columns={[\n  { key: \"name\", header: \"Книга\", cell: (b) => b.name },\n  { key: \"avg\", header: \"Средняя\", numeric: true, cell: (b) => b.avg },\n]} />"
     },
     {
       "name": "dropzone",
@@ -475,7 +492,7 @@
       "title": "Menu",
       "docs": "docs/components/Menu.md",
       "html": "html/menu.html",
-      "usage": "<div class=\"t-menu\" role=\"menu\"><button type=\"button\" role=\"menuitem\">Изменить</button></div>"
+      "usage": "<div class=\"t-menu\" role=\"group\" aria-label=\"Подборка\"><button type=\"button\">Изменить</button></div>"
     },
     {
       "name": "dialog",
@@ -569,7 +586,7 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<ScrollBox style={{ maxHeight: 180 }}>…</ScrollBox>"
+      "usage": "<ScrollBox label=\"Чужие отзывы\" style={{ maxHeight: 180 }}>…</ScrollBox>"
     }
   ]
 }

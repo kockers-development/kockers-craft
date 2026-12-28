@@ -20,7 +20,7 @@ body::-webkit-scrollbar-track { background: var(--ground); }
 @keyframes t-land { from { transform: translateY(-14px) scale(1.06); opacity: 0; } }
 @keyframes t-peel { 0% { transform: rotate(var(--tilt, 0deg)); transform-origin: 0 100%; } 28% { opacity: 1; } 71%, 100% { transform: translate(10px, -22px) rotate(16deg) scale(1.08); transform-origin: 0 100%; opacity: 0; } }
 
-.t-sticker, .sticker-diecut, .t-rate, .t-chip:is(.ac, [data-mine]), .t-note[data-mine], .t-msg[data-mine], .t-select[data-mine] > .t-field, .t-step[data-mine] output, .t-slider-wrap[data-mine] .t-slider-val, .t-opt[data-mine]::before, .t-opt[data-peel]::after, .t-seg[data-mine]::before, .t-tg[data-mine]::after, .t-choice[data-mine] input, .checkbox-street[data-mine] {
+.t-sticker, .sticker-diecut, .t-rate, .t-chip[data-mine], .t-note[data-mine], .t-msg[data-mine], .t-select[data-mine] > .t-field, .t-step[data-mine] output, .t-slider-wrap[data-mine] .t-slider-val, .t-opt[data-mine]::before, .t-opt[data-peel]::after, .t-seg[data-mine]::before, .t-tg[data-mine]::after, .t-choice[data-mine] input, .checkbox-street[data-mine] {
   background-color: var(--accent); color: var(--accent-ink); border: 3px solid var(--cut); box-shadow: var(--sh-mine);
 }
 
@@ -178,7 +178,7 @@ body::-webkit-scrollbar-track { background: var(--ground); }
 .t-prog { display: block; height: 14px; border-radius: var(--radius-full); background: linear-gradient(var(--fg) 0 0) 0 / var(--p, 0%) 100% no-repeat, var(--line); overflow: hidden; }
 
 .t-chip { --tilt: -2deg; display: inline-flex; align-items: center; gap: 8px; height: var(--size-chip); max-width: 100%; padding: 0 12px; border-radius: var(--radius-full); background: var(--raised); color: var(--fg); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; }
-.t-chip:is(.ac, [data-mine]) { padding: 0 12px; transform: rotate(var(--tilt)); }
+.t-chip[data-mine] { padding: 0 12px; transform: rotate(var(--tilt)); }
 .t-chip.crimson { background: var(--crimson); color: var(--accent-ink); }
 .t-chip.s22 { height: var(--size-kbd); padding: 0 8px; font-size: 13px; }
 .t-chip .x { position: relative; display: grid; place-items: center; width: 22px; height: 22px; margin-right: -4px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
@@ -190,10 +190,12 @@ body::-webkit-scrollbar-track { background: var(--ground); }
 .t-card, .card-poster { position: relative; display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px; border-radius: var(--radius-24); background: var(--raised); color: var(--fg); transition: transform var(--dur-hover) var(--ease-smooth), box-shadow var(--dur-hover) var(--ease-smooth), background-color var(--dur-paper) var(--ease-smooth); }
 .t-screen { min-width: 0; padding: 28px; border-radius: var(--radius-28); background: var(--surface); color: var(--fg); transition: background-color var(--dur-paper) var(--ease-smooth); }
 .t-card.interactive, .card-poster { border: 2px solid var(--fg); }
+.t-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.t-card.interactive .t-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 @media (hover: hover) { :is(.t-card.interactive, .card-poster):hover { transform: translate(-2px, -2px); box-shadow: var(--sh-lift); } }
 .t-card :is(h2, h3, p, dl) { margin: 0; }
 .t-card > :is(.t-tier-badge, .t-chip, .t-sticker, .t-rate, .t-btn:not(.wide)) { align-self: flex-start; }
-:is(.t-card, .t-table-wrap, .t-scrollbox) .t-chip:not(.ac, .crimson, [data-mine]) { background: var(--surface); }
+:is(.t-card, .t-table-wrap, .t-scrollbox) .t-chip:not(.crimson, [data-mine]) { background: var(--surface); }
 .t-card .ft, .t-card.media .foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .t-pocket { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; padding: var(--space-16); border-radius: var(--radius-20); background: var(--surface); }
 .t-card.media { padding: 0; gap: 0; overflow: hidden; }
@@ -255,7 +257,7 @@ body::-webkit-scrollbar-track { background: var(--ground); }
 .t-table th button .t-ic { width: 14px; height: 14px; rotate: 90deg; }
 .t-table th[aria-sort="ascending"] .t-ic { rotate: -90deg; }
 .t-table tbody tr + tr { border-top: 2px solid var(--line); }
-.t-table tbody tr[aria-selected="true"] { background: var(--fg); color: var(--surface); }
+.t-table tbody tr:is([aria-selected="true"], [aria-current="true"]) { background: var(--fg); color: var(--surface); }
 .t-table td.trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .t-table .num { text-align: right; }
 .t-table .t-rate { min-width: 40px; height: 32px; margin: -8px 4px -8px 0; font-size: 15px; box-shadow: var(--sh-mine-sm); }
@@ -297,6 +299,13 @@ dialog.t-sheet { margin: 0; }
 .t-toast { display: inline-flex; align-items: center; gap: 12px; min-height: 58px; max-width: 100%; padding: 8px 24px; border: 2px solid var(--accent-ink); border-radius: var(--radius-28); background: var(--cut); color: var(--accent-ink); font-weight: 600; line-height: 1.3; pointer-events: auto; }
 .t-toast:has(.act) { padding-right: 8px; }
 .t-toast .act { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-full); background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
+
+:is(.t-dlg, .t-sheet, .t-scrim, .t-menu.anchored):is([data-open], [data-closed]), .t-toast, .t-tip { transition: transform var(--dur-sheet) var(--ease-smooth), translate var(--dur-move) var(--ease-spring), opacity var(--dur-hover); }
+:is(.t-dlg, .t-scrim, .t-menu.anchored, .t-toast, .t-tip):is([data-starting-style], [data-ending-style]) { opacity: 0; }
+.t-dlg:is([data-starting-style], [data-ending-style]) { transform: translateY(12px) scale(0.97); }
+.t-menu.anchored:is([data-starting-style], [data-ending-style]) { transform: translateY(-4px) scale(0.96); }
+.t-toast:is([data-starting-style], [data-ending-style]) { transform: translateY(24px) scale(0.96); }
+.t-sheet:is([data-starting-style], [data-ending-style]) { transform: translateX(calc(100% + 24px)); }
 
 .t-kbds { display: inline-flex; align-items: center; gap: var(--space-4); }
 .t-kbd { display: inline-grid; place-items: center; min-width: var(--size-kbd); height: var(--size-kbd); padding: 0 8px; border: 2px solid currentColor; border-radius: var(--radius-8); font: 600 13px/1 var(--font-sans); white-space: nowrap; }
@@ -344,6 +353,9 @@ dialog.t-sheet { margin: 0; }
 .t-menu :focus-visible, .t-seg > :focus-visible { outline-offset: -4px; }
 .t-menu [aria-selected="true"]:focus-visible, .t-seg > [aria-selected="true"]:focus-visible, .t-seg > [aria-pressed="true"]:focus-visible { outline-color: var(--surface); }
 .t-toast :focus-visible { outline-color: var(--accent-ink); outline-offset: -4px; }
+.t-card.interactive .t-open:focus-visible { outline: 0; }
+.t-card.interactive:has(> h3 > .t-open:focus-visible) { outline: 3px solid var(--fg); outline-offset: 4px; }
+.t-table tr:is([aria-selected="true"], [aria-current="true"]) :focus-visible { outline-color: var(--surface); }
 .t-dropzone :focus-visible { outline: 0; }
 .t-dropzone:has(:focus-visible) { outline: 3px solid var(--fg); outline-offset: 4px; }
 
@@ -351,19 +363,20 @@ dialog.t-sheet { margin: 0; }
 @media (pointer: coarse) { :root { --size-sm: 44px; --size-opt: 44px; --size-item: 46px; } .t-opts.ten { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } }
 [data-touch] { --size-sm: 44px; --size-opt: 44px; --size-item: 46px; }
 [data-touch] .t-opts.ten { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 599px) {
+@media (max-width: 639px) {
   .t-screen { padding: 20px 16px; }
   .t-sheet { inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 48px); padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border-width: 2px 0 0; border-radius: var(--radius-28) var(--radius-28) 0 0; }
   .t-sheet .grab { display: block; align-self: center; flex: none; width: 100%; height: 22px; margin: 0 0 -12px; padding: 0; border: 0; background: linear-gradient(var(--fg) 0 0) center / 44px 5px no-repeat; cursor: grab; touch-action: none; }
   :is(.t-scrim, .t-viewport) { place-items: end stretch; padding: 0; }
   .t-dlg, .t-dlg.wide { width: 100%; max-width: none; max-height: calc(100dvh - 48px); padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border-width: 2px 0 0; border-radius: var(--radius-28) var(--radius-28) 0 0; }
   dialog.t-dlg { margin: auto 0 0; }
+  :is(.t-dlg, .t-sheet):is([data-starting-style], [data-ending-style]) { opacity: 1; transform: translateY(100%); }
   :is(.t-dlg-foot, .t-dlg .btns) { flex-direction: column-reverse; }
   :is(.t-dlg-foot, .t-dlg .btns) .t-btn { width: 100%; }
 }
 @media (forced-colors: active) {
-  .t-sticker, .sticker-diecut, .t-rate, .t-chip:is(.ac, [data-mine]), .t-note[data-mine], .t-msg[data-mine], .t-select[data-mine] > .t-field, .t-step[data-mine] output, .t-slider-wrap[data-mine] .t-slider-val, .t-opt[data-mine]::before, .t-choice[data-mine] input, .t-tg[data-mine]::after, .t-opt:has(:checked)::before, .t-opt[aria-pressed="true"]::before, .t-tg[aria-checked="true"], .t-prog { forced-color-adjust: none; background-color: Highlight; border-color: CanvasText; }
-  .t-sticker, .sticker-diecut, .t-rate, .t-chip:is(.ac, [data-mine]), .t-note[data-mine], .t-msg[data-mine], .t-select[data-mine] > .t-field, .t-step[data-mine] output, .t-slider-wrap[data-mine] .t-slider-val, .t-opt[data-mine], .t-opt:has(:checked), .t-opt[aria-pressed="true"], .t-choice[data-mine] input { forced-color-adjust: none; color: HighlightText; }
+  .t-sticker, .sticker-diecut, .t-rate, .t-chip[data-mine], .t-note[data-mine], .t-msg[data-mine], .t-select[data-mine] > .t-field, .t-step[data-mine] output, .t-slider-wrap[data-mine] .t-slider-val, .t-opt[data-mine]::before, .t-choice[data-mine] input, .t-tg[data-mine]::after, .t-opt:has(:checked)::before, .t-opt[aria-pressed="true"]::before, .t-tg[aria-checked="true"], .t-prog { forced-color-adjust: none; background-color: Highlight; border-color: CanvasText; }
+  .t-sticker, .sticker-diecut, .t-rate, .t-chip[data-mine], .t-note[data-mine], .t-msg[data-mine], .t-select[data-mine] > .t-field, .t-step[data-mine] output, .t-slider-wrap[data-mine] .t-slider-val, .t-opt[data-mine], .t-opt:has(:checked), .t-opt[aria-pressed="true"], .t-choice[data-mine] input { forced-color-adjust: none; color: HighlightText; }
   .t-tg::after, .t-choice input[type="radio"]::after, .t-slider::-webkit-slider-thumb { forced-color-adjust: none; background-color: CanvasText; }
   .t-tg:is([aria-checked="true"], [data-mine])::after { background-color: HighlightText; }
   .t-tg[data-mine] { forced-color-adjust: none; background-color: Highlight; border-color: CanvasText; }
@@ -373,4 +386,5 @@ dialog.t-sheet { margin: 0; }
   .t-tier-badge, .t-chip, .t-msg, .t-card, .t-toast, .t-tip { border: 1px solid CanvasText; }
 }
 html.low-fx *, html.low-fx *::before, html.low-fx *::after { transition: none !important; animation: none !important; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+html.low-fx [data-peel]::after { display: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } [data-peel]::after { display: none; } }

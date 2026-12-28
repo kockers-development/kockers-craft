@@ -16,7 +16,7 @@
 <header class="top">
   <b>Kockers Premium Street</b>
   <label class="snd"><span>Звук</span><button type="button" class="t-tg" id="sound" role="switch" aria-checked="false" aria-label="Звук"></button></label>
-  <div class="t-seg" id="theme" role="group" aria-label="Тема"><button type="button" data-v="dark" aria-pressed="true">Тёмная</button><button type="button" data-v="light" aria-pressed="false">Светлая</button></div>
+  <div class="t-seg" id="theme" role="group" aria-label="Тема"><button type="button" data-value="dark" aria-pressed="true">Тёмная</button><button type="button" data-value="light" aria-pressed="false">Светлая</button></div>
 </header>
 
 <main>
@@ -102,7 +102,7 @@
   <div class="set">
     <div class="w3"><h3>Кнопки</h3><div class="line"><button type="button" class="t-btn p">Оценить</button><button type="button" class="t-btn">Поделиться</button><button type="button" class="t-btn g">Позже</button><button type="button" class="t-btn d" data-open="drop">Удалить</button><button type="button" class="t-btn" disabled>Недоступна</button><button type="button" class="t-btn s32">Маленькая</button><button type="button" class="t-btn s48">Крупная</button><button type="button" class="t-btn ib" aria-label="Копировать ссылку" data-tip="Копировать ссылку" data-kbd="Ctrl C"><i data-icon="copy"></i></button></div></div>
     <div><h3>Отметки</h3><div class="line"><button type="button" class="t-btn ib" data-stick data-mine aria-pressed="true" aria-label="В закладки"><i data-icon="bookmark"></i></button><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="В избранное"><i data-icon="star"></i></button><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="Огонь"><i data-icon="flame"></i></button><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="Мимо"><i data-icon="skull"></i></button></div></div>
-    <div><h3>Сегмент</h3><div class="t-seg" id="tabs" role="tablist" aria-label="Период"><button type="button" role="tab" aria-selected="false">День</button><button type="button" role="tab" aria-selected="true">Неделя</button><button type="button" role="tab" aria-selected="false">Месяц</button></div></div>
+    <div><h3>Сегмент</h3><div class="t-seg" id="period" role="group" aria-label="Период"><button type="button" aria-pressed="false">День</button><button type="button" aria-pressed="true">Неделя</button><button type="button" aria-pressed="false">Месяц</button></div></div>
     <div><h3>Переключатель</h3><div class="line"><label class="only"><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Автосохранение"></button><span>Автосохранение</span></label><label class="only"><button type="button" class="t-tg" role="switch" aria-checked="false" aria-label="Тихий режим"></button><span>Тихий режим</span></label></div></div>
     <div><h3>Флажки</h3><div class="line"><label class="t-choice"><input type="checkbox" checked>С обложкой</label><label class="t-choice"><input type="checkbox">Есть перевод</label></div></div>
     <div><h3>Один из нескольких</h3><fieldset class="line plain"><legend class="t-sr">Порядок</legend><label class="t-choice"><input type="radio" name="one" checked>По оценке</label><label class="t-choice"><input type="radio" name="one">По дате</label></fieldset></div>

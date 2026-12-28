@@ -45,8 +45,8 @@ function sift() {
 
 K.keys(); K.mountIcons(); K.tips(); K.mine();
 K.toggles(document, { onChange: (t, on) => { if (t.id === "sound") { K.sound.on = on; if (on) K.sound.stick(); } if (t.id === "only") sift(); if (t.id === "slow") root.classList.toggle("slow", on); } });
-$$("#theme button").forEach((b) => (b.onclick = () => { if (b.getAttribute("aria-pressed") === "true") return; $$("#theme button").forEach((x) => x.setAttribute("aria-pressed", x === b)); root.dataset.theme = b.dataset.v; K.stick($("#theme"), b.dataset.v !== "dark"); }));
-if (root.dataset.theme === "light") { $$("#theme button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === "light")); K.stick($("#theme"), true, true); }
+const paper = K.segment($("#theme"), { onChange: (v) => (root.dataset.theme = v) });
+if (root.dataset.theme === "light") paper.set("light", true);
 
 $("#grid").onclick = $("#p-grid").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) open(+b.dataset.i); };
 $("#ten").addEventListener("change", (e) => {
@@ -57,13 +57,13 @@ $("#shelf").addEventListener("change", (e) => (shelf[now] = $$("#shelf input").i
 $("#genre").addEventListener("change", sift); $("#find").oninput = sift;
 $("#clear").onclick = () => { $("#genre input").checked = true; $("#find").value = ""; const o = $("#only"); if (o.getAttribute("aria-checked") === "true") o.click(); K.refresh($("#genre")); sift(); };
 $("#p-genre").addEventListener("change", (e) => $$("#p-grid > li").forEach((li) => (li.hidden = !!e.target.value && books[li.dataset.book][2] !== e.target.value)));
-$("#say").onsubmit = (e) => { e.preventDefault(); const v = $("#say-text").value.trim(); if (!v) return $("#say-text").focus(); said[now] = v; $("#say-text").value = ""; open(now); K.fresh($("#own")); K.sound.stick(); };
+$("#say").onsubmit = (e) => { e.preventDefault(); const v = $("#say-text").value.trim(); if (!v) return $("#say-text").focus(); const i = now, before = said[i]; said[i] = v; $("#say-text").value = ""; open(i); K.fresh($("#own")); K.sound.stick(); K.toast("Отзыв добавлен", { action: "Вернуть", onAction: () => { if (before == null) delete said[i]; else said[i] = before; if (now === i) open(i); K.sound.peel(); } }); };
 $("#send").onsubmit = (e) => { e.preventDefault(); const v = $("#send-text").value.trim(); if (!v) return $("#send-text").focus(); const p = Object.assign(document.createElement("p"), { className: "t-msg", textContent: v }); p.dataset.mine = ""; $("#chat").append(p); $("#send-text").value = ""; K.fresh(p); K.sound.stick(); };
 $("#name").oninput = (e) => { const bad = /[^\p{L}\p{N} ]/u.test(e.target.value); e.target.closest(".t-field").classList.toggle("err", bad); e.target.setAttribute("aria-invalid", bad); $("#name-e").hidden = !bad; };
 $("#p-new").onsubmit = (e) => { e.preventDefault(); const f = $("#name"); if (f.getAttribute("aria-invalid") === "true" || !f.value.trim()) return f.focus(); K.toast(`Подборка «${f.value.trim()}» создана`); };
 $("#p-add").onclick = () => $("#name").focus();
 
-const size = K.stepper($("#size"), { onChange: (v) => ($("#p-chat").style.fontSize = `${v}px`) }); K.stepper($("#copies")); K.select($("#sort")); K.tabs($("#tabs"), { onChange: (t) => K.stick($("#tabs"), t.textContent !== "Неделя") });
+const size = K.stepper($("#size"), { onChange: (v) => ($("#p-chat").style.fontSize = `${v}px`) }); K.stepper($("#copies")); K.select($("#sort")); K.segment($("#period"));
 $("#reset").onclick = () => { $$("#p-set .t-tg[data-mine]").forEach((t) => t.click()); $("#lang input").checked = true; K.refresh($("#lang")); size.reset(); };
 $("#tag .x").onclick = () => { K.sound.peel(); $("#tag").hidden = true; K.toast("Метка убрана", { action: "Вернуть", onAction: () => { $("#tag").hidden = false; K.fresh($("#tag")); K.sound.stick(); } }); };
 K.dropzone($("#drop-zone"), { onFiles: (f) => ($("#drop-zone strong").textContent = f[0].name) });
@@ -72,6 +72,6 @@ $$("#ranks .paper").forEach((p) => (p.onclick = () => { $$("#ranks .paper").forE
 
 const over = Object.fromEntries($$("dialog").map((d) => [d.id, K.dialog(d)]));
 $$("[data-open]").forEach((b) => (b.onclick = () => over[b.dataset.open].open()));
-$$("[data-close]").forEach((b) => (b.onclick = () => { over[b.closest("dialog").id].close(); if (b.dataset.close) K.toast("Подборка удалена", { action: "Вернуть" }); }));
+$$("[data-close]").forEach((b) => (b.onclick = () => { over[b.closest("dialog").id].close(); if (b.dataset.close) K.toast("Подборка удалена", { action: "Вернуть", onAction: () => K.toast("Подборка на месте") }); }));
 
 open(0); paint();

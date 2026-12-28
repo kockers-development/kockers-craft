@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "./EmptyState";
 import { Icon } from "./Icon";
-import { ScrollBox } from "./ScrollBox";
 
 export interface TableColumn<Row> {
   key: string;
@@ -13,6 +12,7 @@ export interface TableColumn<Row> {
 }
 
 export interface TableProps<Row> {
+  label: string;
   columns: TableColumn<Row>[];
   rows: Row[];
   rowKey: (row: Row) => string;
@@ -24,12 +24,12 @@ export interface TableProps<Row> {
   maxHeight?: number | string;
 }
 
-export function Table<Row>({ columns, rows, rowKey, selectedKey, onRowClick, sort, onSort, empty, maxHeight }: TableProps<Row>) {
+export function Table<Row>({ label, columns, rows, rowKey, selectedKey, onRowClick, sort, onSort, empty, maxHeight }: TableProps<Row>) {
   if (rows.length === 0 && empty) {
     return <EmptyState icon="inbox" title={empty.title} hint={empty.hint} />;
   }
   return (
-    <ScrollBox style={maxHeight ? { maxHeight } : undefined}>
+    <div className="t-table-wrap" role="region" aria-label={label} tabIndex={0} style={maxHeight ? { maxHeight } : undefined}>
       <table className="t-table">
         <thead>
           <tr>
@@ -51,10 +51,10 @@ export function Table<Row>({ columns, rows, rowKey, selectedKey, onRowClick, sor
           {rows.map((row) => {
             const key = rowKey(row);
             return (
-              <tr key={key} aria-selected={selectedKey === key ? true : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
-                {columns.map((c) => (
+              <tr key={key} aria-current={selectedKey === key ? true : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
+                {columns.map((c, i) => (
                   <td key={c.key} className={[c.numeric ? "num" : "", c.truncate ? "trunc" : ""].filter(Boolean).join(" ") || undefined}>
-                    {c.cell(row)}
+                    {onRowClick && i === 0 ? <button type="button" className="t-open">{c.cell(row)}</button> : c.cell(row)}
                   </td>
                 ))}
               </tr>
@@ -62,6 +62,6 @@ export function Table<Row>({ columns, rows, rowKey, selectedKey, onRowClick, sor
           })}
         </tbody>
       </table>
-    </ScrollBox>
+    </div>
   );
 }

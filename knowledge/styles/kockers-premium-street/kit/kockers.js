@@ -74,8 +74,9 @@
   var mq = matchMedia("(prefers-color-scheme: dark)");
   var mode = "system";
   function applyTheme() { root.dataset.theme = mode === "system" ? (mq.matches ? "dark" : "light") : mode; }
+  function system() { if (mode === "system") applyTheme(); }
   var theme = {
-    follow: function () { mode = "system"; applyTheme(); mq.addEventListener("change", function () { if (mode === "system") applyTheme(); }); },
+    follow: function () { mode = "system"; applyTheme(); mq.addEventListener("change", system); },
     set: function (m) { mode = m; applyTheme(); },
     get: function () { return root.dataset.theme || "light"; }
   };
@@ -151,11 +152,16 @@
   }
 
   function owner(input) { return input.closest(".t-opt, .t-choice, .t-slider-wrap"); }
-  function factory(input) {
-    return "default" in input.dataset ? input.dataset.default : input.type === "range" ? input.defaultValue : input.defaultChecked ? "1" : "0";
+  function factory(input, untouched) {
+    if (!("default" in input.dataset)) {
+      var own = owner(input).hasAttribute("data-mine");
+      if (input.type === "range") input.dataset.default = own ? "" : (!untouched && input.defaultValue) || input.value;
+      else input.dataset.default = (untouched ? input.checked : input.defaultChecked) !== own ? "1" : "0";
+    }
+    return input.dataset.default;
   }
   function isMine(input) {
-    if (input.type === "range") return input.value !== factory(input);
+    if (input.type === "range") return factory(input) === "" || +input.value !== +factory(input);
     return input.type === "radio" ? input.checked && factory(input) !== "1" : (input.checked ? "1" : "0") !== factory(input);
   }
   function fill(input) {
@@ -181,10 +187,7 @@
   }
   var mineOn = false;
   function mine(scope) {
-    each((scope || document).querySelectorAll(OWN), function (input) {
-      if ("default" in input.dataset) return;
-      input.dataset.default = input.type === "range" ? input.defaultValue : input.defaultChecked !== owner(input).hasAttribute("data-mine") ? "1" : "0";
-    });
+    each((scope || document).querySelectorAll(OWN), function (input) { factory(input, true); });
     refresh(scope, true);
     if (mineOn) return;
     mineOn = true;
@@ -213,9 +216,12 @@
     drawer: { inn: [{ transform: "translateY(100%)" }, { transform: "none" }], i: "--dur-sheet", o: "--dur-peel" },
     fade:   { inn: [{ opacity: 0 }, { opacity: 1 }], i: "--dur-hover", o: "--dur-press" }
   };
-  var phone = matchMedia("(max-width: 599px)");
+  var phone = matchMedia("(max-width: 639px)");
   function preset(p) { return typeof p !== "string" ? p : (p === "sheet" || p === "dialog") && phone.matches ? PRESETS.drawer : PRESETS[p]; }
+  var leaving = new WeakMap();
   function show(el, p) {
+    var out = leaving.get(el);
+    if (out) { leaving.delete(el); out.cancel(); }
     p = preset(p || "fade");
     el.hidden = false;
     if (still()) return Promise.resolve();
@@ -223,10 +229,13 @@
   }
   function hide(el, p) {
     p = preset(p || "fade");
-    if (still() || el.hidden) { el.hidden = true; return Promise.resolve(); }
+    if (still() || el.hidden) { el.hidden = true; return Promise.resolve(true); }
+    if (leaving.has(el)) return leaving.get(el).gone;
     var from = el.style.transform ? [{ transform: el.style.transform }, p.inn[0]] : p.out || p.inn.slice().reverse();
     var a = el.animate(from, { duration: ms(p.o, 150), easing: css("--ease-smooth", "ease"), fill: "forwards" });
-    return a.finished.then(function () { el.hidden = true; el.style.transform = ""; a.cancel(); });
+    leaving.set(el, a);
+    a.gone = a.finished.then(function () { leaving.delete(el); el.hidden = true; el.style.transform = ""; a.cancel(); return true; }, function () { return false; });
+    return a.gone;
   }
 
   function guardScrim(scrim, onClose) {
@@ -267,7 +276,13 @@
       close: function () {
         if (!el.open || busy) return Promise.resolve();
         busy = true;
-        return hide(el, kind).then(function () { el.close(); el.hidden = false; busy = false; });
+        return hide(el, kind).then(function (gone) {
+          busy = false;
+          if (!gone) return;
+          if (dock && el.contains(dock)) { document.body.appendChild(dock); if (current && dock.showPopover) dock.showPopover(); }
+          el.close();
+          el.hidden = false;
+        });
       }
     };
     function cancel() {
@@ -311,6 +326,8 @@
   function toast(text, opts) {
     opts = opts || {};
     if (!dock) { dock = document.createElement("div"); dock.className = "t-toast-dock"; dock.setAttribute("role", "status"); if (dock.showPopover) dock.popover = "manual"; document.body.appendChild(dock); }
+    var host = Array.prototype.filter.call(document.querySelectorAll("dialog:modal"), function (d) { return !leaving.has(d); }).pop() || document.body;
+    if (dock.parentNode !== host) host.appendChild(dock);
     if (dock.showPopover) { if (dock.matches(":popover-open")) dock.hidePopover(); dock.showPopover(); }
     if (current) { var old = current; hide(old, "toast").then(function () { old.remove(); }); }
     clearTimeout(timer);
@@ -475,39 +492,62 @@
     return { open: open, close: close, get value() { return box.dataset.value; }, set: function (v) { if (v === "" || v == null) clear(); else setValue(v, true); }, clear: clear };
   }
 
+  var scopes = new WeakMap(), flipped = new WeakSet();
+  function flip(t, on, quiet) {
+    if (!("default" in t.dataset)) t.dataset.default = (t.getAttribute("aria-checked") === "true") !== t.hasAttribute("data-mine") ? "1" : "0";
+    t.setAttribute("aria-checked", on ? "true" : "false");
+    stick(t, on !== (t.dataset.default === "1"), quiet);
+  }
   function toggles(scope, opts) {
-    opts = opts || {};
     scope = scope || document;
-    each(scope.querySelectorAll(".t-tg"), function (t) {
-      var on = t.getAttribute("aria-checked") === "true";
-      if (!("default" in t.dataset)) t.dataset.default = on !== t.hasAttribute("data-mine") ? "1" : "0";
-      stick(t, on !== (t.dataset.default === "1"), true);
-    });
+    each(scope.querySelectorAll(".t-tg"), function (t) { flip(t, t.getAttribute("aria-checked") === "true", true); });
+    if (scopes.has(scope)) { if (opts) scopes.set(scope, opts); return; }
+    scopes.set(scope, opts || {});
     scope.addEventListener("click", function (e) {
-      var t = e.target.closest(".t-tg");
+      var t = e.target.closest(".t-tg"), done = scopes.get(scope).onChange;
       if (!t || t.disabled) return;
-      var on = t.getAttribute("aria-checked") !== "true";
-      t.setAttribute("aria-checked", on ? "true" : "false");
-      stick(t, on !== (t.dataset.default === "1"));
-      if (opts.onChange) opts.onChange(t, on);
+      if (!flipped.has(e)) { flipped.add(e); flip(t, t.getAttribute("aria-checked") !== "true"); }
+      if (done) done(t, t.getAttribute("aria-checked") === "true");
     });
   }
 
   function stepper(box, opts) {
     opts = opts || {};
     var out = box.querySelector("output"), buttons = box.querySelectorAll("button");
-    var min = +(box.dataset.min || 0), max = +(box.dataset.max || 100), step = +(box.dataset.step || 1), usual = "default" in box.dataset ? +box.dataset.default : +out.textContent;
+    var min = +(box.dataset.min || 0), max = +(box.dataset.max || 100), step = +(box.dataset.step || 1), value = +out.textContent.replace(",", ".");
+    var usual = "default" in box.dataset ? +box.dataset.default : box.hasAttribute("data-mine") ? null : value;
+    var digits = Math.max.apply(null, [step, value, min].map(function (n) { return (String(n).split(".")[1] || "").length; }));
     function set(v, quiet) {
-      v = Math.min(max, Math.max(min, v));
-      out.textContent = v;
-      buttons[0].disabled = v <= min; buttons[1].disabled = v >= max;
-      stick(box, v !== usual, quiet);
-      if (!quiet && opts.onChange) opts.onChange(v);
+      value = +Math.min(max, Math.max(min, v)).toFixed(digits);
+      out.textContent = String(value).replace(".", ",");
+      var edge = value <= min ? 0 : value >= max ? 1 : -1;
+      if (edge >= 0 && document.activeElement === buttons[edge]) buttons[1 - edge].focus();
+      buttons[0].disabled = value <= min; buttons[1].disabled = value >= max;
+      stick(box, value !== usual, quiet);
+      if (!quiet && opts.onChange) opts.onChange(value);
     }
-    buttons[0].addEventListener("click", function () { set(+out.textContent - step); });
-    buttons[1].addEventListener("click", function () { set(+out.textContent + step); });
-    set(+out.textContent, true);
-    return { set: set, get value() { return +out.textContent; }, reset: function () { set(usual); } };
+    buttons[0].addEventListener("click", function () { set(value - step); });
+    buttons[1].addEventListener("click", function () { set(value + step); });
+    set(value, true);
+    return { set: set, get value() { return value; }, reset: function () { if (usual !== null) set(usual); } };
+  }
+
+  function segment(box, opts) {
+    opts = opts || {};
+    var all = Array.prototype.slice.call(box.querySelectorAll("button")), start = all.filter(function (b) { return b.getAttribute("aria-pressed") === "true"; })[0];
+    function read(b) { return b ? b.dataset.value || b.textContent.trim() : ""; }
+    var value = read(start), usual = "default" in box.dataset ? box.dataset.default : box.hasAttribute("data-mine") ? "" : value;
+    function set(v, quiet) {
+      if (!all.some(function (b) { return read(b) === v; })) return;
+      var same = v === value;
+      value = v;
+      all.forEach(function (b) { b.setAttribute("aria-pressed", read(b) === v ? "true" : "false"); });
+      stick(box, v !== usual, quiet);
+      if (!quiet && !same && opts.onChange) opts.onChange(v);
+    }
+    box.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) set(read(b)); });
+    set(value, true);
+    return { set: set, get value() { return value; }, reset: function () { set(usual); } };
   }
 
   function tabs(list, opts) {
@@ -604,7 +644,7 @@
     mine: mine, refresh: refresh, stick: stick, fresh: fresh, sound: sound,
     show: show, hide: hide, presets: PRESETS,
     guardScrim: guardScrim, dialog: dialog, toast: toast,
-    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles, stepper: stepper,
+    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles, stepper: stepper, segment: segment,
     wait: wait, stagger: stagger,
     num: num, plural: plural, ago: ago
   };

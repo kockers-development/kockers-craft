@@ -110,7 +110,7 @@ describe("kit стиля kockers-premium-street", () => {
     const rules = [...kitCss.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
     const stickers = rules.filter(([, , body]) => /box-shadow:[^;]*var\(--sh-mine/.test(body)).map(([, selector]) => selector.trim());
     assert.ok(stickers.length > 0);
-    for (const selector of stickers) assert.match(selector, /data-mine|\.t-rate|\.t-sticker/, selector);
+    for (const part of stickers.flatMap((selector) => selector.split(/,(?![^(]*\))/))) assert.match(part, /data-mine|data-peel|\.t-rate|\.t-sticker|\.sticker-diecut/, part);
     const quiet = rules.filter(([, selector]) => /(?:^|[\s,(])\.t-(?:card|avg|tier-badge|table|btn)\b/.test(selector) && !/:hover|:active|data-mine|:focus|\.t-rate/.test(selector));
     for (const [, selector, body] of quiet) assert.doesNotMatch(body, /box-shadow:(?! none| inset)/, selector.trim());
     for (const f of fs.readdirSync(path.join(KIT, "html"))) {

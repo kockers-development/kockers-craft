@@ -5,15 +5,17 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   title?: ReactNode;
   footer?: ReactNode;
   tier?: TierId;
-  interactive?: boolean;
+  href?: string;
+  onOpen?: () => void;
   children?: ReactNode;
 }
 
-export function Card({ title, footer, tier, interactive, className, children, ...rest }: CardProps) {
-  const cls = ["t-card", interactive ? "interactive" : "", className].filter(Boolean).join(" ");
+export function Card({ title, footer, tier, href, onOpen, className, children, ...rest }: CardProps) {
+  const cls = ["t-card", href || onOpen ? "interactive" : "", className].filter(Boolean).join(" ");
+  const opener = href ? <a className="t-open" href={href} onClick={onOpen}>{title}</a> : onOpen ? <button type="button" className="t-open" onClick={onOpen}>{title}</button> : title;
   return (
     <section {...rest} data-tier={tier} className={cls}>
-      {title ? <h3 className="title-17">{title}</h3> : null}
+      {title ? <h3 className="title-17">{opener}</h3> : null}
       {children}
       {footer ? <div className="ft">{footer}</div> : null}
     </section>

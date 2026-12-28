@@ -18,7 +18,7 @@ export function Slider({
   max = 10,
   step = 0.5,
   formatValue,
-  factory = value,
+  factory,
   onChange,
   className,
   id,
@@ -26,9 +26,9 @@ export function Slider({
 }: SliderProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
-  const [first] = useState(factory);
+  const [first] = useState(value);
   return (
-    <div className="t-slider-wrap" data-mine={value !== first ? "" : undefined}>
+    <div className="t-slider-wrap" data-mine={value !== (factory ?? first) ? "" : undefined}>
       {label ? (
         <div className="t-slider-head">
           <label className="t-field-label" htmlFor={inputId}>
