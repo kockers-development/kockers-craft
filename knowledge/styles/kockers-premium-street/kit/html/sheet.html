@@ -1,7 +1,17 @@
-<aside class="t-sheet" id="details-sheet" hidden>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-    <h3 class="t-h dialog-22">Фильтры каталога</h3>
-    <button type="button" class="t-btn ib s32" aria-label="Закрыть" onclick="Kockers.hide(document.getElementById('details-sheet'), 'sheet')"><i data-icon="close"></i></button>
+<button type="button" class="t-btn" id="filters-open">Фильтры</button>
+<dialog class="t-sheet" id="filters-sheet" aria-labelledby="filters-title">
+  <button type="button" class="grab" aria-label="Закрыть"></button>
+  <div class="hd">
+    <h2 id="filters-title">Фильтры</h2>
+    <button type="button" class="t-btn ib" data-close aria-label="Закрыть"><i data-icon="x"></i></button>
   </div>
-  <p class="body-14" style="margin:0;color:var(--tier-muted,var(--dim))">Выбери категорию и диапазон рангов для подборки.</p>
-</aside>
+  <label class="t-choice"><input type="checkbox">Только с отзывами</label>
+  <button type="button" class="t-btn p wide" data-close>Показать книги</button>
+</dialog>
+<script>
+  (function () {
+    var box = document.getElementById("filters-sheet"), sheet = Kockers.dialog(box);
+    document.getElementById("filters-open").onclick = sheet.open;
+    box.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = sheet.close; });
+  })();
+</script>

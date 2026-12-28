@@ -1,0 +1,23 @@
+<style>
+  .scene { display: grid; grid-template-columns: 330px minmax(0, 1fr) minmax(0, 1fr); gap: 24px 36px; width: 100%; align-items: start; }
+  .scene > div { display: grid; gap: 20px; min-width: 0; }
+  .scene .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 12px 12px 0 0; }
+  @media (max-width: 1000px) { .scene { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<div class="scene">
+  <div class="pair">
+    <button type="button" class="t-cover"><span class="pic"><svg viewBox="0 0 200 300" aria-hidden="true"><rect width="200" height="300" fill="#e8502f"/><g fill="#101a3a"><circle cx="100" cy="196" r="62"/><rect y="196" width="200" height="104"/></g></svg><span class="t-rate big" data-tag="ты">9</span></span><span class="name">Пикник на обочине</span><span class="t-avg">8,9</span></button>
+    <button type="button" class="t-cover"><span class="pic"><svg viewBox="0 0 200 300" aria-hidden="true"><rect width="200" height="300" fill="#2c7a78"/><circle cx="100" cy="180" r="20" fill="#f5c22b"/><circle cx="100" cy="180" r="50" fill="none" stroke="#f5c22b" stroke-width="10"/></svg></span><span class="name">Левша</span><span class="t-avg">6,1</span></button>
+  </div>
+  <div>
+    <fieldset class="t-opts"><legend class="t-sr">Жанр</legend><label class="t-opt"><input type="radio" name="sc-g" data-default="1"><span>Все</span></label><label class="t-opt" data-mine><input type="radio" name="sc-g" checked><span>Проза</span></label><label class="t-opt"><input type="radio" name="sc-g"><span>Сатира</span></label></fieldset>
+    <article class="t-note" data-mine><p class="who"><span>Ты</span><span class="t-avg">9</span></p><p>Перечитано за одну ночь</p></article>
+    <div class="t-opts"><button type="button" class="t-btn p">Оценить</button><button type="button" class="t-btn">Поделиться</button></div>
+  </div>
+  <div id="sc-set">
+    <label class="t-setrow"><span class="tx"><b>Уведомления</b><span>Ответы и новые отзывы</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Уведомления"></button></label>
+    <label class="t-setrow"><span class="tx"><b>Тихий режим</b><span class="was">Было: выключено</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" data-mine aria-label="Тихий режим"></button></label>
+    <div class="t-slider-wrap"><div class="t-slider-head"><label class="t-field-label" for="sc-least">Оценка не ниже</label><span class="t-slider-val">7</span></div><input class="t-slider" id="sc-least" type="range" min="1" max="10" value="7" data-default="1"></div>
+  </div>
+</div>
+<script>Kockers.toggles(document.getElementById("sc-set"));</script>

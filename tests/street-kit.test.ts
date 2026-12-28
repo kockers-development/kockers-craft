@@ -48,12 +48,15 @@ after(() => {
 });
 
 describe("kit стиля kockers-premium-street", () => {
-  it("содержит CSS, JS, 11 шрифтов, 28 иконок и документацию компонентов", () => {
+  it("содержит CSS, JS, 5 шрифтов, 34 иконки и документацию компонентов", () => {
     for (const f of ["tokens.css", "kockers.css", "kockers.js", "tailwind.css", "registry.json"]) {
       assert.ok(fs.existsSync(path.join(KIT, f)), f);
     }
-    assert.equal(fs.readdirSync(path.join(KIT, "fonts")).filter((f) => f.endsWith(".woff2")).length, 11);
-    assert.equal(fs.readdirSync(path.join(KIT, "icons")).filter((f) => f.endsWith(".svg")).length, 28);
+    assert.equal(fs.readdirSync(path.join(KIT, "fonts")).filter((f) => f.endsWith(".woff2")).length, 5);
+    const icons = fs.readdirSync(path.join(KIT, "icons")).map((f) => path.basename(f, ".svg")).sort();
+    assert.equal(icons.length, 34);
+    const drawn = kitJs.slice(kitJs.indexOf("var ICONS = {"), kitJs.indexOf("};", kitJs.indexOf("var ICONS = {")));
+    assert.deepEqual([...drawn.matchAll(/^    "([\w-]+)":/gm)].map((m) => m[1]).sort(), icons);
     const docs = fs.readdirSync(path.join(KIT, "docs", "components"));
     for (const name of ["Button", "TierBadge", "Slider", "Select", "Card", "Chip", "Dialog", "Table", "Tabs"]) {
       assert.ok(docs.includes(`${name}.md`), name);
@@ -77,20 +80,42 @@ describe("kit стиля kockers-premium-street", () => {
     assert.doesNotMatch(guide, /`300`(?!\s*не)/);
   });
 
-  it("текст малинового чипа читается в каждой теме и ранге", () => {
-    assert.match(kitCss, /\.t-chip\.crimson \{ background: var\(--crimson\); color: var\(--tier-contrast-ink, var\(--accent-ink\)\); \}/);
+  it("текст читается на бумаге каждого ранга в обеих темах", () => {
     const luminance = (hex: string) =>
       [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
         .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
         .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-    const inks = new Set([...tokensCss.matchAll(/--(?:tier-contrast-ink|accent-ink): (#\w{6})/g)].map((m) => m[1]));
-    assert.ok(inks.size > 2);
+    const contrast = (a: string, b: string) => {
+      const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+      return (high + 0.05) / (low + 0.05);
+    };
     for (const theme of ["light", "dark"]) {
-      const crimson = resolveColor("crimson", theme);
-      for (const ink of inks) {
-        const got = (luminance(crimson) + 0.05) / (luminance(ink) + 0.05);
-        assert.ok(got >= 4.5, `${ink} на ${crimson}: ${got.toFixed(2)}`);
+      const ink = resolveColor("accent-ink", theme);
+      for (const fill of ["accent", "crimson", "cut"]) assert.ok(contrast(ink, resolveColor(fill, theme)) >= 4.5, `accent-ink на ${fill} (${theme})`);
+      for (const tier of tokens.tiers.items as TierItem[]) {
+        const of = (name: string) => tier.tokens[name]?.[theme] ?? resolveColor(name, theme);
+        for (const text of ["fg", "dim", "danger", "ok"]) {
+          for (const paper of ["ground", "surface", "raised"]) {
+            const got = contrast(of(text), of(paper));
+            assert.ok(got >= 4.5, `${tier.id} ${theme}: ${text} на ${paper} ${got.toFixed(2)}`);
+          }
+        }
+        assert.ok(contrast(of("tier-accent-ink"), of("tier-accent")) >= 4.5, `${tier.id} ${theme}: плашка ранга`);
+        assert.equal(tier.tokens.accent, undefined, `${tier.id} меняет лайм`);
       }
+    }
+  });
+
+  it("наклейка бывает только у своего: край и тень завязаны на data-mine", () => {
+    const rules = [...kitCss.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const stickers = rules.filter(([, , body]) => /box-shadow:[^;]*var\(--sh-mine/.test(body)).map(([, selector]) => selector.trim());
+    assert.ok(stickers.length > 0);
+    for (const selector of stickers) assert.match(selector, /data-mine|\.t-rate|\.t-sticker/, selector);
+    const quiet = rules.filter(([, selector]) => /(?:^|[\s,(])\.t-(?:card|avg|tier-badge|table|btn)\b/.test(selector) && !/:hover|:active|data-mine|:focus|\.t-rate/.test(selector));
+    for (const [, selector, body] of quiet) assert.doesNotMatch(body, /box-shadow:(?! none| inset)/, selector.trim());
+    for (const f of fs.readdirSync(path.join(KIT, "html"))) {
+      const html = read(`kit/html/${f}`);
+      assert.doesNotMatch(html, /<[^>]*\bt-(?:avg|tier-badge)\b[^>]*data-mine/, f);
     }
   });
 
@@ -114,7 +139,7 @@ describe("kit стиля kockers-premium-street", () => {
         assert.ok(tokensCss.includes(`--tier-accent: ${tier.tokens["tier-accent"][theme]};`), `${tier.id} ${theme}`);
       }
     }
-    for (const family of ["spacing", "radius", "size", "duration", "easing", "scale", "opacity", "zIndex"]) {
+    for (const family of ["spacing", "radius", "size", "duration", "easing", "zIndex"]) {
       for (const tok of tokens[family].tokens as Tok[]) {
         assert.ok(tokensCss.includes(`--${tok.name}: ${tok.value};`), `${family}: ${tok.name}`);
       }
@@ -141,22 +166,22 @@ describe("kit стиля kockers-premium-street", () => {
   });
 
   it("GUIDE.md называет те же радиусы и высоты, что tokens.json", () => {
-    const radiusLine = guide.split("\n").find((l) => l.includes("**Четыре радиуса:**")) ?? "";
+    const radiusLine = guide.split("\n").find((l) => l.includes("**Радиусы:**")) ?? "";
     const guideRadii = [...radiusLine.matchAll(/`(\d+) px`/g)].map((m) => Number(m[1]));
     assert.deepEqual(guideRadii, px(values("radius")));
     const heightLine = guide.split("\n").find((l) => l.includes("**Высоты:**")) ?? "";
     const guideHeights = [...new Set([...heightLine.matchAll(/`(\d+)`/g)].map((m) => Number(m[1])))];
     const sizeHeights = (tokens.size.tokens as Tok[])
-      .filter((t) => ["size-kbd", "size-chip", "size-sm", "size-item", "size-md", "size-field", "size-lg"].includes(t.name))
+      .filter((t) => ["size-kbd", "size-chip", "size-sm", "size-opt", "size-item", "size-touch", "size-md", "size-lg"].includes(t.name))
       .map((t) => Number.parseInt(String(t.value), 10));
     assert.deepEqual(guideHeights, sizeHeights);
   });
 
   it("описывает уличные компоненты и API рангов в CSS и JS", () => {
-    for (const cls of [".btn-street", ".input-street", ".card-poster", ".card-zine-deck", ".sticker-diecut", ".t-tier-badge", ".t-slider"]) {
+    for (const cls of [".btn-street", ".input-street", ".card-poster", ".sticker-diecut", ".t-tier-badge", ".t-slider", ".t-rate", ".t-opt", ".t-strip", ".t-nav"]) {
       assert.ok(kitCss.includes(cls), cls);
     }
-    for (const fn of ["tier:", "fromScore", "select: select", "tabs: tabs", "dropzone: dropzone"]) {
+    for (const fn of ["tier: tier", "fromScore", "select: select", "tabs: tabs", "dropzone: dropzone", "mine: mine", "stick: stick", "sound: sound"]) {
       assert.ok(kitJs.includes(fn), fn);
     }
   });
@@ -172,7 +197,7 @@ describe("kit стиля kockers-premium-street", () => {
       }
       for (const dep of c.react?.registryDeps ?? []) assert.ok(names.has(dep), `${c.name} → ${dep}`);
       assert.ok(c.usage.split("\n").length <= 10, `${c.name}: пример длиннее 10 строк`);
-      for (const f of c.react?.files ?? []) fileOwner.set(path.basename(f, ".tsx"), c.name);
+      for (const f of c.react?.files ?? []) if (!fileOwner.has(path.basename(f, ".tsx"))) fileOwner.set(path.basename(f, ".tsx"), c.name);
     }
     for (const c of reg.components) {
       const own = new Set((c.react?.files ?? []).map((f) => path.basename(f, ".tsx")));
@@ -202,7 +227,7 @@ describe("kit стиля kockers-premium-street", () => {
   it("initKit и addKitComponents разворачивают HTML и React для kockers-premium-street", () => {
     const htmlCwd = tmpProject();
     const htmlRes = initKit(REPO_ROOT, { style: STYLE, stack: "html", cwd: htmlCwd, icons: true });
-    for (const rel of ["tokens.css", "kockers.css", "kockers.js", "tailwind.css", "fonts/Syne-ExtraBold.woff2", "icons/search.svg"]) {
+    for (const rel of ["tokens.css", "kockers.css", "kockers.js", "tailwind.css", "fonts/SofiaSans.woff2", "icons/search.svg"]) {
       assert.ok(fs.existsSync(path.join(htmlCwd, "kockers", rel)), rel);
     }
     assert.ok(htmlRes.files.every((f) => f.status === "written"));

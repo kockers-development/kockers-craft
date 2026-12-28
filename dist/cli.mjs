@@ -2469,11 +2469,34 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     for (; n && !(el && n.contains(el)); n = n.parentElement) value *= Number(cs(n).opacity);
     return value;
   };
+  const painted = (n, el, x, y) => {
+    for (const side of ["::after", "::before"]) {
+      const s = getComputedStyle(n, side);
+      if (s.content === "none" || s.content === "normal" || s.position !== "absolute" || Number(s.opacity) < 0.5) continue;
+      const c = rgba(s.backgroundColor);
+      if (c[3] <= 0.5) continue;
+      let raised = Number(s.zIndex) < 0;
+      for (let k = el; !raised && k && k !== n; k = k.parentElement) raised = cs(k).position !== "static";
+      if (!raised) continue;
+      let box = n;
+      while (box.parentElement && cs(box).position === "static" && cs(box).transform === "none") box = box.parentElement;
+      const b = box.getBoundingClientRect();
+      const m = s.transform === "none" ? null : new DOMMatrix(s.transform);
+      const left = b.left + px(cs(box).borderLeftWidth) + px(s.left) + px(s.marginLeft) + (m ? m.e : 0);
+      const top = b.top + px(cs(box).borderTopWidth) + px(s.top) + px(s.marginTop) + (m ? m.f : 0);
+      const grow = s.boxSizing === "border-box" ? 0 : 1;
+      const w = px(s.width) + grow * (px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth));
+      const h = px(s.height) + grow * (px(s.paddingTop) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth));
+      if (x >= left && x <= left + w && y >= top && y <= top + h) return c;
+    }
+    return null;
+  };
   let movedAt = -Infinity;
   const layerUnder = (el) => {
     if (opacityOf(el) < 0.1) return null;
+    let line;
     const stackAt = () => {
-      const [line] = lineRects(el, true);
+      [line] = lineRects(el, true);
       const stack = line ? document.elementsFromPoint(line.x, (line.top + line.bottom) / 2) : [];
       return stack.includes(el) ? stack.slice(stack.indexOf(el)) : [];
     };
@@ -2487,6 +2510,8 @@ var PAGE_AUDIT = String.raw`(async (M) => {
       const seen = opacityOf(n, el);
       if (seen < 0.1) continue;
       if (n.matches("img, video, canvas, iframe, svg, svg *") || n.shadowRoot?.querySelector("img, video, canvas")) return null;
+      const layer = n.contains(el) && painted(n, el, line.x, (line.top + line.bottom) / 2);
+      if (layer) return layer;
       const c = rgba(cs(n).backgroundColor);
       if (c[3] * seen > 0.5) return c;
       if (cs(n).backgroundImage !== "none") return null;
@@ -2544,8 +2569,8 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover]:has(> button ~ button) > button, .t-chip button"))) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
-    if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && el.querySelector("img, video, canvas")))) continue;
-    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || (s.flexDirection.startsWith("column") && el.children.length >= 2))) continue;
+    if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && [...el.querySelectorAll("img, video, canvas, svg")].some((n) => n.tagName !== "svg" || n.getBoundingClientRect().height >= 64)))) continue;
+    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || ((s.flexDirection.startsWith("column") || (styled && /grid/.test(s.display))) && el.children.length >= 2))) continue;
     const { sizes, radii } = M.button;
     if (sizes.length && r.height > Math.max(...sizes) + 2) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка " + sizes.join("/") + " с white-space: nowrap; длинную подпись сократи");
     else if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне " + sizes.join("/"), fix("Используй .t-btn и модификаторы s32 / s48", "Возьми кнопку из набора стиля"));
@@ -2569,7 +2594,8 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     const r = el.getBoundingClientRect();
     const s = cs(el);
     const { sizes } = M.chip;
-    if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(r.height) + " px" + fix("", " вне " + sizes.join("/")), fix("Чип 28 (или 22 в плотных местах): .t-chip", "Возьми чип из набора стиля"));
+    const tall = s.transform === "none" ? r.height : el.offsetHeight;
+    if (sizes.length && !near(tall, sizes, 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(tall) + " px" + fix("", " вне " + sizes.join("/")), fix("Чип 28 (или 22 в плотных местах): .t-chip", "Возьми чип из набора стиля"));
     if (!styled && Number(s.fontWeight) < 500) add("dom-style-chips", "error", el, "font-weight " + s.fontWeight, "Чипы — 500 или 700");
   }
 
@@ -3099,7 +3125,7 @@ ${tierBlock(`:root:not([data-theme="${first}"]) ${sel}, :root:not([data-theme="$
     out.push(`@font-face { font-family: "${f.family}"; src: url("${f.file}") format("woff2"); font-weight: ${f.weight};${st} font-style: normal; font-display: swap;${ur} }`);
   }
   const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");
-  const radiusNames = hasCard24 ? { "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" } : { "radius-5": "key", "radius-6": "key", "radius-8": "slot", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
+  const radiusNames = hasCard24 ? { "radius-12": "mini", "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" } : { "radius-5": "key", "radius-6": "key", "radius-8": "slot", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
   const tw = ['@import "./tokens.css";', "", "@theme inline {"];
   tw.push(...tokens.color.tokens.map((t) => `  --color-${t.name}: var(--${t.name});`), "");
   tw.push(...tokens.radius.tokens.filter((t) => radiusNames[t.name]).map((t) => `  --radius-${radiusNames[t.name]}: ${String(t.value)};`), "");
@@ -3965,9 +3991,9 @@ var STRICT_STYLE_RULES = /* @__PURE__ */ new Set([
   "compose-side-stripe"
 ]);
 var RADIUS_SCALE = /* @__PURE__ */ new Set([0, 6, 12, 16, 20, 28, 999]);
-var STREET_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 20, 24, 28, 999]);
+var STREET_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 8, 12, 20, 24, 28, 999]);
 var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
-var STREET_RADIUS_TOKENS = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
+var STREET_RADIUS_TOKENS = { mini: 12, block: 20, card: 24, sheet: 28, control: 999, full: 999 };
 var LACUNA_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 5, 8, 12, 999]);
 var LACUNA_RADIUS_TOKENS = { "5": 5, "8": 8, "12": 12 };
 var CSS_BODY_RE = /\{([^{}]*)\}/g;
@@ -4038,7 +4064,7 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
         "error",
         at,
         !isStreet && border ? `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441 \u0440\u0430\u043C\u043A\u043E\u0439 (border: ${border[1]}) \u0432\u043C\u0435\u0441\u0442\u043E \u0444\u043E\u043D\u0430 raised` : `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u043A\u0430\u043F\u0441\u0443\u043B\u044B`,
-        isStreet ? "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field / .input-street: border-radius 999px \u0434\u043B\u044F \u043E\u0434\u043D\u043E\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0445 \u043F\u043E\u043B\u0435\u0439 \u0438 24px \u0434\u043B\u044F textarea" : "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
+        isStreet ? "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field / .input-street: border-radius 999px \u0434\u043B\u044F \u043E\u0434\u043D\u043E\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0445 \u043F\u043E\u043B\u0435\u0439 \u0438 20px \u0434\u043B\u044F textarea" : "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
       );
     } else if (!isStreet && !isWall && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `\u0412\u0438\u0434\u0438\u043C\u0430\u044F \u0440\u0430\u043C\u043A\u0430 (border: ${border[1]}) \u043D\u0430 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u043C \u0431\u043B\u043E\u043A\u0435 ${radius}px`, "\u0423\u0431\u0435\u0440\u0438 \u0440\u0430\u043C\u043A\u0443: \u043E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438 (surface/raised), \u043A\u0430\u043A .t-card");

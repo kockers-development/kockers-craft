@@ -1,6 +1,6 @@
 {
   "version": "2.6.0",
-  "builtAt": "2026-12-28T10:26:37.776Z",
+  "builtAt": "2026-12-28T11:37:42.451Z",
   "counts": {
     "total": 66,
     "byKind": {
@@ -541,7 +541,7 @@
         "kockers-premium-street"
       ],
       "summary": "Обложка или фото с прямыми или почти прямыми углами внутри скруглённой карточки выглядит вырезанной из другого интерфейса — скругляй вложенную картинку вслед за блоком.",
-      "body": "## Как не надо\n\n```html\n<article class=\"card-poster rounded-[24px] p-4\">\n  <img class=\"rounded-[4px] border-4 border-white\" src=\"cover.jpg\" alt=\"\">\n</article>\n```\n\n## Как надо\n\n```html\n<article class=\"card-poster rounded-[24px] p-4\">\n  <div class=\"overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)]\">\n    <img class=\"block h-full w-full object-cover\" src=\"cover.jpg\" alt=\"\">\n  </div>\n</article>\n```\n\n## Почему\n\nСкругление — часть формы стиля: пилюли у контролов, 20–28 px у блоков. Прямой угол картинки внутри мягкого блока ломает этот ритм. Особенно заметно на заглушках и обложках с ярким краем.\n\n## Как проверить\n\n- Пройди все карточки с обложками на телефоне и компьютере, с заглушками и настоящими картинками, в светлой и тёмной теме.\n- У вложенной картинки и у её рамки нет углов меньше, чем у блоков стиля.",
+      "body": "## Как не надо\n\n```html\n<article class=\"card-poster rounded-[24px] p-4\">\n  <img class=\"rounded-[4px] border-4 border-white\" src=\"cover.jpg\" alt=\"\">\n</article>\n```\n\n## Как надо\n\n```html\n<article class=\"card-poster rounded-[24px] p-4\">\n  <div class=\"overflow-hidden rounded-[12px]\">\n    <img class=\"block h-full w-full object-cover\" src=\"cover.jpg\" alt=\"\">\n  </div>\n</article>\n```\n\n## Почему\n\nСкругление — часть формы стиля: пилюли у контролов, 20–28 px у блоков. Прямой угол картинки внутри мягкого блока ломает этот ритм. Особенно заметно на заглушках и обложках с ярким краем.\n\n## Как проверить\n\n- Пройди все карточки с обложками на телефоне и компьютере, с заглушками и настоящими картинками, в светлой и тёмной теме.\n- У вложенной картинки и у её рамки нет углов меньше, чем у блоков стиля.",
       "filePath": "knowledge/anti-patterns/square-media-in-rounded-card.md",
       "updated": "2026-12-21",
       "avoid": "Картинка или рамка-паспарту с углами в несколько пикселей внутри карточки с радиусом 24 px.",
@@ -1445,10 +1445,10 @@
         "page-header",
         "kockers-premium-street"
       ],
-      "summary": "До 640 px: заголовок 28 px с подписью-счётчиком и круглыми действиями 44 px, поиск 48 px, все фильтры одной лентой пилюль 44 px, вкладки — плитки не больше четырёх в ряду, окна — лист снизу.",
-      "body": "## Каркас\n\nРазметка для стиля `kockers-premium-street`. Классы `card-poster`, `input-street` и `btn-street` — из набора стиля, остальные заведи в проекте по правилам ниже:\n\n```html\n<header class=\"page-start\">\n  <div>\n    <h1>Каталог</h1>\n    <p>2 / 11</p>\n  </div>\n  <button type=\"button\" class=\"btn-street\" aria-label=\"Ещё\">⋯</button>\n  <a href=\"/create\" class=\"btn-street\" aria-label=\"Добавить\">+</a>\n</header>\n\n<section class=\"card-poster section-flush\">\n  <label class=\"input-street\"><input type=\"search\" aria-label=\"Поиск по каталогу\"></label>\n  <div class=\"filter-strip\">\n    <button type=\"button\" class=\"input-street is-set\" aria-haspopup=\"listbox\">Золото</button>\n    <button type=\"button\" class=\"input-street\" aria-haspopup=\"listbox\">Сначала новые</button>\n    <button type=\"button\" class=\"input-street\" aria-haspopup=\"dialog\">Ещё фильтры · 2</button>\n  </div>\n  <article class=\"card-poster\">…</article>\n</section>\n\n<div class=\"sheet-overlay\">\n  <div class=\"sheet\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ещё фильтры\">\n    <h2>Ещё фильтры</h2>\n    <div class=\"sheet-actions\">\n      <button type=\"button\" class=\"btn-street\">Показать 11 объектов</button>\n      <button type=\"button\" class=\"sheet-cancel\">Сбросить фильтры</button>\n    </div>\n  </div>\n</div>\n```\n\n## Правила\n\n- Один `h1` 28 px/800 на экран, под ним подпись 14 px с живым счётчиком. Действия — круглые кнопки 44 px справа, главное — акцентная «+». Хлебных крошек и второй карточки-шапки на телефоне нет.\n- Поиск — 48 px на всю ширину. Все фильтры — одна строка `filter-strip`: пилюли 44 px одного вида, без переноса, лента листается вбок и затухает у края, выбранный фильтр с `is-set` залит акцентом.\n- Сегмент из двух-трёх вариантов — это вкладки над поиском или ещё один выбор в ленте, а не широкая капсула рядом с пилюлями.\n- Вкладки разделов — плитки: не больше четырёх в ряду, при пяти и больше два ряда, подписи короткие.\n- Любое окно — лист снизу: закрывается сдвигом вниз, Escape, нажатием на подложку и жестом «Назад», фокус возвращается на кнопку, которая его открыла. Кнопки внизу — `sheet-actions`, отмена текстом — `sheet-cancel`.\n- Нажатие от 44 px, текст от 12 px, поля страницы `pl-3 pr-3.5`, отступ карточки `p-4`, раздел с карточками внутри — `section-flush`.\n- Всё `fixed` у нижнего края ставь на `bottom-(--mobile-nav)`: высоту меню знает только эта переменная.\n\n## Нельзя\n\n- Ставить в один ряд сегмент, выбор и счётчик разной высоты или раскладывать фильтры в три строки (`anti-patterns/ragged-filter-rows`).\n- Класть счётчик «2 / 11» в ленту фильтров: он в подписи под заголовком.\n- Пять и больше плиток вкладок в один ряд.\n- Отдельный оверлей для каждого окна вместо общего листа, центрированное окно на телефоне, кнопку «Отмена» рядом с главной в одну строку.\n- Новую разметку оценки, реакций и меню «⋯» на каждой странице: у каждого — один общий компонент.\n- Иконки из сторонних наборов и эмодзи: только набор проекта.",
+      "summary": "До 640 px: заголовок 28 px с подписью-счётчиком и круглыми действиями 44 px, поиск на всю ширину, все фильтры одной лентой пилюль 44 px, вкладки — плитки не больше четырёх в ряду, окна — лист снизу.",
+      "body": "## Каркас\n\nРазметка для стиля `kockers-premium-street`, все классы `t-*` — из его набора. `page-start` — строка заголовка, её заведи в проекте:\n\n```html\n<header class=\"page-start\">\n  <div>\n    <h1 class=\"screen-30\">Каталог</h1>\n    <p class=\"t-dim\">2 из 11</p>\n  </div>\n  <button type=\"button\" class=\"t-btn ib\" aria-label=\"Фильтры\"><i data-icon=\"sliders\"></i></button>\n  <a href=\"/create\" class=\"t-btn p ib\" aria-label=\"Добавить книгу\"><i data-icon=\"plus\"></i></a>\n</header>\n\n<label class=\"t-field\"><i data-icon=\"search\"></i><input type=\"search\" aria-label=\"Поиск по каталогу\"></label>\n<fieldset class=\"t-strip\">\n  <legend class=\"t-sr\">Жанр</legend>\n  <label class=\"t-opt\"><input type=\"radio\" name=\"genre\" checked><span>Все</span></label>\n  <label class=\"t-opt\"><input type=\"radio\" name=\"genre\"><span>Проза</span></label>\n</fieldset>\n\n<dialog class=\"t-sheet\" aria-labelledby=\"more-title\">\n  <button type=\"button\" class=\"grab\" aria-label=\"Закрыть\"></button>\n  <div class=\"hd\"><h2 id=\"more-title\">Фильтры</h2></div>\n  <button type=\"button\" class=\"t-btn p wide\">Показать книги</button>\n  <button type=\"button\" class=\"t-btn g wide\">Сбросить фильтры</button>\n</dialog>\n\n<nav class=\"t-nav fixed\" aria-label=\"Нижняя панель\">…</nav>\n```\n\n## Правила\n\n- Один `h1` 28–30 px/800 на экран, под ним подпись 14 px с живым счётчиком. Действия — круглые кнопки от 44 px справа, главное — акцентная «+». Хлебных крошек и второй карточки-шапки на телефоне нет.\n- Поиск на всю ширину. Все фильтры — одна лента: 44 px, один вид, без переноса, листается вбок и уходит под край экрана. Выбранный человеком фильтр отличается от заводского «Все».\n- Сегмент из двух-трёх вариантов — это вкладки над поиском или ещё один выбор в ленте, а не широкая капсула рядом с пилюлями.\n- Вкладки разделов — плитки: не больше четырёх в ряду, при пяти и больше два ряда, подписи короткие.\n- Любое окно — лист снизу: закрывается сдвигом вниз, Escape, нажатием на подложку и крестиком, фокус возвращается на кнопку, которая его открыла. Кнопки внизу столбиком: главная сверху, отмена текстом.\n- Нажатие от 44 px, текст от 13 px, поля страницы от 12 px, отступ карточки 16 px. Блок с карточками внутри своей рамки не имеет.\n- Всё закреплённое у нижнего края поднимай на `--mobile-nav`: высоту меню знает только эта переменная.\n\n## Нельзя\n\n- Ставить в один ряд сегмент, выбор и счётчик разной высоты или раскладывать фильтры в три строки (`anti-patterns/ragged-filter-rows`).\n- Класть счётчик «2 из 11» в ленту фильтров: он в подписи под заголовком.\n- Пять и больше плиток вкладок в один ряд.\n- Отдельный оверлей для каждого окна вместо общего листа, центрированное окно на телефоне, кнопку «Отмена» рядом с главной в одну строку.\n- Новую разметку оценки, реакций и меню «⋯» на каждой странице: у каждого — один общий компонент.\n- Иконки из сторонних наборов и эмодзи: только набор проекта.",
       "filePath": "knowledge/recipes/phone-section-screen.md",
-      "updated": "2026-12-21"
+      "updated": "2026-12-28"
     },
     {
       "id": "recipes/settings-and-accordion",
@@ -2503,52 +2503,55 @@
     {
       "id": "kockers-premium-street",
       "name": "Kockers Premium Street",
-      "tagline": "Уличный зиновый стиль с 2px тушевой обводкой, жёсткими офсет-тенями, пилюльными контролами, die-cut стикерами и 7 адаптивными темами рангов.",
-      "status": "stable",
+      "tagline": "Каталог напечатан ровно, а твоя оценка, фильтр и сообщение лежат сверху лаймовой наклейкой. Своё видно с первого взгляда.",
+      "status": "draft",
       "author": "kockers-development",
       "bestFor": [
-        "Пользовательские рейтинги, каталоги медиа и коллекции с выразительными обложками",
-        "Творческие веб-сервисы и комьюнити-площадки в уличной и журнальной эстетике",
-        "Интерфейсы с динамической цветовой адаптацией под ранги и категории"
+        "Каталоги, рейтинги и коллекции с обложками, где есть средняя и своя оценка",
+        "Клубы, чаты и отзывы: свои слова сразу отличаются от чужих",
+        "Профили и настройки, где важно видеть, что изменено с завода"
       ],
       "avoidFor": [
-        "Строгие корпоративные таблицы и финансовые панели с высокой плотностью данных",
-        "Системные десктопные утилиты для долгой фоновой работы (для них подходит kockers-soft-minimal)"
+        "Экраны без личного: статьи, справка, лендинг",
+        "Плотные рабочие таблицы, где человек правит каждую ячейку",
+        "Тихие системные утилиты: для них подходит kockers-soft-minimal"
       ],
       "palette": {
         "dark": {
           "ground": "#0A1330",
-          "surface": "#101D47",
-          "raised": "#16265C",
-          "fg": "#F5F8FF",
-          "dim": "#A8B9E8",
+          "surface": "#1638AE",
+          "raised": "#2347C4",
+          "fg": "#FFFFFF",
+          "dim": "#CFDAFF",
           "accent": "#3DF066",
-          "accentInk": "#08112B",
-          "danger": "#FF5C97",
-          "ok": "#3DF066",
-          "line": "#2B3D75"
+          "accentInk": "#0B1536",
+          "danger": "#FFDCE7",
+          "ok": "#B4F7C6",
+          "line": "#4D6BD6"
         },
         "light": {
-          "ground": "#F3F6FF",
+          "ground": "#DBE4FB",
           "surface": "#FFFFFF",
-          "raised": "#E6EEFF",
+          "raised": "#EAF0FF",
           "fg": "#0B1536",
-          "dim": "#33457A",
+          "dim": "#44537F",
           "accent": "#32E05B",
           "accentInk": "#0B1536",
-          "danger": "#D9266B",
-          "ok": "#22CC4B",
-          "line": "#0B1536"
+          "danger": "#9C1044",
+          "ok": "#0A5227",
+          "line": "#C6D2F0"
         }
       },
       "radii": {
-        "block": "20px",
+        "key": "8px",
+        "cover": "12px",
+        "menu": "20px",
         "card": "24px",
         "sheet": "28px",
         "control": "999px"
       },
       "motion": {
-        "philosophy": "Две кривые: пружинистый тактильный отклик для контролов и карточек, плавный спуск для фонов и переходов страниц. При prefers-reduced-motion и в режиме low-fx анимации и шейдеры отключаются.",
+        "philosophy": "Движется то, что стало твоим: наклейка прилетает сверху и прижимается, при отмене отрывается. Печать лежит спокойно, бумага плавно меняет цвет вместе с рангом. При prefers-reduced-motion всё сразу стоит на месте.",
         "curves": {
           "spring": "cubic-bezier(0.34, 1.56, 0.64, 1)",
           "smooth": "cubic-bezier(0.22, 1, 0.36, 1)"
@@ -2556,37 +2559,35 @@
         "durations": {
           "press": "140ms",
           "hover": "160ms",
-          "dropdown": "150ms",
-          "card": "240ms",
-          "page": "240ms",
-          "nav-pill": "300ms",
-          "toast": "280ms",
-          "theme-bg": "420ms",
-          "backdrop": "520ms",
-          "foil-sheen": "650ms"
+          "peel": "220ms",
+          "move": "280ms",
+          "stick": "340ms",
+          "sheet": "300ms",
+          "paper": "420ms"
         }
       },
       "typography": {
-        "displayFont": "\"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
-        "bodyFont": "\"Space Grotesk\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
-        "monoFont": "\"Space Mono\", ui-monospace, SFMono-Regular, monospace",
-        "notes": "Self-hosted шрифты: Syne и Unbounded (700/800) для заголовков и бренда, Space Grotesk (400/500/700) для основного текста, Space Mono (400/700) с tabular-nums для оценок, штампов и бейджей. Веса 100–300 на контролах и заголовках не используются."
+        "displayFont": "\"Unbounded\", ui-sans-serif, system-ui, sans-serif",
+        "bodyFont": "\"Sofia Sans\", \"Segoe UI\", system-ui, sans-serif",
+        "monoFont": "\"Cascadia Mono\", Consolas, ui-monospace, monospace",
+        "notes": "Unbounded 700 и 800 — заголовки и числа оценок, Sofia Sans 400 и 600 — всё остальное. Обе с кириллицей и лежат в наборе. Знака рубля в них нет, его рисует системный шрифт."
       },
       "principles": [
-        "2px обводка --outline (--kr-outline) со всех четырёх сторон и жёсткие офсетные тени без размытия; односторонние цветные border-left/border-right на скруглённых карточках запрещены",
-        "Запрет прямоугольных и мелкоскруглённых форм (2–16px, rounded-sm..xl): все контролы, кнопки, поля, бейджи и опции — пилюли или круги (999px); крупные блоки и textarea — 20px, 24px или 28px; картинки внутри блоков тоже скруглены",
-        "Полная поддержка 7 адаптивных тем рангов ([data-tier] и --tier-*) в светлом и тёмном режимах: unrated, dirt, bronze, silver, gold, platinum, diamond",
-        "Никаких нативных <select> и системных скроллбаров — только кастомный combobox/listbox и стилизованный скроллбар в цветах активного ранга",
-        "Телефон до 640px: нажатие от 44px, текст от 12px, окна — лист снизу, фильтры — одна лента пилюль 44px, вкладки — плитки не больше четырёх в ряду",
-        "Чистая композиция без визуального шума: запрещены бегущие строки/тикеры, градиентные прогресс-бары в шапке, лишние декоративные пилюли в Hero и переполнение длинного текста",
-        "WebGL-фоны и 3D-эффекты всегда работают через адаптивный профиль производительности (high/balanced/low) с CSS-фолбеком и уважением prefers-reduced-motion"
+        "Сначала раздели экран на общее и личное: наклейка только у личного",
+        "Контур — у того, что нажимают, печатные блоки его не имеют",
+        "Вернулось заводское значение — наклейка отрывается",
+        "Своё видно и без цвета: белый край, слово «ты», «Было: включено»",
+        "Ранг красит бумагу и не трогает лайм",
+        "Лаймовая кнопка на экране одна: она делает общее твоим",
+        "Больше пяти наклеек рядом — напечатай значения",
+        "Всё, что человек поставил, он может вернуть из сообщения внизу"
       ],
       "previewPreset": "kockers-premium-street",
-      "guide": "# Kockers Premium Street\n\nУличный зиновый стиль для веб-сервисов с обложками, рейтингами и коллекциями (эталонный проект — [Kockers Ratings](https://github.com/kockers-development/kockers-ratings-showcase)). Сочетает плакатную кобальтово-кислотную палитру, чёткую 2px тушевую обводку со всех четырёх сторон, жёсткие офсетные тени без размытия, виниловые die-cut стикеры, граффити-графику и 7 адаптивных тем рангов (`[data-tier=\"...\"]` и `--tier-*`) в светлом и тёмном режимах.\n\n## 1. Цветовые слои и 7 тем рангов\n\nБазовая тема (`unrated`) строится на холодной бумаге, глубокой чернильной туши, постерном кобальте, кислотном лайме и розовом кримсоне:\n\n- **Светлая тема (`:root`, `[data-theme=\"light\"]`):** фон `--ground` / `--kr-bg: #F3F6FF`, карточка `--surface` / `--kr-surface: #FFFFFF`, мягкая поверхность `--raised` / `--kr-surface-soft: #E6EEFF`, тушь `--fg` / `--kr-ink: #0B1536`, вторичный текст `--dim` / `--kr-muted: #33457A`, контур и тень `--outline` / `--shadow: #0B1536`, акцент `--accent` / `--tier-accent: #32E05B` (hover `#22CC4B`, soft `#D9FCE2`), кримсон `--crimson: #FF4D8D`, постерный синий `#1646CE` / `#0F34A3`.\n- **Тёмная тема (`[data-theme=\"dark\"]`):** фон `--ground: #0A1330`, карточка `--surface: #101D47`, мягкая поверхность `--raised: #16265C`, приподнятая `--elevated: #1B2F6E`, тушь `--fg: #F5F8FF`, вторичный текст `--dim: #A8B9E8`, контур `--outline: rgba(245, 248, 255, 0.28)`, тень `--shadow: #040818`, акцент `--accent: #3DF066` (hover `#2AD953`, soft `#113826`), кримсон `#FF5C97`.\n\n### 7 адаптивных тем рангов (`[data-tier=\"...\"]`)\n\nПереключение ранга через `data-tier=\"gold\"` на `<html>` или отдельной карточке (либо `Kockers.tier.set(\"gold\")`) синхронно обновляет переменные `--tier-*` и базовые `--ground`, `--surface`, `--raised`, `--fg`, `--dim`, `--accent`:\n\n| Ранг | Диапазон | Light фон / акцент / тушь | Dark фон / акцент / тушь |\n| :--- | :--- | :--- | :--- |\n| `unrated` | — | `#F3F6FF` / `#32E05B` / `#0B1536` | `#0A1330` / `#3DF066` / `#F5F8FF` |\n| `dirt` (T-06) | `1.00–5.99` | `#F2EAE1` / `#B89574` / `#2E2015` | `#15120F` / `#C4A07E` / `#F2EAE1` |\n| `bronze` (T-05) | `6.00–10.99` | `#FAF0E6` / `#D9945E` / `#3D2212` | `#18110D` / `#E09B64` / `#FBF0E6` |\n| `silver` (T-04) | `11.00–15.49` | `#F0F4F9` / `#A8BDD6` / `#1F2A3A` | `#12151C` / `#A8BDD6` / `#EEF3F9` |\n| `gold` (T-03) | `15.50–19.49` | `#FBF5E2` / `#F0C63D` / `#3B2806` | `#17130B` / `#F0C63D` / `#FCF4DC` |\n| `platinum` (T-02) | `19.50–22.99` | `#ECF2FA` / `#7EB0EA` / `#172336` | `#0F1521` / `#7EB0EA` / `#EDF3FC` |\n| `diamond` (T-01) | `23.00–25.00` | `#E9F4FA` / `#5AEAE2` / `#13162D` | `#0C141C` / `#5AEAE2` / `#ECF9FB` |\n\nВсе элементы интерфейса (скроллбары, выделение `::selection`, чекбоксы, ползунки, выпадающие списки, кнопки, карточки) читают `--tier-*` и `--outline`/`--shadow`, а не захардкоженные цвета.\n\n## 2. Геометрия, скругления и тени\n\n- **Четыре радиуса:** `20 px` (многострочный блок, меню, тултип, таблица) · `24 px` (карточка-постер `.t-card` / `.card-poster`, стопка `.card-zine-deck`, `textarea`) · `28 px` (диалог, шторка, крупный баннер) · `999 px` (все нажимаемые контролы, поля ввода, чипы, стикеры, аватары, чекбоксы и ползунки).\n- **Запрет прямоугольных и мелкоскруглённых форм:** классы `rounded`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl` и радиусы `2–16px` запрещены.\n- **Высоты:** `24` `Kbd` · `30` чип · `34` малая кнопка и пункт сегмента · `38` пункт меню и статус · `42` основная кнопка и строка списка · `46` поле ввода и тост · `52` крупная кнопка.\n- **Обводка и жёсткие офсетные тени:**\n  - Стандартная обводка всех поверхностей и контролов: `2px solid var(--outline)` со всех четырёх сторон.\n  - Карточка (`.t-card` / `.card-poster`): `var(--sh-card)` (`5px 5px 0px`) → наведение `translate(-2px, -2px)` и `var(--sh-card-hover)` (`8px 8px 0px`).\n  - Стопка (`.t-card.deck` / `.card-zine-deck`): 3-слойная жёсткая тень со смещением в цвете `--tier-accent`.\n  - Кнопка (`.t-btn` / `.btn-street`): `var(--sh-btn)` (`4px 4px 0px`) → наведение `translate(-1px, -1px)` и `5px 5px 0px` → нажатие `translate(3px, 3px)` и `0 0 0`.\n  - Виниловый стикер (`.t-sticker` / `.sticker-diecut`): двойной контур `var(--surface)` + `var(--outline)` + жёсткая тень.\n- **Tailwind CSS v4:** все кастомные классы компонентов обязательно оборачивай в `@layer components`, чтобы утилиты Tailwind (`pl-10`, `md:hidden`, `bg-*`, `rounded-full`) имели приоритет.\n\n## 3. Типографика и защита от переполнения\n\n- **Шрифты:** `Syne` и `Unbounded` (`700`, `800`) для заголовков и бренда; `Space Grotesk` (`400`, `500`, `700`) для основного текста; `Space Mono` (`400`, `700`) с `font-variant-numeric: tabular-nums` для оценок, штампов, кодов рангов и счётчиков. Вес `300` не используется.\n- **Шкала:** `display-56`, `screen-42`, `section-28` (`800`), `dialog-22`, `card-18`, `tile-15` (`700`), `body-14`, `small-13`, `caption-12` (`500`), `kbd-11`, `mono-label` (`11px`, uppercase), `mono-code` (`12px`).\n- **Защита от переполнения:** `body { overflow-x: hidden; }`, у текстовых блоков (`h1–h6, p, li, blockquote`) — `overflow-wrap: anywhere`; у flex/grid-детей всегда `min-w-0`, у кнопок и бейджей — `max-w-full`.\n\n## 4. Движение, контролы и скроллбары\n\n- **Кривые:** пружинистая `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)` для контролов, карточек, стикеров и тостов; плавная `--ease-smooth: cubic-bezier(0.22, 1, 0.36, 1)` для смены фонов рангов, страниц, меню и шторок.\n- **Шкала длительностей:** `140ms` нажатие, `150ms` меню, `160ms` наведение, `240ms` карточка и страница, `280ms` тост, `300ms` навигационная пилюля, `420ms` смена фона ранга, `520ms` аура-фон, `650ms` фольгированный блик.\n- **Выпадающие списки:** нативный `<select>` запрещён. Используй `.t-select` (`Select`) с меню `radius-20`, пилюльными опциями `radius-full` и клавиатурной навигацией.\n- **Скроллбары и фокус:** кастомный `::-webkit-scrollbar` с треком `--raised` и пилюльным бегунком `--tier-accent` в 2px обводке `--outline`; `data-keys` для клавиатурного фокуса; полное отключение анимаций при `prefers-reduced-motion: reduce`.\n- **Tilt-карточки и WebGL:** для наклона карточек — плоский `perspective(1100px) rotateX(...) rotateY(...)` без `preserve-3d` (иначе ломается hit-testing в Chromium); WebGL-шейдеры всегда с CSS-фолбеком и режимом `low-fx`.\n\n## 5. Готовый набор `kit/`\n\n- **Файлы:** `kit/tokens.css` (собирается из `tokens.json` вместе с 7 темами рангов `[data-tier]` и `@font-face`), `kit/kockers.css` (классы `.t-*` + уличные алиасы `.btn-street`, `.input-street`, `.card-poster`, `.card-zine-deck`, `.sticker-diecut`, `.slider-street`), `kit/kockers.js` (`window.Kockers` с `Kockers.tier.set(...)`), `kit/tailwind.css` (`@theme inline` для Tailwind 4), `kit/fonts/` (11 self-hosted `.woff2`), `kit/icons/` (28 SVG-иконок), `kit/docs/`.\n- **Порядок подключения:** `tokens.css` → `kockers.css` → `kockers.js`; затем `Kockers.keys()`, `Kockers.theme.follow()`, `Kockers.tier.set(\"unrated\")`, `Kockers.tips()`, `Kockers.mountIcons()`.\n- **Компоненты (`html` и `react`):** `Button`, `Field`, `Select`, `Chip`, `Card`, `TierBadge`, `Slider`, `Accordion`, `Tabs`, `Table`, `Dropzone`, `Dialog`, `Sheet`, `Toast`, `Tooltip`, `Menu`, `Toggle`, `Status`, `EmptyState`, `Kbd`, `ScrollBox`.\n\n## 6. Жёсткие визуальные запреты\n\n1. **Никаких боковых цветных рамок** (`border-left` / `border-right`) на скруглённых карточках и блоках — только полная 2px рамка + внутренние акценты/стикеры.\n2. **Никакой бегущей строки / тикера** (`marquee`-полосы) на главной или других страницах.\n3. **Никакого лишнего декора в Hero и шапке:** запрещены оранжевые световые лучи, градиентный прогресс-бар скролла в шапке и лишние декоративные пилюли вокруг главного заголовка.\n4. **Никаких нативных `<select>`, системных скроллбаров, `title=` на кнопках и прямоугольных `rounded-sm..xl`.**\n5. **Никаких стилей компонентов вне `@layer components`** при использовании Tailwind v4. Исключение — телефонные правила листа, ленты фильтров и облегчённого режима (раздел 7).\n6. **Никаких рваных рядов фильтров и облаков чипов:** элементы одной панели — одной высоты и формы, на телефоне одной лентой (`anti-patterns/ragged-filter-rows`).\n7. **Никаких прямых углов у картинок внутри скруглённых блоков** (`anti-patterns/square-media-in-rounded-card`).\n8. **Никаких лишних линий-разделителей:** линия делит строки внутри своей колонки и не идёт поперёк колонок, соседние секции разделяет отступ.\n\n## 7. Телефон (до 640 px)\n\nТелефон — не ужатый компьютер: своя компоновка, но тот же стиль карточек на всех страницах. Готовый экран раздела — `recipes/phone-section-screen`. В `kit/` телефонных компонентов пока нет: собери их в проекте по этим нормам.\n\n### Нормы\n\n- Нажатие от 44 px, текст от 12 px. Поля страницы — 12 px слева и 14 px справа (`pl-3 pr-3.5`), отступ карточки — 16 px (`p-4`). Блок, внутри которого лежат карточки, теряет свою рамку (`section-flush`): рамок внутри рамок нет.\n- Название объекта — на своей строке и целиком (до трёх строк). Длинные слова переносятся по слогам (`hyphens: auto` и `lang`), а не рвутся посередине.\n\n### Оболочка\n\n- Шапка 68 px (на компьютере 88): логотип, уведомления и аватар 44 px, гостю — «Войти».\n- Главное меню — панель внизу высотой 74 px плюс безопасная зона: «Главная», «Каталог», круглая «+» 54 px, «Лента» и «Ещё» с остальными разделами в листе. Высота панели лежит в `--mobile-nav`: всё `fixed` у нижнего края (плеер, тосты) поднимается на неё, у `html` стоит `scroll-padding-bottom`, а пока поле в фокусе на низком экране, панель прячется. В `viewport` — `interactive-widget=resizes-content`.\n- Список разделов один на все виды меню: новый раздел добавляй в него, второе меню не заводи.\n\n### Начало раздела\n\n- Вместо карточки-шапки — заголовок 28 px/800, под ним подпись 14 px: где раздел и сколько в нём («Каталог · 8 подкатегорий», при поиске «2 / 11»). Действия — круглые кнопки 44 px в строке заголовка: «⋯» и акцентная «+». Хлебных крошек на телефоне нет.\n\n### Фильтры\n\n- Поиск — поле 48 px на всю ширину. Под ним все фильтры одной лентой (`filter-strip`): пилюли одной высоты 44 px и одного вида, текст 14/700 без переноса. Лента выходит под края экрана, листается вбок и затухает у края, выбранный фильтр залит акцентом (`is-set`).\n- Счётчик в ленту не ставь, он в подписи начала раздела. Сегмент из двух-трёх вариантов в ленту не клади: это вкладки или выбор.\n- Редкие фильтры — за кнопкой «Ещё фильтры · N», в листе снизу с кнопками «Показать N объектов» и «Сбросить фильтры».\n- Чипы-ссылки (категории на главной) — тоже лента, а не облако, которое переносится рваными рядами (`anti-patterns/ragged-filter-rows`).\n\n### Вкладки\n\n- Вкладки разделов — плитки 72 px со значком 24 px и подписью 13 px. Активная залита акцентом, значок на ней белый, счётчик — кружок в углу, срочный — кримсоном.\n- Не больше четырёх плиток в ряду: от пяти — два ряда, сверху `floor(n / 2)` широких. Подписи короткие: «Журнал», а не «Журнал действий».\n\n### Окна — лист снизу\n\n- Любое окно на телефоне выезжает снизу: скругление 28 px только сверху, ручка, рамка 2 px только сверху, без тени, высота до `100% − 48px`, прокрутка внутри. Подложка тёмная, без размытия.\n- Закрывают лист сдвиг вниз за верх (порог 90 px или резкий рывок), Escape, нажатие на подложку и системный жест «Назад» через `CloseWatcher`, где он есть. Изменённую форму эти жесты не закрывают. При открытии фокус — на `[autofocus]` или на лист, при закрытии возвращается на кнопку, которая его открыла. Собери это один раз и подключай ко всем окнам.\n- Кнопки внизу — столбиком на всю ширину по 52 px, главное действие сверху, отмена — текстом 44 px. В подтверждении удаления фокус сразу на отмене.\n- Выпадающий список на телефоне — тоже лист: заголовок и опции по 46 px.\n- Правила листа и ленты нарочно лежат вне `@layer`, чтобы перебить утилиты в разметке окон. Пиши в них только длинные свойства (`margin-inline`, а не `margin`): стиль вне слоя побеждает любую утилиту на том же элементе.\n\n### Карточки и обложки\n\n- Оценку человека, реакции и меню «⋯» на всех страницах рисует один и тот же компонент. Новую разметку для них не заводи, а прежде чем менять карточку на одной странице, проверь все страницы с ней.\n- Картинка внутри скруглённого блока скругляется вслед за ним (`anti-patterns/square-media-in-rounded-card`).\n- Крупная карточка на всю ширину телефона (лидер на главной): бейдж «Оценено», медаль, ярлыки, название и число голосов растут вместе с ней. Размеры из маленькой карточки на неё не переносятся.\n- Для обложек до 80 px грузи уменьшенные копии, для крупных — полные.\n\n### Иконки\n\n- Набор в духе наклеек: рубленая залитая форма, контур толщиной 4 в цвете тени и жёсткая тень-копия со смещением. Цвет задаёт сам рисунок (зелёный, розовый, жёлтый, белый). На кнопках, ярлыках и акцентном фоне иконка белая, классы цвета текста на неё не действуют. Размер — от 16 px.\n- Реакции — огонь и череп, после нажатия заливаются краской снизу. Сторонние наборы и эмодзи в интерфейсе не используются. Набор `kit/icons` пока старый, в тонкую линию.\n\n### Производительность\n\n- Телефоны и слабые компьютеры получают облегчённый режим (`html.lite-fx`): без бесконечных анимаций, `backdrop-filter`, `mix-blend-mode` и `filter` в карточках. Новый такой эффект сразу добавляй в его правила. Крутящиеся медали в списках не ставь: одна GIF-медаль занимает больше половины работы видеочипа телефона.\n- Не анимируй `opacity` и `transform` у высоких секций, не держи полноэкранные `fixed`-слои и `canvas` видимыми без дела. У повторяющихся элементов карточек — двумерный `translate`, без `translate3d` и `will-change`, эффекты по касанию — на `pointerup`.\n- Прогрессивное размытие под шапкой (`principles/progressive-blur-header`) на телефоне не заменяй тёмным тинтом: сначала замерь его на устройстве.",
-      "tokensCss": ":root, [data-theme=\"light\"] {\n  --ground: #F3F6FF;\n  --surface: #FFFFFF;\n  --raised: #E6EEFF;\n  --elevated: #FFFFFF;\n  --fg: #0B1536;\n  --dim: #33457A;\n  --outline: #0B1536;\n  --shadow: #0B1536;\n  --line: #0B1536;\n  --accent: #32E05B;\n  --accent-hover: #22CC4B;\n  --accent-soft: #D9FCE2;\n  --accent-ink: #0B1536;\n  --crimson: #FF4D8D;\n  --crimson-ink: #D9266B;\n  --poster-blue: #1646CE;\n  --poster-blue-deep: #0F34A3;\n  --danger: #D9266B;\n  --danger-ink: #FFFFFF;\n  --danger-bg: #FFE2EC;\n  --ok: #22CC4B;\n  --ok-ink: #0B1536;\n  --skeleton: #D7E2FF;\n  --scrim: rgba(11, 21, 54, 0.56);\n  --tier-bg: #F3F6FF;\n  --tier-light: #E6EEFF;\n  --tier-surface: #FFFFFF;\n  --tier-surface-soft: #E6EEFF;\n  --tier-accent: #32E05B;\n  --tier-accent-hover: #22CC4B;\n  --tier-accent-soft: #D9FCE2;\n  --tier-logo: #FF4D8D;\n  --tier-bar: #32E05B;\n  --tier-ink: #0B1536;\n  --tier-contrast-ink: #0B1536;\n  --tier-muted: #33457A;\n  --sh-sm: 2px 2px 0px #0B1536;\n  --sh-input: 3px 3px 0px #0B1536;\n  --sh-btn: 4px 4px 0px #0B1536;\n  --sh-btn-hover: 5px 5px 0px #0B1536;\n  --sh-card: 5px 5px 0px #0B1536;\n  --sh-card-hover: 8px 8px 0px #0B1536;\n  --sh-pop: 6px 6px 0px #0B1536;\n  --sh-float: 8px 8px 0px #0B1536;\n  color-scheme: light;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) {\n    --ground: #0A1330;\n    --surface: #101D47;\n    --raised: #16265C;\n    --elevated: #1B2F6E;\n    --fg: #F5F8FF;\n    --dim: #A8B9E8;\n    --outline: rgba(245, 248, 255, 0.28);\n    --shadow: #040818;\n    --line: #2B3D75;\n    --accent: #3DF066;\n    --accent-hover: #2AD953;\n    --accent-soft: #113826;\n    --accent-ink: #08112B;\n    --crimson: #FF5C97;\n    --crimson-ink: #FF78AA;\n    --poster-blue: #1239B0;\n    --poster-blue-deep: #091B5C;\n    --danger: #FF5C97;\n    --danger-ink: #08112B;\n    --danger-bg: #3E142B;\n    --ok: #3DF066;\n    --ok-ink: #08112B;\n    --skeleton: #1B2D66;\n    --scrim: rgba(4, 8, 24, 0.78);\n    --tier-bg: #0A1330;\n    --tier-light: #101D47;\n    --tier-surface: #101D47;\n    --tier-surface-soft: #16265C;\n    --tier-accent: #3DF066;\n    --tier-accent-hover: #2AD953;\n    --tier-accent-soft: #113826;\n    --tier-logo: #FF5C97;\n    --tier-bar: #3DF066;\n    --tier-ink: #F5F8FF;\n    --tier-contrast-ink: #08112B;\n    --tier-muted: #A8B9E8;\n    --sh-sm: 2px 2px 0px #040818;\n    --sh-input: 3px 3px 0px #040818;\n    --sh-btn: 4px 4px 0px #040818;\n    --sh-btn-hover: 5px 5px 0px #040818;\n    --sh-card: 5px 5px 0px #040818;\n    --sh-card-hover: 8px 8px 0px #040818;\n    --sh-pop: 6px 6px 0px #040818;\n    --sh-float: 8px 8px 0px #040818;\n    color-scheme: dark;\n  }\n}\n[data-theme=\"dark\"] {\n  --ground: #0A1330;\n  --surface: #101D47;\n  --raised: #16265C;\n  --elevated: #1B2F6E;\n  --fg: #F5F8FF;\n  --dim: #A8B9E8;\n  --outline: rgba(245, 248, 255, 0.28);\n  --shadow: #040818;\n  --line: #2B3D75;\n  --accent: #3DF066;\n  --accent-hover: #2AD953;\n  --accent-soft: #113826;\n  --accent-ink: #08112B;\n  --crimson: #FF5C97;\n  --crimson-ink: #FF78AA;\n  --poster-blue: #1239B0;\n  --poster-blue-deep: #091B5C;\n  --danger: #FF5C97;\n  --danger-ink: #08112B;\n  --danger-bg: #3E142B;\n  --ok: #3DF066;\n  --ok-ink: #08112B;\n  --skeleton: #1B2D66;\n  --scrim: rgba(4, 8, 24, 0.78);\n  --tier-bg: #0A1330;\n  --tier-light: #101D47;\n  --tier-surface: #101D47;\n  --tier-surface-soft: #16265C;\n  --tier-accent: #3DF066;\n  --tier-accent-hover: #2AD953;\n  --tier-accent-soft: #113826;\n  --tier-logo: #FF5C97;\n  --tier-bar: #3DF066;\n  --tier-ink: #F5F8FF;\n  --tier-contrast-ink: #08112B;\n  --tier-muted: #A8B9E8;\n  --sh-sm: 2px 2px 0px #040818;\n  --sh-input: 3px 3px 0px #040818;\n  --sh-btn: 4px 4px 0px #040818;\n  --sh-btn-hover: 5px 5px 0px #040818;\n  --sh-card: 5px 5px 0px #040818;\n  --sh-card-hover: 8px 8px 0px #040818;\n  --sh-pop: 6px 6px 0px #040818;\n  --sh-float: 8px 8px 0px #040818;\n  color-scheme: dark;\n}\n[data-tier=\"unrated\"], [data-theme=\"light\"][data-tier=\"unrated\"], [data-theme=\"light\"] [data-tier=\"unrated\"] {\n  --tier-bg: #F3F6FF;\n  --tier-light: #E6EEFF;\n  --tier-surface: #FFFFFF;\n  --tier-surface-soft: #E6EEFF;\n  --tier-accent: #32E05B;\n  --tier-accent-hover: #22CC4B;\n  --tier-accent-soft: #D9FCE2;\n  --tier-logo: #FF4D8D;\n  --tier-bar: #32E05B;\n  --tier-ink: #0B1536;\n  --tier-contrast-ink: #0B1536;\n  --tier-muted: #33457A;\n  --ground: #F3F6FF;\n  --surface: #FFFFFF;\n  --raised: #E6EEFF;\n  --fg: #0B1536;\n  --dim: #33457A;\n  --accent: #32E05B;\n  --accent-hover: #22CC4B;\n  --accent-soft: #D9FCE2;\n  --accent-ink: #0B1536;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"unrated\"], :root:not([data-theme=\"light\"])[data-tier=\"unrated\"] {\n    --tier-bg: #0A1330;\n    --tier-light: #101D47;\n    --tier-surface: #101D47;\n    --tier-surface-soft: #16265C;\n    --tier-accent: #3DF066;\n    --tier-accent-hover: #2AD953;\n    --tier-accent-soft: #113826;\n    --tier-logo: #FF5C97;\n    --tier-bar: #3DF066;\n    --tier-ink: #F5F8FF;\n    --tier-contrast-ink: #08112B;\n    --tier-muted: #A8B9E8;\n    --ground: #0A1330;\n    --surface: #101D47;\n    --raised: #16265C;\n    --fg: #F5F8FF;\n    --dim: #A8B9E8;\n    --accent: #3DF066;\n    --accent-hover: #2AD953;\n    --accent-soft: #113826;\n    --accent-ink: #08112B;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"unrated\"], [data-theme=\"dark\"] [data-tier=\"unrated\"] {\n  --tier-bg: #0A1330;\n  --tier-light: #101D47;\n  --tier-surface: #101D47;\n  --tier-surface-soft: #16265C;\n  --tier-accent: #3DF066;\n  --tier-accent-hover: #2AD953;\n  --tier-accent-soft: #113826;\n  --tier-logo: #FF5C97;\n  --tier-bar: #3DF066;\n  --tier-ink: #F5F8FF;\n  --tier-contrast-ink: #08112B;\n  --tier-muted: #A8B9E8;\n  --ground: #0A1330;\n  --surface: #101D47;\n  --raised: #16265C;\n  --fg: #F5F8FF;\n  --dim: #A8B9E8;\n  --accent: #3DF066;\n  --accent-hover: #2AD953;\n  --accent-soft: #113826;\n  --accent-ink: #08112B;\n}\n[data-tier=\"dirt\"], [data-theme=\"light\"][data-tier=\"dirt\"], [data-theme=\"light\"] [data-tier=\"dirt\"] {\n  --tier-bg: #F2EAE1;\n  --tier-light: #ECE2D7;\n  --tier-surface: #F7F1EA;\n  --tier-surface-soft: #E8DCCF;\n  --tier-accent: #B89574;\n  --tier-accent-hover: #A37F5D;\n  --tier-accent-soft: #E2D1BF;\n  --tier-logo: #6E4D32;\n  --tier-bar: #73533A;\n  --tier-ink: #2E2015;\n  --tier-contrast-ink: #24170D;\n  --tier-muted: #594230;\n  --ground: #F2EAE1;\n  --surface: #F7F1EA;\n  --raised: #E8DCCF;\n  --fg: #2E2015;\n  --dim: #594230;\n  --accent: #B89574;\n  --accent-hover: #A37F5D;\n  --accent-soft: #E2D1BF;\n  --accent-ink: #24170D;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"dirt\"], :root:not([data-theme=\"light\"])[data-tier=\"dirt\"] {\n    --tier-bg: #15120F;\n    --tier-light: #1D1915;\n    --tier-surface: #231E19;\n    --tier-surface-soft: #2F2821;\n    --tier-accent: #C4A07E;\n    --tier-accent-hover: #AE8967;\n    --tier-accent-soft: #342A20;\n    --tier-logo: #D6B89A;\n    --tier-bar: #C4A07E;\n    --tier-ink: #F2EAE1;\n    --tier-contrast-ink: #15120F;\n    --tier-muted: #BBA997;\n    --ground: #15120F;\n    --surface: #231E19;\n    --raised: #2F2821;\n    --fg: #F2EAE1;\n    --dim: #BBA997;\n    --accent: #C4A07E;\n    --accent-hover: #AE8967;\n    --accent-soft: #342A20;\n    --accent-ink: #15120F;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"dirt\"], [data-theme=\"dark\"] [data-tier=\"dirt\"] {\n  --tier-bg: #15120F;\n  --tier-light: #1D1915;\n  --tier-surface: #231E19;\n  --tier-surface-soft: #2F2821;\n  --tier-accent: #C4A07E;\n  --tier-accent-hover: #AE8967;\n  --tier-accent-soft: #342A20;\n  --tier-logo: #D6B89A;\n  --tier-bar: #C4A07E;\n  --tier-ink: #F2EAE1;\n  --tier-contrast-ink: #15120F;\n  --tier-muted: #BBA997;\n  --ground: #15120F;\n  --surface: #231E19;\n  --raised: #2F2821;\n  --fg: #F2EAE1;\n  --dim: #BBA997;\n  --accent: #C4A07E;\n  --accent-hover: #AE8967;\n  --accent-soft: #342A20;\n  --accent-ink: #15120F;\n}\n[data-tier=\"bronze\"], [data-theme=\"light\"][data-tier=\"bronze\"], [data-theme=\"light\"] [data-tier=\"bronze\"] {\n  --tier-bg: #FAF0E6;\n  --tier-light: #F7E9DC;\n  --tier-surface: #FDF5ED;\n  --tier-surface-soft: #F2DEC9;\n  --tier-accent: #D9945E;\n  --tier-accent-hover: #C57D46;\n  --tier-accent-soft: #F3D7BE;\n  --tier-logo: #944D22;\n  --tier-bar: #A85F32;\n  --tier-ink: #3D2212;\n  --tier-contrast-ink: #2A1508;\n  --tier-muted: #693F26;\n  --ground: #FAF0E6;\n  --surface: #FDF5ED;\n  --raised: #F2DEC9;\n  --fg: #3D2212;\n  --dim: #693F26;\n  --accent: #D9945E;\n  --accent-hover: #C57D46;\n  --accent-soft: #F3D7BE;\n  --accent-ink: #2A1508;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"bronze\"], :root:not([data-theme=\"light\"])[data-tier=\"bronze\"] {\n    --tier-bg: #18110D;\n    --tier-light: #211812;\n    --tier-surface: #271C15;\n    --tier-surface-soft: #34251C;\n    --tier-accent: #E09B64;\n    --tier-accent-hover: #C98249;\n    --tier-accent-soft: #3C2518;\n    --tier-logo: #EBB07F;\n    --tier-bar: #E09B64;\n    --tier-ink: #FBF0E6;\n    --tier-contrast-ink: #18110D;\n    --tier-muted: #D1A98C;\n    --ground: #18110D;\n    --surface: #271C15;\n    --raised: #34251C;\n    --fg: #FBF0E6;\n    --dim: #D1A98C;\n    --accent: #E09B64;\n    --accent-hover: #C98249;\n    --accent-soft: #3C2518;\n    --accent-ink: #18110D;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"bronze\"], [data-theme=\"dark\"] [data-tier=\"bronze\"] {\n  --tier-bg: #18110D;\n  --tier-light: #211812;\n  --tier-surface: #271C15;\n  --tier-surface-soft: #34251C;\n  --tier-accent: #E09B64;\n  --tier-accent-hover: #C98249;\n  --tier-accent-soft: #3C2518;\n  --tier-logo: #EBB07F;\n  --tier-bar: #E09B64;\n  --tier-ink: #FBF0E6;\n  --tier-contrast-ink: #18110D;\n  --tier-muted: #D1A98C;\n  --ground: #18110D;\n  --surface: #271C15;\n  --raised: #34251C;\n  --fg: #FBF0E6;\n  --dim: #D1A98C;\n  --accent: #E09B64;\n  --accent-hover: #C98249;\n  --accent-soft: #3C2518;\n  --accent-ink: #18110D;\n}\n[data-tier=\"silver\"], [data-theme=\"light\"][data-tier=\"silver\"], [data-theme=\"light\"] [data-tier=\"silver\"] {\n  --tier-bg: #F0F4F9;\n  --tier-light: #EBF0F7;\n  --tier-surface: #F6F9FD;\n  --tier-surface-soft: #E4ECF5;\n  --tier-accent: #A8BDD6;\n  --tier-accent-hover: #8FA8C7;\n  --tier-accent-soft: #DCE6F2;\n  --tier-logo: #475C78;\n  --tier-bar: #5B708E;\n  --tier-ink: #1F2A3A;\n  --tier-contrast-ink: #1A2433;\n  --tier-muted: #465870;\n  --ground: #F0F4F9;\n  --surface: #F6F9FD;\n  --raised: #E4ECF5;\n  --fg: #1F2A3A;\n  --dim: #465870;\n  --accent: #A8BDD6;\n  --accent-hover: #8FA8C7;\n  --accent-soft: #DCE6F2;\n  --accent-ink: #1A2433;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"silver\"], :root:not([data-theme=\"light\"])[data-tier=\"silver\"] {\n    --tier-bg: #12151C;\n    --tier-light: #181C25;\n    --tier-surface: #1D222D;\n    --tier-surface-soft: #262D3B;\n    --tier-accent: #A8BDD6;\n    --tier-accent-hover: #8FA8C7;\n    --tier-accent-soft: #253042;\n    --tier-logo: #C8DAEE;\n    --tier-bar: #A8BDD6;\n    --tier-ink: #EEF3F9;\n    --tier-contrast-ink: #12151C;\n    --tier-muted: #A4B3C7;\n    --ground: #12151C;\n    --surface: #1D222D;\n    --raised: #262D3B;\n    --fg: #EEF3F9;\n    --dim: #A4B3C7;\n    --accent: #A8BDD6;\n    --accent-hover: #8FA8C7;\n    --accent-soft: #253042;\n    --accent-ink: #12151C;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"silver\"], [data-theme=\"dark\"] [data-tier=\"silver\"] {\n  --tier-bg: #12151C;\n  --tier-light: #181C25;\n  --tier-surface: #1D222D;\n  --tier-surface-soft: #262D3B;\n  --tier-accent: #A8BDD6;\n  --tier-accent-hover: #8FA8C7;\n  --tier-accent-soft: #253042;\n  --tier-logo: #C8DAEE;\n  --tier-bar: #A8BDD6;\n  --tier-ink: #EEF3F9;\n  --tier-contrast-ink: #12151C;\n  --tier-muted: #A4B3C7;\n  --ground: #12151C;\n  --surface: #1D222D;\n  --raised: #262D3B;\n  --fg: #EEF3F9;\n  --dim: #A4B3C7;\n  --accent: #A8BDD6;\n  --accent-hover: #8FA8C7;\n  --accent-soft: #253042;\n  --accent-ink: #12151C;\n}\n[data-tier=\"gold\"], [data-theme=\"light\"][data-tier=\"gold\"], [data-theme=\"light\"] [data-tier=\"gold\"] {\n  --tier-bg: #FBF5E2;\n  --tier-light: #FAF2DA;\n  --tier-surface: #FFF9E5;\n  --tier-surface-soft: #F8ECC4;\n  --tier-accent: #F0C63D;\n  --tier-accent-hover: #DFB224;\n  --tier-accent-soft: #FCEEB5;\n  --tier-logo: #8A5B00;\n  --tier-bar: #CF9312;\n  --tier-ink: #3B2806;\n  --tier-contrast-ink: #2C1D04;\n  --tier-muted: #664914;\n  --ground: #FBF5E2;\n  --surface: #FFF9E5;\n  --raised: #F8ECC4;\n  --fg: #3B2806;\n  --dim: #664914;\n  --accent: #F0C63D;\n  --accent-hover: #DFB224;\n  --accent-soft: #FCEEB5;\n  --accent-ink: #2C1D04;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"gold\"], :root:not([data-theme=\"light\"])[data-tier=\"gold\"] {\n    --tier-bg: #17130B;\n    --tier-light: #1F1A10;\n    --tier-surface: #251F13;\n    --tier-surface-soft: #312817;\n    --tier-accent: #F0C63D;\n    --tier-accent-hover: #DFB224;\n    --tier-accent-soft: #3A2E12;\n    --tier-logo: #F7D76B;\n    --tier-bar: #F0C63D;\n    --tier-ink: #FCF4DC;\n    --tier-contrast-ink: #17130B;\n    --tier-muted: #D4BE88;\n    --ground: #17130B;\n    --surface: #251F13;\n    --raised: #312817;\n    --fg: #FCF4DC;\n    --dim: #D4BE88;\n    --accent: #F0C63D;\n    --accent-hover: #DFB224;\n    --accent-soft: #3A2E12;\n    --accent-ink: #17130B;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"gold\"], [data-theme=\"dark\"] [data-tier=\"gold\"] {\n  --tier-bg: #17130B;\n  --tier-light: #1F1A10;\n  --tier-surface: #251F13;\n  --tier-surface-soft: #312817;\n  --tier-accent: #F0C63D;\n  --tier-accent-hover: #DFB224;\n  --tier-accent-soft: #3A2E12;\n  --tier-logo: #F7D76B;\n  --tier-bar: #F0C63D;\n  --tier-ink: #FCF4DC;\n  --tier-contrast-ink: #17130B;\n  --tier-muted: #D4BE88;\n  --ground: #17130B;\n  --surface: #251F13;\n  --raised: #312817;\n  --fg: #FCF4DC;\n  --dim: #D4BE88;\n  --accent: #F0C63D;\n  --accent-hover: #DFB224;\n  --accent-soft: #3A2E12;\n  --accent-ink: #17130B;\n}\n[data-tier=\"platinum\"], [data-theme=\"light\"][data-tier=\"platinum\"], [data-theme=\"light\"] [data-tier=\"platinum\"] {\n  --tier-bg: #ECF2FA;\n  --tier-light: #E7EFF8;\n  --tier-surface: #F0F6FD;\n  --tier-surface-soft: #E2ECF8;\n  --tier-accent: #7EB0EA;\n  --tier-accent-hover: #639BDD;\n  --tier-accent-soft: #D4E6FA;\n  --tier-logo: #315C94;\n  --tier-bar: #4873A8;\n  --tier-ink: #172336;\n  --tier-contrast-ink: #121D2E;\n  --tier-muted: #354B6B;\n  --ground: #ECF2FA;\n  --surface: #F0F6FD;\n  --raised: #E2ECF8;\n  --fg: #172336;\n  --dim: #354B6B;\n  --accent: #7EB0EA;\n  --accent-hover: #639BDD;\n  --accent-soft: #D4E6FA;\n  --accent-ink: #121D2E;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"platinum\"], :root:not([data-theme=\"light\"])[data-tier=\"platinum\"] {\n    --tier-bg: #0F1521;\n    --tier-light: #141D2D;\n    --tier-surface: #182336;\n    --tier-surface-soft: #202E46;\n    --tier-accent: #7EB0EA;\n    --tier-accent-hover: #639BDD;\n    --tier-accent-soft: #1C2E4A;\n    --tier-logo: #A9CDFA;\n    --tier-bar: #7EB0EA;\n    --tier-ink: #EDF3FC;\n    --tier-contrast-ink: #0F1521;\n    --tier-muted: #9FB5D4;\n    --ground: #0F1521;\n    --surface: #182336;\n    --raised: #202E46;\n    --fg: #EDF3FC;\n    --dim: #9FB5D4;\n    --accent: #7EB0EA;\n    --accent-hover: #639BDD;\n    --accent-soft: #1C2E4A;\n    --accent-ink: #0F1521;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"platinum\"], [data-theme=\"dark\"] [data-tier=\"platinum\"] {\n  --tier-bg: #0F1521;\n  --tier-light: #141D2D;\n  --tier-surface: #182336;\n  --tier-surface-soft: #202E46;\n  --tier-accent: #7EB0EA;\n  --tier-accent-hover: #639BDD;\n  --tier-accent-soft: #1C2E4A;\n  --tier-logo: #A9CDFA;\n  --tier-bar: #7EB0EA;\n  --tier-ink: #EDF3FC;\n  --tier-contrast-ink: #0F1521;\n  --tier-muted: #9FB5D4;\n  --ground: #0F1521;\n  --surface: #182336;\n  --raised: #202E46;\n  --fg: #EDF3FC;\n  --dim: #9FB5D4;\n  --accent: #7EB0EA;\n  --accent-hover: #639BDD;\n  --accent-soft: #1C2E4A;\n  --accent-ink: #0F1521;\n}\n[data-tier=\"diamond\"], [data-theme=\"light\"][data-tier=\"diamond\"], [data-theme=\"light\"] [data-tier=\"diamond\"] {\n  --tier-bg: #E9F4FA;\n  --tier-light: #E6F2FA;\n  --tier-surface: #ECF9FB;\n  --tier-surface-soft: #DFF4F7;\n  --tier-accent: #5AEAE2;\n  --tier-accent-hover: #3DD8D0;\n  --tier-accent-soft: #CCF8F5;\n  --tier-logo: #097570;\n  --tier-bar: #1EB5B0;\n  --tier-ink: #13162D;\n  --tier-contrast-ink: #13162D;\n  --tier-muted: #2A3958;\n  --ground: #E9F4FA;\n  --surface: #ECF9FB;\n  --raised: #DFF4F7;\n  --fg: #13162D;\n  --dim: #2A3958;\n  --accent: #5AEAE2;\n  --accent-hover: #3DD8D0;\n  --accent-soft: #CCF8F5;\n  --accent-ink: #13162D;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"diamond\"], :root:not([data-theme=\"light\"])[data-tier=\"diamond\"] {\n    --tier-bg: #0C141C;\n    --tier-light: #111C27;\n    --tier-surface: #142230;\n    --tier-surface-soft: #1B2D3E;\n    --tier-accent: #5AEAE2;\n    --tier-accent-hover: #3DD8D0;\n    --tier-accent-soft: #16353B;\n    --tier-logo: #7FF6EE;\n    --tier-bar: #5AEAE2;\n    --tier-ink: #ECF9FB;\n    --tier-contrast-ink: #0C141C;\n    --tier-muted: #99C5D4;\n    --ground: #0C141C;\n    --surface: #142230;\n    --raised: #1B2D3E;\n    --fg: #ECF9FB;\n    --dim: #99C5D4;\n    --accent: #5AEAE2;\n    --accent-hover: #3DD8D0;\n    --accent-soft: #16353B;\n    --accent-ink: #0C141C;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"diamond\"], [data-theme=\"dark\"] [data-tier=\"diamond\"] {\n  --tier-bg: #0C141C;\n  --tier-light: #111C27;\n  --tier-surface: #142230;\n  --tier-surface-soft: #1B2D3E;\n  --tier-accent: #5AEAE2;\n  --tier-accent-hover: #3DD8D0;\n  --tier-accent-soft: #16353B;\n  --tier-logo: #7FF6EE;\n  --tier-bar: #5AEAE2;\n  --tier-ink: #ECF9FB;\n  --tier-contrast-ink: #0C141C;\n  --tier-muted: #99C5D4;\n  --ground: #0C141C;\n  --surface: #142230;\n  --raised: #1B2D3E;\n  --fg: #ECF9FB;\n  --dim: #99C5D4;\n  --accent: #5AEAE2;\n  --accent-hover: #3DD8D0;\n  --accent-soft: #16353B;\n  --accent-ink: #0C141C;\n}\n:root {\n  --space-2: 2px;\n  --space-4: 4px;\n  --space-6: 6px;\n  --space-8: 8px;\n  --space-12: 12px;\n  --space-16: 16px;\n  --space-20: 20px;\n  --space-24: 24px;\n  --space-32: 32px;\n  --space-40: 40px;\n  --radius-20: 20px;\n  --radius-24: 24px;\n  --radius-28: 28px;\n  --radius-full: 999px;\n  --size-kbd: 24px;\n  --size-chip: 30px;\n  --size-sm: 34px;\n  --size-item: 38px;\n  --size-md: 42px;\n  --size-field: 46px;\n  --size-lg: 52px;\n  --size-touch: 48px;\n  --size-icon: 16px;\n  --size-icon-sm: 14px;\n  --size-icon-xs: 12px;\n  --size-dialog: 460px;\n  --size-scrollbar: 10px;\n  --dur-press: 140ms;\n  --dur-dropdown: 150ms;\n  --dur-hover: 160ms;\n  --dur-card: 240ms;\n  --dur-page: 240ms;\n  --dur-toast: 280ms;\n  --dur-nav-pill: 300ms;\n  --dur-wait: 300ms;\n  --dur-theme-bg: 420ms;\n  --dur-backdrop: 520ms;\n  --dur-foil-sheen: 650ms;\n  --dur-toast-life: 6000ms;\n  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);\n  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);\n  --ease: cubic-bezier(0.22, 1, 0.36, 1);\n  --scale-press: 0.97;\n  --scale-pop: 0.94;\n  --opacity-disabled: 0.55;\n  --z-sticky: 10;\n  --z-grain: 60;\n  --z-menu: 100;\n  --z-sheet: 200;\n  --z-dialog: 300;\n  --z-toast: 400;\n  --z-tooltip: 500;\n  --font-display: \"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif;\n  --font-sans: \"Space Grotesk\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Space Mono\", ui-monospace, SFMono-Regular, monospace;\n  --kr-bg: var(--ground);\n  --kr-surface: var(--surface);\n  --kr-surface-soft: var(--raised);\n  --kr-surface-elevated: var(--elevated);\n  --kr-ink: var(--fg);\n  --kr-muted: var(--dim);\n  --kr-outline: var(--outline);\n  --kr-shadow: var(--shadow);\n  --kr-crimson: var(--crimson);\n  --kr-crimson-ink: var(--crimson-ink);\n  --kr-poster-blue: var(--poster-blue);\n  --kr-poster-blue-deep: var(--poster-blue-deep);\n  --kr-danger-bg: var(--danger-bg);\n  --kr-skeleton: var(--skeleton);\n  --cosmic: var(--surface);\n}\n.display-56 { font-family: var(--font-display); font-size: 56px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; }\n.screen-42 { font-family: var(--font-display); font-size: 42px; line-height: 1.06; font-weight: 800; letter-spacing: -0.025em; }\n.section-28 { font-family: var(--font-display); font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; }\n.dialog-22 { font-family: var(--font-display); font-size: 22px; line-height: 1.18; font-weight: 700; letter-spacing: -0.015em; }\n.card-18 { font-family: var(--font-display); font-size: 18px; line-height: 1.24; font-weight: 700; letter-spacing: -0.01em; }\n.tile-15 { font-family: var(--font-display); font-size: 15px; line-height: 1.3; font-weight: 700; }\n.body-14 { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; font-weight: 500; }\n.small-13 { font-family: var(--font-sans); font-size: 13px; line-height: 1.45; font-weight: 500; }\n.caption-12 { font-family: var(--font-sans); font-size: 12px; line-height: 1.35; font-weight: 500; }\n.kbd-11 { font-family: var(--font-mono); font-size: 11px; line-height: 1; font-weight: 700; }\n.mono-label { font-family: var(--font-mono); font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }\n.mono-code { font-family: var(--font-mono); font-size: 12px; line-height: 1.4; font-weight: 700; }\n@font-face { font-family: \"Syne\"; src: url(\"fonts/Syne-Bold.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }\n@font-face { font-family: \"Syne\"; src: url(\"fonts/Syne-ExtraBold.woff2\") format(\"woff2\"); font-weight: 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-Bold-Cyrillic.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-Bold-Latin.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-ExtraBold-Cyrillic.woff2\") format(\"woff2\"); font-weight: 800; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-ExtraBold-Latin.woff2\") format(\"woff2\"); font-weight: 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }\n@font-face { font-family: \"Space Grotesk\"; src: url(\"fonts/SpaceGrotesk-Regular.woff2\") format(\"woff2\"); font-weight: 400; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Space Grotesk\"; src: url(\"fonts/SpaceGrotesk-Medium.woff2\") format(\"woff2\"); font-weight: 500; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Space Grotesk\"; src: url(\"fonts/SpaceGrotesk-Bold.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Space Mono\"; src: url(\"fonts/SpaceMono-Regular.woff2\") format(\"woff2\"); font-weight: 400; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Space Mono\"; src: url(\"fonts/SpaceMono-Bold.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; }",
+      "guide": "# Kockers Premium Street\n\n**Закон: общее напечатано, твоё наклеено.** Каталог, чужие отзывы, средние оценки и заводские настройки лежат плоско, как печать. То, что человек поставил, выбрал или написал, лежит сверху лаймовой наклейкой.\n\n**Граница.** Стиль для мест, где общее встречается с личным: каталоги, рейтинги, клубы, профили, настройки. Если на экране нет ничего личного или личное всё, наклеек на нём нет. Обложка и строка списка открываются без контура: им хватает подъёма под курсором.\n\n**Проверка.** Прищурься. Лаймом с белым краем должно светиться только то, что сделал этот человек. Чужая оценка в наклейке — ошибка.\n\n## 1. Три состояния\n\n| Что это | Как выглядит |\n| --- | --- |\n| Общее: карточка, средняя, ранг, чужой отзыв | Печать: плоско, без контура и тени |\n| Можно нажать: кнопка, вариант, поле | Контур 2 px цвета `fg`, тени нет |\n| Выбрано с завода | Заливка `fg`, текст `surface` |\n| Твоё: оценка, фильтр, отзыв, изменённая настройка | Наклейка: лайм, белый край 3 px, тёмный контур 2 px, тень без размытия, лёгкий наклон |\n\nНаклейку ставит атрибут `data-mine`. Вернулось заводское значение — наклейка отрывается.\n\n- Второй признак кроме цвета есть всегда: белый край и тень, слово «ты» у оценки на обложке, строка «Было: включено» в настройках.\n- Главная кнопка тоже лаймовая: после нажатия дело станет твоим. Белого края у неё нет, она ещё не наклеена.\n- В списке, где всё твоё, наклейки не нужны: там они ничего не отличают.\n\n## 2. Цвет и ранг\n\n- Лайм `accent` значит «твоё» или «станет твоим». Статусы, графики и ссылки им не красят.\n- Ранг красит бумагу: `ground`, `surface`, `raised`, `fg`, `dim`, `line`. Лайм от ранга не меняется, поэтому своё видно на любой бумаге.\n- `data-tier` ставь на `<html>` или на один блок: `unrated`, `dirt`, `bronze`, `silver`, `gold`, `platinum`, `diamond`. По баллу 1–25 ранг считает `Kockers.tier.fromScore`.\n- Сам ранг — плашка `t-tier-badge`: он общий, поэтому плоский.\n- `crimson` — кнопка удаления, `danger` — текст ошибки, `ok` — слово об исправности.\n\n## 3. Шрифт\n\n- **Unbounded** 700 и 800 — заголовки и числа оценок. Не мельче 13 px и не длиннее двух строк.\n- **Sofia Sans** 400 и 600 — всё остальное.\n- Экран 30/800, раздел 22/800, название 17/600, текст 16/400, подпись 14. Ярлыков капсом и моноширинным шрифтом нет.\n- Знака «₽» в обоих шрифтах нет, его рисует системный. Проверь его рядом с крупной ценой.\n\n## 4. Форма и размер\n\n- **Радиусы:** `8 px` флажок и клавиша · `12 px` обложка и клетка оценки · `20 px` меню, отзыв, многострочное поле · `24 px` карточка и таблица · `28 px` лист, диалог, экран · `999 px` кнопка, вариант, поле, метка.\n- **Высоты:** `24` клавиша · `30` метка · `36` малая кнопка · `40` вариант · `42` пункт меню · `44` под пальцем · `46` кнопка и поле · `54` крупная кнопка.\n- Под пальцем набор сам поднимает всё до 44. Чтобы показать телефон на компьютере, поставь `data-touch` на обёртку.\n- Между вариантами 14 px: соседняя наклейка шире на край и тень.\n- Скругление картинки внутри блока идёт за блоком.\n\n## 5. Иконки\n\nОдна форма, два состояния. Контур 2,75 px — печать, она же «можно нажать». После нажатия форма заливается лаймом и получает белый край: `data-stick` на кнопке делает это сам. Новую рисуй на сетке 24 × 24, замкнутой части дай класс `f`, она и зальётся.\n\n## 6. Движение, звук, отклик\n\n- Наклейка прилетает сверху и прижимается за 340 мс, отрывается за 220. Плашка сегмента едет за 280, бумага меняет цвет за 420.\n- Кнопка в покое без тени. Под курсором у главной и у удаления появляется тень, при нажатии кнопка сжимается до 0,96.\n- `Kockers.sound.on = true` включает шлепок при наклейке, шорох при отрыве и короткую вибрацию. До согласия человека тихо.\n- `prefers-reduced-motion` и класс `low-fx` ставят всё на место сразу.\n\n## 7. Голос\n\nГовори о деле человека, на «ты», без уличного жаргона: улица здесь в форме, а не в словах.\n\n| Обычно | Здесь |\n| --- | --- |\n| Спасибо за вашу оценку! | «Мы»: твоя оценка 9 |\n| Настройка изменена | Было: включено |\n| Удалить? Да / Нет | Удалить подборку? Оставить / Удалить |\n| Нет данных | На полке пусто |\n\nВсё, что человек поставил, можно вернуть из сообщения внизу: кнопка «Вернуть».\n\n## 8. Телефон\n\n- Нижняя панель 74 px с круглой «+», фильтры одной лентой, окна — лист снизу. Подробные нормы в `kit/docs/phone.md`, готовый экран — в рецепте `phone-section-screen`.\n- Лист закрывают сдвиг вниз за ручку, Escape, нажатие мимо и крестик.\n\n## 9. Экран по шагам\n\n1. Раздели содержимое на общее и личное. Общее сразу ложится печатью.\n2. Обведи контуром то, что нажимают.\n3. Выбери заводские значения и залей их тушью.\n4. Поставь `data-mine` там, где решил человек. Больше пяти наклеек рядом — покажи значение печатью или вынеси личное в отдельный список.\n5. Оставь одну лаймовую кнопку на экран.\n\n## 10. Запреты\n\n- Чужая или средняя оценка в наклейке, «Новинка» и «Хит» лаймом.\n- Тень у кнопки в покое: она обещает, что дело уже сделано.\n- Контур вокруг карточки, которую нельзя нажать.\n- Цветная полоска с одного бока блока.\n- Прямоугольная рамка фокуса вокруг подписи: она повторяет форму самого элемента.\n- Нативный список выбора и системная полоса прокрутки.\n- Бегущая строка, граффити, скотч, рваная бумага и другие картинки улицы.\n- Размытая тень, стекло, градиент.\n\n## 11. Передача\n\n- Подключи `tokens.css`, `kockers.css`, `kockers.js`, затем вызови `Kockers.keys()`, `theme.follow()`, `tips()`, `mountIcons()` и `mine()`. Последний сравнивает значения с заводскими и сам ставит наклейки. Заводское отличается от разметки — запиши его в `data-default`.\n- В React `mine()` не нужен: у компонентов есть `factory` или `mine`.\n- С Tailwind 4 подключай `tailwind.css`, свои классы держи в `@layer components`.\n- В высокой контрастности своё закрашено системным цветом выбора.\n- Готовые экраны — в книге стиля: каталог, настройки, клуб, подборка.",
+      "tokensCss": ":root, [data-theme=\"light\"] {\n  --ground: #DBE4FB;\n  --surface: #FFFFFF;\n  --raised: #EAF0FF;\n  --fg: #0B1536;\n  --dim: #44537F;\n  --line: #C6D2F0;\n  --accent: #32E05B;\n  --accent-ink: #0B1536;\n  --cut: #FFFFFF;\n  --shadow: #0B1536;\n  --crimson: #FF6A9F;\n  --danger: #9C1044;\n  --ok: #0A5227;\n  --scrim: rgba(6, 13, 38, 0.6);\n  --tier-accent: #C6D2F0;\n  --tier-accent-ink: #0B1536;\n  --sh-mine: 0 0 0 2px var(--accent-ink), 5px 5px 0 2px var(--shadow);\n  --sh-mine-sm: 0 0 0 2px var(--accent-ink), 3px 3px 0 2px var(--shadow);\n  --sh-lift: 4px 4px 0 var(--shadow);\n  color-scheme: light;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) {\n    --ground: #0A1330;\n    --surface: #1638AE;\n    --raised: #2347C4;\n    --fg: #FFFFFF;\n    --dim: #CFDAFF;\n    --line: #4D6BD6;\n    --accent: #3DF066;\n    --accent-ink: #0B1536;\n    --cut: #FFFFFF;\n    --shadow: #060D26;\n    --crimson: #FF6A9F;\n    --danger: #FFDCE7;\n    --ok: #B4F7C6;\n    --scrim: rgba(6, 13, 38, 0.72);\n    --tier-accent: #C6D2F0;\n    --tier-accent-ink: #0B1536;\n    --sh-mine: 0 0 0 2px var(--accent-ink), 5px 5px 0 2px var(--shadow);\n    --sh-mine-sm: 0 0 0 2px var(--accent-ink), 3px 3px 0 2px var(--shadow);\n    --sh-lift: 4px 4px 0 var(--shadow);\n    color-scheme: dark;\n  }\n}\n[data-theme=\"dark\"] {\n  --ground: #0A1330;\n  --surface: #1638AE;\n  --raised: #2347C4;\n  --fg: #FFFFFF;\n  --dim: #CFDAFF;\n  --line: #4D6BD6;\n  --accent: #3DF066;\n  --accent-ink: #0B1536;\n  --cut: #FFFFFF;\n  --shadow: #060D26;\n  --crimson: #FF6A9F;\n  --danger: #FFDCE7;\n  --ok: #B4F7C6;\n  --scrim: rgba(6, 13, 38, 0.72);\n  --tier-accent: #C6D2F0;\n  --tier-accent-ink: #0B1536;\n  --sh-mine: 0 0 0 2px var(--accent-ink), 5px 5px 0 2px var(--shadow);\n  --sh-mine-sm: 0 0 0 2px var(--accent-ink), 3px 3px 0 2px var(--shadow);\n  --sh-lift: 4px 4px 0 var(--shadow);\n  color-scheme: dark;\n}\n[data-tier=\"unrated\"], [data-theme=\"light\"][data-tier=\"unrated\"], [data-theme=\"light\"] [data-tier=\"unrated\"] {\n  --ground: #DBE4FB;\n  --surface: #FFFFFF;\n  --raised: #EAF0FF;\n  --fg: #0B1536;\n  --dim: #44537F;\n  --line: #C6D2F0;\n  --tier-accent: #C6D2F0;\n  --tier-accent-ink: #0B1536;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"unrated\"], :root:not([data-theme=\"light\"])[data-tier=\"unrated\"] {\n    --ground: #0A1330;\n    --surface: #1638AE;\n    --raised: #2347C4;\n    --fg: #FFFFFF;\n    --dim: #CFDAFF;\n    --line: #4D6BD6;\n    --tier-accent: #C6D2F0;\n    --tier-accent-ink: #0B1536;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"unrated\"], [data-theme=\"dark\"] [data-tier=\"unrated\"] {\n  --ground: #0A1330;\n  --surface: #1638AE;\n  --raised: #2347C4;\n  --fg: #FFFFFF;\n  --dim: #CFDAFF;\n  --line: #4D6BD6;\n  --tier-accent: #C6D2F0;\n  --tier-accent-ink: #0B1536;\n}\n[data-tier=\"dirt\"], [data-theme=\"light\"][data-tier=\"dirt\"], [data-theme=\"light\"] [data-tier=\"dirt\"] {\n  --ground: #E2CFB9;\n  --surface: #FFFBF6;\n  --raised: #F3E8DB;\n  --fg: #2E2015;\n  --dim: #5F4834;\n  --line: #DCC9B3;\n  --tier-accent: #B89574;\n  --tier-accent-ink: #24170D;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"dirt\"], :root:not([data-theme=\"light\"])[data-tier=\"dirt\"] {\n    --ground: #1C130C;\n    --surface: #5E3F27;\n    --raised: #6E4C32;\n    --fg: #FFFFFF;\n    --dim: #F0DECD;\n    --line: #917054;\n    --tier-accent: #C4A07E;\n    --tier-accent-ink: #24170D;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"dirt\"], [data-theme=\"dark\"] [data-tier=\"dirt\"] {\n  --ground: #1C130C;\n  --surface: #5E3F27;\n  --raised: #6E4C32;\n  --fg: #FFFFFF;\n  --dim: #F0DECD;\n  --line: #917054;\n  --tier-accent: #C4A07E;\n  --tier-accent-ink: #24170D;\n}\n[data-tier=\"bronze\"], [data-theme=\"light\"][data-tier=\"bronze\"], [data-theme=\"light\"] [data-tier=\"bronze\"] {\n  --ground: #F4CBA6;\n  --surface: #FFFBF7;\n  --raised: #FCE9D8;\n  --fg: #3D2212;\n  --dim: #6E4326;\n  --line: #EFCFB4;\n  --tier-accent: #E2925A;\n  --tier-accent-ink: #2E1608;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"bronze\"], :root:not([data-theme=\"light\"])[data-tier=\"bronze\"] {\n    --ground: #210F06;\n    --surface: #853B12;\n    --raised: #984717;\n    --fg: #FFFFFF;\n    --dim: #FFE3D0;\n    --line: #BC6E3F;\n    --tier-accent: #EBA06B;\n    --tier-accent-ink: #2E1608;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"bronze\"], [data-theme=\"dark\"] [data-tier=\"bronze\"] {\n  --ground: #210F06;\n  --surface: #853B12;\n  --raised: #984717;\n  --fg: #FFFFFF;\n  --dim: #FFE3D0;\n  --line: #BC6E3F;\n  --tier-accent: #EBA06B;\n  --tier-accent-ink: #2E1608;\n}\n[data-tier=\"silver\"], [data-theme=\"light\"][data-tier=\"silver\"], [data-theme=\"light\"] [data-tier=\"silver\"] {\n  --ground: #D3DAE3;\n  --surface: #FFFFFF;\n  --raised: #EDF1F6;\n  --fg: #1F2A3A;\n  --dim: #4A586C;\n  --line: #CBD4DF;\n  --tier-accent: #A8BDD6;\n  --tier-accent-ink: #1F2A3A;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"silver\"], :root:not([data-theme=\"light\"])[data-tier=\"silver\"] {\n    --ground: #10151C;\n    --surface: #435468;\n    --raised: #4F6178;\n    --fg: #FFFFFF;\n    --dim: #E6EDF5;\n    --line: #73869D;\n    --tier-accent: #C2D2E5;\n    --tier-accent-ink: #1F2A3A;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"silver\"], [data-theme=\"dark\"] [data-tier=\"silver\"] {\n  --ground: #10151C;\n  --surface: #435468;\n  --raised: #4F6178;\n  --fg: #FFFFFF;\n  --dim: #E6EDF5;\n  --line: #73869D;\n  --tier-accent: #C2D2E5;\n  --tier-accent-ink: #1F2A3A;\n}\n[data-tier=\"gold\"], [data-theme=\"light\"][data-tier=\"gold\"], [data-theme=\"light\"] [data-tier=\"gold\"] {\n  --ground: #FBDF7E;\n  --surface: #FFFDF5;\n  --raised: #FFF3C9;\n  --fg: #3B2806;\n  --dim: #66501C;\n  --line: #F0DC9A;\n  --tier-accent: #F0C63D;\n  --tier-accent-ink: #3B2806;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"gold\"], :root:not([data-theme=\"light\"])[data-tier=\"gold\"] {\n    --ground: #1E1502;\n    --surface: #735100;\n    --raised: #825E05;\n    --fg: #FFFFFF;\n    --dim: #FFEFC4;\n    --line: #A67E1F;\n    --tier-accent: #F7D254;\n    --tier-accent-ink: #3B2806;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"gold\"], [data-theme=\"dark\"] [data-tier=\"gold\"] {\n  --ground: #1E1502;\n  --surface: #735100;\n  --raised: #825E05;\n  --fg: #FFFFFF;\n  --dim: #FFEFC4;\n  --line: #A67E1F;\n  --tier-accent: #F7D254;\n  --tier-accent-ink: #3B2806;\n}\n[data-tier=\"platinum\"], [data-theme=\"light\"][data-tier=\"platinum\"], [data-theme=\"light\"] [data-tier=\"platinum\"] {\n  --ground: #B5D5FA;\n  --surface: #FFFFFF;\n  --raised: #E3F0FF;\n  --fg: #12243D;\n  --dim: #3D5577;\n  --line: #BCD7F5;\n  --tier-accent: #7EB0EA;\n  --tier-accent-ink: #12243D;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"platinum\"], :root:not([data-theme=\"light\"])[data-tier=\"platinum\"] {\n    --ground: #071627;\n    --surface: #1A5C9C;\n    --raised: #1D66AC;\n    --fg: #FFFFFF;\n    --dim: #E0EEFF;\n    --line: #4A8AC8;\n    --tier-accent: #9CC6F5;\n    --tier-accent-ink: #12243D;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"platinum\"], [data-theme=\"dark\"] [data-tier=\"platinum\"] {\n  --ground: #071627;\n  --surface: #1A5C9C;\n  --raised: #1D66AC;\n  --fg: #FFFFFF;\n  --dim: #E0EEFF;\n  --line: #4A8AC8;\n  --tier-accent: #9CC6F5;\n  --tier-accent-ink: #12243D;\n}\n[data-tier=\"diamond\"], [data-theme=\"light\"][data-tier=\"diamond\"], [data-theme=\"light\"] [data-tier=\"diamond\"] {\n  --ground: #A5EBE4;\n  --surface: #FBFFFF;\n  --raised: #DDF8F5;\n  --fg: #0A2B2E;\n  --dim: #2F5C5F;\n  --line: #B0E6E1;\n  --tier-accent: #5AEAE2;\n  --tier-accent-ink: #0A2B2E;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) [data-tier=\"diamond\"], :root:not([data-theme=\"light\"])[data-tier=\"diamond\"] {\n    --ground: #04191C;\n    --surface: #0B6068;\n    --raised: #0D6A73;\n    --fg: #FFFFFF;\n    --dim: #D8F9F6;\n    --line: #3A9099;\n    --tier-accent: #5AEAE2;\n    --tier-accent-ink: #0A2B2E;\n  }\n}\n[data-theme=\"dark\"][data-tier=\"diamond\"], [data-theme=\"dark\"] [data-tier=\"diamond\"] {\n  --ground: #04191C;\n  --surface: #0B6068;\n  --raised: #0D6A73;\n  --fg: #FFFFFF;\n  --dim: #D8F9F6;\n  --line: #3A9099;\n  --tier-accent: #5AEAE2;\n  --tier-accent-ink: #0A2B2E;\n}\n:root {\n  --space-2: 2px;\n  --space-4: 4px;\n  --space-6: 6px;\n  --space-8: 8px;\n  --space-12: 12px;\n  --space-16: 16px;\n  --space-20: 20px;\n  --space-24: 24px;\n  --space-32: 32px;\n  --space-40: 40px;\n  --radius-8: 8px;\n  --radius-12: 12px;\n  --radius-20: 20px;\n  --radius-24: 24px;\n  --radius-28: 28px;\n  --radius-full: 999px;\n  --size-kbd: 24px;\n  --size-chip: 30px;\n  --size-sm: 36px;\n  --size-opt: 40px;\n  --size-item: 42px;\n  --size-touch: 44px;\n  --size-md: 46px;\n  --size-field: 46px;\n  --size-lg: 54px;\n  --size-icon: 20px;\n  --size-icon-sm: 16px;\n  --size-dialog: 420px;\n  --size-scrollbar: 10px;\n  --dur-press: 140ms;\n  --dur-menu: 150ms;\n  --dur-hover: 160ms;\n  --dur-peel: 220ms;\n  --dur-move: 280ms;\n  --dur-stick: 340ms;\n  --dur-sheet: 300ms;\n  --dur-paper: 420ms;\n  --dur-wait: 300ms;\n  --dur-toast-life: 6000ms;\n  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);\n  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);\n  --z-sticky: 10;\n  --z-menu: 100;\n  --z-sheet: 200;\n  --z-dialog: 300;\n  --z-toast: 400;\n  --z-tooltip: 500;\n  --font-display: \"Unbounded\", ui-sans-serif, system-ui, sans-serif;\n  --font-sans: \"Sofia Sans\", \"Segoe UI\", system-ui, sans-serif;\n  --font-mono: \"Cascadia Mono\", Consolas, ui-monospace, monospace;\n}\n.display-44 { font-family: var(--font-display); font-size: 44px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; }\n.screen-30 { font-family: var(--font-display); font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }\n.section-22 { font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }\n.num-30 { font-family: var(--font-display); font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }\n.num-15 { font-family: var(--font-display); font-size: 15px; line-height: 1.2; font-weight: 700; }\n.title-17 { font-family: var(--font-sans); font-size: 17px; line-height: 1.25; font-weight: 600; }\n.body-16 { font-family: var(--font-sans); font-size: 16px; line-height: 1.45; font-weight: 400; }\n.label-15 { font-family: var(--font-sans); font-size: 15px; line-height: 1.3; font-weight: 600; }\n.small-14 { font-family: var(--font-sans); font-size: 14px; line-height: 1.35; font-weight: 400; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-Bold-Cyrillic.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-Bold-Latin.woff2\") format(\"woff2\"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-ExtraBold-Cyrillic.woff2\") format(\"woff2\"); font-weight: 800; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }\n@font-face { font-family: \"Unbounded\"; src: url(\"fonts/Unbounded-ExtraBold-Latin.woff2\") format(\"woff2\"); font-weight: 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }\n@font-face { font-family: \"Sofia Sans\"; src: url(\"fonts/SofiaSans.woff2\") format(\"woff2\"); font-weight: 1 1000; font-style: normal; font-display: swap; }",
       "tokensJson": {
         "name": "Kockers Premium Street",
-        "version": 1,
+        "version": 2,
         "color": {
           "themes": [
             {
@@ -2602,74 +2603,50 @@
             {
               "name": "ground",
               "value": {
-                "light": "#F3F6FF",
+                "light": "#DBE4FB",
                 "dark": "#0A1330"
               },
-              "usage": "Фон страницы (холодная постерная бумага в светлой теме и глубокий кобальт в тёмной)."
+              "usage": "Страница под листами. Её красит ранг."
             },
             {
               "name": "surface",
               "value": {
                 "light": "#FFFFFF",
-                "dark": "#101D47"
+                "dark": "#1638AE"
               },
-              "usage": "Основная поверхность карточки, модалки, поля ввода и меню."
+              "usage": "Лист: экран, меню, диалог, поле."
             },
             {
               "name": "raised",
               "value": {
-                "light": "#E6EEFF",
-                "dark": "#16265C"
+                "light": "#EAF0FF",
+                "dark": "#2347C4"
               },
-              "usage": "Мягкая вторичная поверхность, трек скроллбара, подложка чипа и дорожка ползунка."
-            },
-            {
-              "name": "elevated",
-              "value": {
-                "light": "#FFFFFF",
-                "dark": "#1B2F6E"
-              },
-              "usage": "Приподнятая поверхность поля в фокусе и активного элемента поверх карточки."
+              "usage": "Печатный блок на листе: карточка, отзыв, сообщение собеседника."
             },
             {
               "name": "fg",
               "value": {
                 "light": "#0B1536",
-                "dark": "#F5F8FF"
+                "dark": "#FFFFFF"
               },
-              "usage": "Основной текст, заголовки и иконки."
+              "usage": "Текст и контур 2 px у всего, что нажимается."
             },
             {
               "name": "dim",
               "value": {
-                "light": "#33457A",
-                "dark": "#A8B9E8"
+                "light": "#44537F",
+                "dark": "#CFDAFF"
               },
-              "usage": "Вторичный текст, подписи, метаданные и плейсхолдеры."
-            },
-            {
-              "name": "outline",
-              "value": {
-                "light": "#0B1536",
-                "dark": "rgba(245, 248, 255, 0.28)"
-              },
-              "usage": "Обязательная 2px тушевая обводка всех поверхностей и контролов со всех четырёх сторон."
-            },
-            {
-              "name": "shadow",
-              "value": {
-                "light": "#0B1536",
-                "dark": "#040818"
-              },
-              "usage": "Цвет жёсткой офсетной тени без размытия."
+              "usage": "Второстепенный текст."
             },
             {
               "name": "line",
               "value": {
-                "light": "#0B1536",
-                "dark": "#2B3D75"
+                "light": "#C6D2F0",
+                "dark": "#4D6BD6"
               },
-              "usage": "Разделители внутри меню, таблиц и списков."
+              "usage": "Тонкая линия между строками, дорожка ползунка, недоступная кнопка."
             },
             {
               "name": "accent",
@@ -2677,874 +2654,355 @@
                 "light": "#32E05B",
                 "dark": "#3DF066"
               },
-              "usage": "Кислотный лаймовый акцент базовой темы (переопределяется активным рангом [data-tier])."
-            },
-            {
-              "name": "accent-hover",
-              "value": {
-                "light": "#22CC4B",
-                "dark": "#2AD953"
-              },
-              "usage": "Наведение на акцентную кнопку и бегунок скроллбара."
-            },
-            {
-              "name": "accent-soft",
-              "value": {
-                "light": "#D9FCE2",
-                "dark": "#113826"
-              },
-              "usage": "Мягкий фон активного чипа, тега и подсветки опции."
+              "usage": "Лайм: твоё или то, что станет твоим по нажатию. От ранга не зависит."
             },
             {
               "name": "accent-ink",
               "value": {
                 "light": "#0B1536",
-                "dark": "#08112B"
+                "dark": "#0B1536"
               },
-              "usage": "Контрастный текст и иконка поверх заливок accent и crimson."
+              "usage": "Текст и контур на лайме, розовом и цвете ранга."
+            },
+            {
+              "name": "cut",
+              "value": {
+                "light": "#FFFFFF",
+                "dark": "#FFFFFF"
+              },
+              "usage": "Белый край наклейки, одинаковый в обеих темах."
+            },
+            {
+              "name": "shadow",
+              "value": {
+                "light": "#0B1536",
+                "dark": "#060D26"
+              },
+              "usage": "Твёрдая тень наклейки и кнопки под курсором."
             },
             {
               "name": "crimson",
               "value": {
-                "light": "#FF4D8D",
-                "dark": "#FF5C97"
+                "light": "#FF6A9F",
+                "dark": "#FF6A9F"
               },
-              "usage": "Вторичный постерный акцент — штампы, лайки, выделения."
-            },
-            {
-              "name": "crimson-ink",
-              "value": {
-                "light": "#D9266B",
-                "dark": "#FF78AA"
-              },
-              "usage": "Читаемый текстовый оттенок кримсона на светлых и тёмных карточках."
-            },
-            {
-              "name": "poster-blue",
-              "value": {
-                "light": "#1646CE",
-                "dark": "#1239B0"
-              },
-              "usage": "Постерный кобальт для промо-плашек, баннеров и графики."
-            },
-            {
-              "name": "poster-blue-deep",
-              "value": {
-                "light": "#0F34A3",
-                "dark": "#091B5C"
-              },
-              "usage": "Глубокий кобальт для контрастных подложек и теней постера."
+              "usage": "Заливка кнопки удаления."
             },
             {
               "name": "danger",
               "value": {
-                "light": "#D9266B",
-                "dark": "#FF5C97"
+                "light": "#9C1044",
+                "dark": "#FFDCE7"
               },
-              "usage": "Ошибки валидации, удаление и опасные действия."
-            },
-            {
-              "name": "danger-ink",
-              "value": {
-                "light": "#FFFFFF",
-                "dark": "#08112B"
-              },
-              "usage": "Текст и иконка на заливке danger."
-            },
-            {
-              "name": "danger-bg",
-              "value": {
-                "light": "#FFE2EC",
-                "dark": "#3E142B"
-              },
-              "usage": "Мягкий фон баннера ошибки и предупреждения."
+              "usage": "Текст ошибки и контур поля с ошибкой."
             },
             {
               "name": "ok",
               "value": {
-                "light": "#22CC4B",
-                "dark": "#3DF066"
+                "light": "#0A5227",
+                "dark": "#B4F7C6"
               },
-              "usage": "Статус готовности, подтверждения и успешного действия."
-            },
-            {
-              "name": "ok-ink",
-              "value": {
-                "light": "#0B1536",
-                "dark": "#08112B"
-              },
-              "usage": "Текст на заливке статуса ok."
-            },
-            {
-              "name": "skeleton",
-              "value": {
-                "light": "#D7E2FF",
-                "dark": "#1B2D66"
-              },
-              "usage": "Заливка скелета загрузки."
+              "usage": "Слово об исправности."
             },
             {
               "name": "scrim",
               "value": {
-                "light": "rgba(11, 21, 54, 0.56)",
-                "dark": "rgba(4, 8, 24, 0.78)"
+                "light": "rgba(6, 13, 38, 0.6)",
+                "dark": "rgba(6, 13, 38, 0.72)"
               },
-              "usage": "Подложка модального диалога и шторки."
-            },
-            {
-              "name": "tier-bg",
-              "value": {
-                "light": "#F3F6FF",
-                "dark": "#0A1330"
-              },
-              "usage": "Фон экрана активного ранга."
-            },
-            {
-              "name": "tier-light",
-              "value": {
-                "light": "#E6EEFF",
-                "dark": "#101D47"
-              },
-              "usage": "Вторичная подложка активного ранга."
-            },
-            {
-              "name": "tier-surface",
-              "value": {
-                "light": "#FFFFFF",
-                "dark": "#101D47"
-              },
-              "usage": "Поверхность карточки активного ранга."
-            },
-            {
-              "name": "tier-surface-soft",
-              "value": {
-                "light": "#E6EEFF",
-                "dark": "#16265C"
-              },
-              "usage": "Мягкая подложка внутри карточки ранга."
+              "usage": "Подложка под диалогом и листом."
             },
             {
               "name": "tier-accent",
               "value": {
-                "light": "#32E05B",
-                "dark": "#3DF066"
+                "light": "#C6D2F0",
+                "dark": "#C6D2F0"
               },
-              "usage": "Главный акцент активного ранга."
+              "usage": "Плашка ранга."
             },
             {
-              "name": "tier-accent-hover",
-              "value": {
-                "light": "#22CC4B",
-                "dark": "#2AD953"
-              },
-              "usage": "Наведение на акцент активного ранга."
-            },
-            {
-              "name": "tier-accent-soft",
-              "value": {
-                "light": "#D9FCE2",
-                "dark": "#113826"
-              },
-              "usage": "Мягкая тонировка активного ранга."
-            },
-            {
-              "name": "tier-logo",
-              "value": {
-                "light": "#FF4D8D",
-                "dark": "#FF5C97"
-              },
-              "usage": "Цвет метки/штампа активного ранга."
-            },
-            {
-              "name": "tier-bar",
-              "value": {
-                "light": "#32E05B",
-                "dark": "#3DF066"
-              },
-              "usage": "Цвет полос прогресса и шкал активного ранга."
-            },
-            {
-              "name": "tier-ink",
+              "name": "tier-accent-ink",
               "value": {
                 "light": "#0B1536",
-                "dark": "#F5F8FF"
+                "dark": "#0B1536"
               },
-              "usage": "Основной текст в теме активного ранга."
-            },
-            {
-              "name": "tier-contrast-ink",
-              "value": {
-                "light": "#0B1536",
-                "dark": "#08112B"
-              },
-              "usage": "Контрастный текст поверх заливки tier-accent."
-            },
-            {
-              "name": "tier-muted",
-              "value": {
-                "light": "#33457A",
-                "dark": "#A8B9E8"
-              },
-              "usage": "Вторичный текст в теме активного ранга."
+              "usage": "Текст на плашке ранга."
             }
-          ],
-          "aliases": {
-            "tokens": {
-              "kr-bg": "ground",
-              "kr-surface": "surface",
-              "kr-surface-soft": "raised",
-              "kr-surface-elevated": "elevated",
-              "kr-ink": "fg",
-              "kr-muted": "dim",
-              "kr-outline": "outline",
-              "kr-shadow": "shadow",
-              "kr-crimson": "crimson",
-              "kr-crimson-ink": "crimson-ink",
-              "kr-poster-blue": "poster-blue",
-              "kr-poster-blue-deep": "poster-blue-deep",
-              "kr-danger-bg": "danger-bg",
-              "kr-skeleton": "skeleton",
-              "cosmic": "surface"
-            }
-          }
+          ]
         },
         "tiers": {
           "default": "unrated",
           "items": [
             {
               "id": "unrated",
-              "name": "Unrated",
+              "name": "Без оценки",
               "range": "—",
               "tokens": {
-                "tier-bg": {
-                  "light": "#F3F6FF",
-                  "dark": "#0A1330"
-                },
-                "tier-light": {
-                  "light": "#E6EEFF",
-                  "dark": "#101D47"
-                },
-                "tier-surface": {
-                  "light": "#FFFFFF",
-                  "dark": "#101D47"
-                },
-                "tier-surface-soft": {
-                  "light": "#E6EEFF",
-                  "dark": "#16265C"
-                },
-                "tier-accent": {
-                  "light": "#32E05B",
-                  "dark": "#3DF066"
-                },
-                "tier-accent-hover": {
-                  "light": "#22CC4B",
-                  "dark": "#2AD953"
-                },
-                "tier-accent-soft": {
-                  "light": "#D9FCE2",
-                  "dark": "#113826"
-                },
-                "tier-logo": {
-                  "light": "#FF4D8D",
-                  "dark": "#FF5C97"
-                },
-                "tier-bar": {
-                  "light": "#32E05B",
-                  "dark": "#3DF066"
-                },
-                "tier-ink": {
-                  "light": "#0B1536",
-                  "dark": "#F5F8FF"
-                },
-                "tier-contrast-ink": {
-                  "light": "#0B1536",
-                  "dark": "#08112B"
-                },
-                "tier-muted": {
-                  "light": "#33457A",
-                  "dark": "#A8B9E8"
-                },
                 "ground": {
-                  "light": "#F3F6FF",
+                  "light": "#DBE4FB",
                   "dark": "#0A1330"
                 },
                 "surface": {
                   "light": "#FFFFFF",
-                  "dark": "#101D47"
+                  "dark": "#1638AE"
                 },
                 "raised": {
-                  "light": "#E6EEFF",
-                  "dark": "#16265C"
+                  "light": "#EAF0FF",
+                  "dark": "#2347C4"
                 },
                 "fg": {
                   "light": "#0B1536",
-                  "dark": "#F5F8FF"
+                  "dark": "#FFFFFF"
                 },
                 "dim": {
-                  "light": "#33457A",
-                  "dark": "#A8B9E8"
+                  "light": "#44537F",
+                  "dark": "#CFDAFF"
                 },
-                "accent": {
-                  "light": "#32E05B",
-                  "dark": "#3DF066"
+                "line": {
+                  "light": "#C6D2F0",
+                  "dark": "#4D6BD6"
                 },
-                "accent-hover": {
-                  "light": "#22CC4B",
-                  "dark": "#2AD953"
+                "tier-accent": {
+                  "light": "#C6D2F0",
+                  "dark": "#C6D2F0"
                 },
-                "accent-soft": {
-                  "light": "#D9FCE2",
-                  "dark": "#113826"
-                },
-                "accent-ink": {
+                "tier-accent-ink": {
                   "light": "#0B1536",
-                  "dark": "#08112B"
+                  "dark": "#0B1536"
                 }
               }
             },
             {
               "id": "dirt",
-              "name": "Dirt (T-06)",
+              "name": "Грязь",
               "range": "1.00–5.99",
               "tokens": {
-                "tier-bg": {
-                  "light": "#F2EAE1",
-                  "dark": "#15120F"
+                "ground": {
+                  "light": "#E2CFB9",
+                  "dark": "#1C130C"
                 },
-                "tier-light": {
-                  "light": "#ECE2D7",
-                  "dark": "#1D1915"
+                "surface": {
+                  "light": "#FFFBF6",
+                  "dark": "#5E3F27"
                 },
-                "tier-surface": {
-                  "light": "#F7F1EA",
-                  "dark": "#231E19"
+                "raised": {
+                  "light": "#F3E8DB",
+                  "dark": "#6E4C32"
                 },
-                "tier-surface-soft": {
-                  "light": "#E8DCCF",
-                  "dark": "#2F2821"
+                "fg": {
+                  "light": "#2E2015",
+                  "dark": "#FFFFFF"
+                },
+                "dim": {
+                  "light": "#5F4834",
+                  "dark": "#F0DECD"
+                },
+                "line": {
+                  "light": "#DCC9B3",
+                  "dark": "#917054"
                 },
                 "tier-accent": {
                   "light": "#B89574",
                   "dark": "#C4A07E"
                 },
-                "tier-accent-hover": {
-                  "light": "#A37F5D",
-                  "dark": "#AE8967"
-                },
-                "tier-accent-soft": {
-                  "light": "#E2D1BF",
-                  "dark": "#342A20"
-                },
-                "tier-logo": {
-                  "light": "#6E4D32",
-                  "dark": "#D6B89A"
-                },
-                "tier-bar": {
-                  "light": "#73533A",
-                  "dark": "#C4A07E"
-                },
-                "tier-ink": {
-                  "light": "#2E2015",
-                  "dark": "#F2EAE1"
-                },
-                "tier-contrast-ink": {
+                "tier-accent-ink": {
                   "light": "#24170D",
-                  "dark": "#15120F"
-                },
-                "tier-muted": {
-                  "light": "#594230",
-                  "dark": "#BBA997"
-                },
-                "ground": {
-                  "light": "#F2EAE1",
-                  "dark": "#15120F"
-                },
-                "surface": {
-                  "light": "#F7F1EA",
-                  "dark": "#231E19"
-                },
-                "raised": {
-                  "light": "#E8DCCF",
-                  "dark": "#2F2821"
-                },
-                "fg": {
-                  "light": "#2E2015",
-                  "dark": "#F2EAE1"
-                },
-                "dim": {
-                  "light": "#594230",
-                  "dark": "#BBA997"
-                },
-                "accent": {
-                  "light": "#B89574",
-                  "dark": "#C4A07E"
-                },
-                "accent-hover": {
-                  "light": "#A37F5D",
-                  "dark": "#AE8967"
-                },
-                "accent-soft": {
-                  "light": "#E2D1BF",
-                  "dark": "#342A20"
-                },
-                "accent-ink": {
-                  "light": "#24170D",
-                  "dark": "#15120F"
+                  "dark": "#24170D"
                 }
               }
             },
             {
               "id": "bronze",
-              "name": "Bronze (T-05)",
+              "name": "Бронза",
               "range": "6.00–10.99",
               "tokens": {
-                "tier-bg": {
-                  "light": "#FAF0E6",
-                  "dark": "#18110D"
-                },
-                "tier-light": {
-                  "light": "#F7E9DC",
-                  "dark": "#211812"
-                },
-                "tier-surface": {
-                  "light": "#FDF5ED",
-                  "dark": "#271C15"
-                },
-                "tier-surface-soft": {
-                  "light": "#F2DEC9",
-                  "dark": "#34251C"
-                },
-                "tier-accent": {
-                  "light": "#D9945E",
-                  "dark": "#E09B64"
-                },
-                "tier-accent-hover": {
-                  "light": "#C57D46",
-                  "dark": "#C98249"
-                },
-                "tier-accent-soft": {
-                  "light": "#F3D7BE",
-                  "dark": "#3C2518"
-                },
-                "tier-logo": {
-                  "light": "#944D22",
-                  "dark": "#EBB07F"
-                },
-                "tier-bar": {
-                  "light": "#A85F32",
-                  "dark": "#E09B64"
-                },
-                "tier-ink": {
-                  "light": "#3D2212",
-                  "dark": "#FBF0E6"
-                },
-                "tier-contrast-ink": {
-                  "light": "#2A1508",
-                  "dark": "#18110D"
-                },
-                "tier-muted": {
-                  "light": "#693F26",
-                  "dark": "#D1A98C"
-                },
                 "ground": {
-                  "light": "#FAF0E6",
-                  "dark": "#18110D"
+                  "light": "#F4CBA6",
+                  "dark": "#210F06"
                 },
                 "surface": {
-                  "light": "#FDF5ED",
-                  "dark": "#271C15"
+                  "light": "#FFFBF7",
+                  "dark": "#853B12"
                 },
                 "raised": {
-                  "light": "#F2DEC9",
-                  "dark": "#34251C"
+                  "light": "#FCE9D8",
+                  "dark": "#984717"
                 },
                 "fg": {
                   "light": "#3D2212",
-                  "dark": "#FBF0E6"
+                  "dark": "#FFFFFF"
                 },
                 "dim": {
-                  "light": "#693F26",
-                  "dark": "#D1A98C"
+                  "light": "#6E4326",
+                  "dark": "#FFE3D0"
                 },
-                "accent": {
-                  "light": "#D9945E",
-                  "dark": "#E09B64"
+                "line": {
+                  "light": "#EFCFB4",
+                  "dark": "#BC6E3F"
                 },
-                "accent-hover": {
-                  "light": "#C57D46",
-                  "dark": "#C98249"
+                "tier-accent": {
+                  "light": "#E2925A",
+                  "dark": "#EBA06B"
                 },
-                "accent-soft": {
-                  "light": "#F3D7BE",
-                  "dark": "#3C2518"
-                },
-                "accent-ink": {
-                  "light": "#2A1508",
-                  "dark": "#18110D"
+                "tier-accent-ink": {
+                  "light": "#2E1608",
+                  "dark": "#2E1608"
                 }
               }
             },
             {
               "id": "silver",
-              "name": "Silver (T-04)",
+              "name": "Серебро",
               "range": "11.00–15.49",
               "tokens": {
-                "tier-bg": {
-                  "light": "#F0F4F9",
-                  "dark": "#12151C"
-                },
-                "tier-light": {
-                  "light": "#EBF0F7",
-                  "dark": "#181C25"
-                },
-                "tier-surface": {
-                  "light": "#F6F9FD",
-                  "dark": "#1D222D"
-                },
-                "tier-surface-soft": {
-                  "light": "#E4ECF5",
-                  "dark": "#262D3B"
-                },
-                "tier-accent": {
-                  "light": "#A8BDD6",
-                  "dark": "#A8BDD6"
-                },
-                "tier-accent-hover": {
-                  "light": "#8FA8C7",
-                  "dark": "#8FA8C7"
-                },
-                "tier-accent-soft": {
-                  "light": "#DCE6F2",
-                  "dark": "#253042"
-                },
-                "tier-logo": {
-                  "light": "#475C78",
-                  "dark": "#C8DAEE"
-                },
-                "tier-bar": {
-                  "light": "#5B708E",
-                  "dark": "#A8BDD6"
-                },
-                "tier-ink": {
-                  "light": "#1F2A3A",
-                  "dark": "#EEF3F9"
-                },
-                "tier-contrast-ink": {
-                  "light": "#1A2433",
-                  "dark": "#12151C"
-                },
-                "tier-muted": {
-                  "light": "#465870",
-                  "dark": "#A4B3C7"
-                },
                 "ground": {
-                  "light": "#F0F4F9",
-                  "dark": "#12151C"
+                  "light": "#D3DAE3",
+                  "dark": "#10151C"
                 },
                 "surface": {
-                  "light": "#F6F9FD",
-                  "dark": "#1D222D"
+                  "light": "#FFFFFF",
+                  "dark": "#435468"
                 },
                 "raised": {
-                  "light": "#E4ECF5",
-                  "dark": "#262D3B"
+                  "light": "#EDF1F6",
+                  "dark": "#4F6178"
                 },
                 "fg": {
                   "light": "#1F2A3A",
-                  "dark": "#EEF3F9"
+                  "dark": "#FFFFFF"
                 },
                 "dim": {
-                  "light": "#465870",
-                  "dark": "#A4B3C7"
+                  "light": "#4A586C",
+                  "dark": "#E6EDF5"
                 },
-                "accent": {
+                "line": {
+                  "light": "#CBD4DF",
+                  "dark": "#73869D"
+                },
+                "tier-accent": {
                   "light": "#A8BDD6",
-                  "dark": "#A8BDD6"
+                  "dark": "#C2D2E5"
                 },
-                "accent-hover": {
-                  "light": "#8FA8C7",
-                  "dark": "#8FA8C7"
-                },
-                "accent-soft": {
-                  "light": "#DCE6F2",
-                  "dark": "#253042"
-                },
-                "accent-ink": {
-                  "light": "#1A2433",
-                  "dark": "#12151C"
+                "tier-accent-ink": {
+                  "light": "#1F2A3A",
+                  "dark": "#1F2A3A"
                 }
               }
             },
             {
               "id": "gold",
-              "name": "Gold (T-03)",
+              "name": "Золото",
               "range": "15.50–19.49",
               "tokens": {
-                "tier-bg": {
-                  "light": "#FBF5E2",
-                  "dark": "#17130B"
-                },
-                "tier-light": {
-                  "light": "#FAF2DA",
-                  "dark": "#1F1A10"
-                },
-                "tier-surface": {
-                  "light": "#FFF9E5",
-                  "dark": "#251F13"
-                },
-                "tier-surface-soft": {
-                  "light": "#F8ECC4",
-                  "dark": "#312817"
-                },
-                "tier-accent": {
-                  "light": "#F0C63D",
-                  "dark": "#F0C63D"
-                },
-                "tier-accent-hover": {
-                  "light": "#DFB224",
-                  "dark": "#DFB224"
-                },
-                "tier-accent-soft": {
-                  "light": "#FCEEB5",
-                  "dark": "#3A2E12"
-                },
-                "tier-logo": {
-                  "light": "#8A5B00",
-                  "dark": "#F7D76B"
-                },
-                "tier-bar": {
-                  "light": "#CF9312",
-                  "dark": "#F0C63D"
-                },
-                "tier-ink": {
-                  "light": "#3B2806",
-                  "dark": "#FCF4DC"
-                },
-                "tier-contrast-ink": {
-                  "light": "#2C1D04",
-                  "dark": "#17130B"
-                },
-                "tier-muted": {
-                  "light": "#664914",
-                  "dark": "#D4BE88"
-                },
                 "ground": {
-                  "light": "#FBF5E2",
-                  "dark": "#17130B"
+                  "light": "#FBDF7E",
+                  "dark": "#1E1502"
                 },
                 "surface": {
-                  "light": "#FFF9E5",
-                  "dark": "#251F13"
+                  "light": "#FFFDF5",
+                  "dark": "#735100"
                 },
                 "raised": {
-                  "light": "#F8ECC4",
-                  "dark": "#312817"
+                  "light": "#FFF3C9",
+                  "dark": "#825E05"
                 },
                 "fg": {
                   "light": "#3B2806",
-                  "dark": "#FCF4DC"
+                  "dark": "#FFFFFF"
                 },
                 "dim": {
-                  "light": "#664914",
-                  "dark": "#D4BE88"
+                  "light": "#66501C",
+                  "dark": "#FFEFC4"
                 },
-                "accent": {
+                "line": {
+                  "light": "#F0DC9A",
+                  "dark": "#A67E1F"
+                },
+                "tier-accent": {
                   "light": "#F0C63D",
-                  "dark": "#F0C63D"
+                  "dark": "#F7D254"
                 },
-                "accent-hover": {
-                  "light": "#DFB224",
-                  "dark": "#DFB224"
-                },
-                "accent-soft": {
-                  "light": "#FCEEB5",
-                  "dark": "#3A2E12"
-                },
-                "accent-ink": {
-                  "light": "#2C1D04",
-                  "dark": "#17130B"
+                "tier-accent-ink": {
+                  "light": "#3B2806",
+                  "dark": "#3B2806"
                 }
               }
             },
             {
               "id": "platinum",
-              "name": "Platinum (T-02)",
+              "name": "Платина",
               "range": "19.50–22.99",
               "tokens": {
-                "tier-bg": {
-                  "light": "#ECF2FA",
-                  "dark": "#0F1521"
+                "ground": {
+                  "light": "#B5D5FA",
+                  "dark": "#071627"
                 },
-                "tier-light": {
-                  "light": "#E7EFF8",
-                  "dark": "#141D2D"
+                "surface": {
+                  "light": "#FFFFFF",
+                  "dark": "#1A5C9C"
                 },
-                "tier-surface": {
-                  "light": "#F0F6FD",
-                  "dark": "#182336"
+                "raised": {
+                  "light": "#E3F0FF",
+                  "dark": "#1D66AC"
                 },
-                "tier-surface-soft": {
-                  "light": "#E2ECF8",
-                  "dark": "#202E46"
+                "fg": {
+                  "light": "#12243D",
+                  "dark": "#FFFFFF"
+                },
+                "dim": {
+                  "light": "#3D5577",
+                  "dark": "#E0EEFF"
+                },
+                "line": {
+                  "light": "#BCD7F5",
+                  "dark": "#4A8AC8"
                 },
                 "tier-accent": {
                   "light": "#7EB0EA",
-                  "dark": "#7EB0EA"
+                  "dark": "#9CC6F5"
                 },
-                "tier-accent-hover": {
-                  "light": "#639BDD",
-                  "dark": "#639BDD"
-                },
-                "tier-accent-soft": {
-                  "light": "#D4E6FA",
-                  "dark": "#1C2E4A"
-                },
-                "tier-logo": {
-                  "light": "#315C94",
-                  "dark": "#A9CDFA"
-                },
-                "tier-bar": {
-                  "light": "#4873A8",
-                  "dark": "#7EB0EA"
-                },
-                "tier-ink": {
-                  "light": "#172336",
-                  "dark": "#EDF3FC"
-                },
-                "tier-contrast-ink": {
-                  "light": "#121D2E",
-                  "dark": "#0F1521"
-                },
-                "tier-muted": {
-                  "light": "#354B6B",
-                  "dark": "#9FB5D4"
-                },
-                "ground": {
-                  "light": "#ECF2FA",
-                  "dark": "#0F1521"
-                },
-                "surface": {
-                  "light": "#F0F6FD",
-                  "dark": "#182336"
-                },
-                "raised": {
-                  "light": "#E2ECF8",
-                  "dark": "#202E46"
-                },
-                "fg": {
-                  "light": "#172336",
-                  "dark": "#EDF3FC"
-                },
-                "dim": {
-                  "light": "#354B6B",
-                  "dark": "#9FB5D4"
-                },
-                "accent": {
-                  "light": "#7EB0EA",
-                  "dark": "#7EB0EA"
-                },
-                "accent-hover": {
-                  "light": "#639BDD",
-                  "dark": "#639BDD"
-                },
-                "accent-soft": {
-                  "light": "#D4E6FA",
-                  "dark": "#1C2E4A"
-                },
-                "accent-ink": {
-                  "light": "#121D2E",
-                  "dark": "#0F1521"
+                "tier-accent-ink": {
+                  "light": "#12243D",
+                  "dark": "#12243D"
                 }
               }
             },
             {
               "id": "diamond",
-              "name": "Diamond (T-01)",
+              "name": "Алмаз",
               "range": "23.00–25.00",
               "tokens": {
-                "tier-bg": {
-                  "light": "#E9F4FA",
-                  "dark": "#0C141C"
+                "ground": {
+                  "light": "#A5EBE4",
+                  "dark": "#04191C"
                 },
-                "tier-light": {
-                  "light": "#E6F2FA",
-                  "dark": "#111C27"
+                "surface": {
+                  "light": "#FBFFFF",
+                  "dark": "#0B6068"
                 },
-                "tier-surface": {
-                  "light": "#ECF9FB",
-                  "dark": "#142230"
+                "raised": {
+                  "light": "#DDF8F5",
+                  "dark": "#0D6A73"
                 },
-                "tier-surface-soft": {
-                  "light": "#DFF4F7",
-                  "dark": "#1B2D3E"
+                "fg": {
+                  "light": "#0A2B2E",
+                  "dark": "#FFFFFF"
+                },
+                "dim": {
+                  "light": "#2F5C5F",
+                  "dark": "#D8F9F6"
+                },
+                "line": {
+                  "light": "#B0E6E1",
+                  "dark": "#3A9099"
                 },
                 "tier-accent": {
                   "light": "#5AEAE2",
                   "dark": "#5AEAE2"
                 },
-                "tier-accent-hover": {
-                  "light": "#3DD8D0",
-                  "dark": "#3DD8D0"
-                },
-                "tier-accent-soft": {
-                  "light": "#CCF8F5",
-                  "dark": "#16353B"
-                },
-                "tier-logo": {
-                  "light": "#097570",
-                  "dark": "#7FF6EE"
-                },
-                "tier-bar": {
-                  "light": "#1EB5B0",
-                  "dark": "#5AEAE2"
-                },
-                "tier-ink": {
-                  "light": "#13162D",
-                  "dark": "#ECF9FB"
-                },
-                "tier-contrast-ink": {
-                  "light": "#13162D",
-                  "dark": "#0C141C"
-                },
-                "tier-muted": {
-                  "light": "#2A3958",
-                  "dark": "#99C5D4"
-                },
-                "ground": {
-                  "light": "#E9F4FA",
-                  "dark": "#0C141C"
-                },
-                "surface": {
-                  "light": "#ECF9FB",
-                  "dark": "#142230"
-                },
-                "raised": {
-                  "light": "#DFF4F7",
-                  "dark": "#1B2D3E"
-                },
-                "fg": {
-                  "light": "#13162D",
-                  "dark": "#ECF9FB"
-                },
-                "dim": {
-                  "light": "#2A3958",
-                  "dark": "#99C5D4"
-                },
-                "accent": {
-                  "light": "#5AEAE2",
-                  "dark": "#5AEAE2"
-                },
-                "accent-hover": {
-                  "light": "#3DD8D0",
-                  "dark": "#3DD8D0"
-                },
-                "accent-soft": {
-                  "light": "#CCF8F5",
-                  "dark": "#16353B"
-                },
-                "accent-ink": {
-                  "light": "#13162D",
-                  "dark": "#0C141C"
+                "tier-accent-ink": {
+                  "light": "#0A2B2E",
+                  "dark": "#0A2B2E"
                 }
               }
             }
@@ -3552,23 +3010,11 @@
         },
         "type": {
           "families": {
-            "display": "\"Syne\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
-            "sans": "\"Space Grotesk\", \"Unbounded\", ui-sans-serif, system-ui, sans-serif",
-            "mono": "\"Space Mono\", ui-monospace, SFMono-Regular, monospace"
+            "display": "\"Unbounded\", ui-sans-serif, system-ui, sans-serif",
+            "sans": "\"Sofia Sans\", \"Segoe UI\", system-ui, sans-serif",
+            "mono": "\"Cascadia Mono\", Consolas, ui-monospace, monospace"
           },
           "fonts": [
-            {
-              "family": "Syne",
-              "file": "fonts/Syne-Bold.woff2",
-              "weight": "700",
-              "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
-            },
-            {
-              "family": "Syne",
-              "file": "fonts/Syne-ExtraBold.woff2",
-              "weight": "800",
-              "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
-            },
             {
               "family": "Unbounded",
               "file": "fonts/Unbounded-Bold-Cyrillic.woff2",
@@ -3594,29 +3040,9 @@
               "unicodeRange": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
             },
             {
-              "family": "Space Grotesk",
-              "file": "fonts/SpaceGrotesk-Regular.woff2",
-              "weight": "400"
-            },
-            {
-              "family": "Space Grotesk",
-              "file": "fonts/SpaceGrotesk-Medium.woff2",
-              "weight": "500"
-            },
-            {
-              "family": "Space Grotesk",
-              "file": "fonts/SpaceGrotesk-Bold.woff2",
-              "weight": "700"
-            },
-            {
-              "family": "Space Mono",
-              "file": "fonts/SpaceMono-Regular.woff2",
-              "weight": "400"
-            },
-            {
-              "family": "Space Mono",
-              "file": "fonts/SpaceMono-Bold.woff2",
-              "weight": "700"
+              "family": "Sofia Sans",
+              "file": "fonts/SofiaSans.woff2",
+              "weight": "1 1000"
             }
           ],
           "groups": [
@@ -3624,44 +3050,37 @@
               "family": "display",
               "styles": [
                 {
-                  "name": "display-56",
-                  "fontSize": "56px",
-                  "lineHeight": 1.02,
+                  "name": "display-44",
+                  "fontSize": "44px",
+                  "lineHeight": 1.08,
                   "fontWeight": 800,
                   "letterSpacing": "-0.03em"
                 },
                 {
-                  "name": "screen-42",
-                  "fontSize": "42px",
-                  "lineHeight": 1.06,
+                  "name": "screen-30",
+                  "fontSize": "30px",
+                  "lineHeight": 1.15,
                   "fontWeight": 800,
-                  "letterSpacing": "-0.025em"
+                  "letterSpacing": "-0.03em"
                 },
                 {
-                  "name": "section-28",
-                  "fontSize": "28px",
-                  "lineHeight": 1.12,
+                  "name": "section-22",
+                  "fontSize": "22px",
+                  "lineHeight": 1.2,
                   "fontWeight": 800,
                   "letterSpacing": "-0.02em"
                 },
                 {
-                  "name": "dialog-22",
-                  "fontSize": "22px",
-                  "lineHeight": 1.18,
+                  "name": "num-30",
+                  "fontSize": "30px",
+                  "lineHeight": 1.1,
                   "fontWeight": 700,
-                  "letterSpacing": "-0.015em"
+                  "letterSpacing": "-0.02em"
                 },
                 {
-                  "name": "card-18",
-                  "fontSize": "18px",
-                  "lineHeight": 1.24,
-                  "fontWeight": 700,
-                  "letterSpacing": "-0.01em"
-                },
-                {
-                  "name": "tile-15",
+                  "name": "num-15",
                   "fontSize": "15px",
-                  "lineHeight": 1.3,
+                  "lineHeight": 1.2,
                   "fontWeight": 700
                 }
               ]
@@ -3670,47 +3089,28 @@
               "family": "sans",
               "styles": [
                 {
-                  "name": "body-14",
-                  "fontSize": "14px",
-                  "lineHeight": 1.55,
-                  "fontWeight": 500
+                  "name": "title-17",
+                  "fontSize": "17px",
+                  "lineHeight": 1.25,
+                  "fontWeight": 600
                 },
                 {
-                  "name": "small-13",
-                  "fontSize": "13px",
+                  "name": "body-16",
+                  "fontSize": "16px",
                   "lineHeight": 1.45,
-                  "fontWeight": 500
+                  "fontWeight": 400
                 },
                 {
-                  "name": "caption-12",
-                  "fontSize": "12px",
+                  "name": "label-15",
+                  "fontSize": "15px",
+                  "lineHeight": 1.3,
+                  "fontWeight": 600
+                },
+                {
+                  "name": "small-14",
+                  "fontSize": "14px",
                   "lineHeight": 1.35,
-                  "fontWeight": 500
-                }
-              ]
-            },
-            {
-              "family": "mono",
-              "styles": [
-                {
-                  "name": "kbd-11",
-                  "fontSize": "11px",
-                  "lineHeight": 1,
-                  "fontWeight": 700
-                },
-                {
-                  "name": "mono-label",
-                  "fontSize": "11px",
-                  "lineHeight": 1.2,
-                  "fontWeight": 700,
-                  "letterSpacing": "0.08em",
-                  "textTransform": "uppercase"
-                },
-                {
-                  "name": "mono-code",
-                  "fontSize": "12px",
-                  "lineHeight": 1.4,
-                  "fontWeight": 700
+                  "fontWeight": 400
                 }
               ]
             }
@@ -3772,139 +3172,120 @@
           ]
         },
         "radius": {
-          "note": "Только 4 радиуса: 20px, 24px, 28px и 999px. Мелкие скругления 2–16px запрещены.",
+          "note": "Пилюля — всё, что нажимается. Остальное — по размеру блока.",
           "tokens": [
+            {
+              "name": "radius-8",
+              "value": "8px",
+              "usage": "Флажок и клавиша."
+            },
+            {
+              "name": "radius-12",
+              "value": "12px",
+              "usage": "Клетка оценки и обложка."
+            },
             {
               "name": "radius-20",
               "value": "20px",
-              "usage": "Компактные многострочные блоки, карманы, тултипы, таблицы и выпадающие меню."
+              "usage": "Меню, отзыв, сообщение, многострочное поле."
             },
             {
               "name": "radius-24",
               "value": "24px",
-              "usage": "Карточки-постеры (.card-poster), стопки (.card-zine-deck) и многострочные поля textarea."
+              "usage": "Карточка и таблица."
             },
             {
               "name": "radius-28",
               "value": "28px",
-              "usage": "Модальные диалоги, шторки и крупные промо-блоки."
+              "usage": "Экран, диалог, лист, сообщение сервиса."
             },
             {
               "name": "radius-full",
               "value": "999px",
-              "usage": "Все нажимаемые контролы, однострочные поля, чипы, стикеры, аватары, чекбоксы и ползунки.",
+              "usage": "Кнопка, выбор, поле, метка.",
               "audit": [
                 "button",
-                "field"
+                "field",
+                "chip"
               ]
             }
           ]
         },
         "shadow": {
-          "note": "Жёсткие офсетные тени без размытия, всегда через цвет --shadow.",
+          "note": "Твёрдая тень есть только у твоего. У кнопки она появляется под курсором.",
           "tokens": [
             {
-              "name": "sh-sm",
-              "value": {
-                "light": "2px 2px 0px #0B1536",
-                "dark": "2px 2px 0px #040818"
-              },
-              "usage": "Чекбоксы, колпачки Kbd, мини-стикеры и ползунок."
+              "name": "sh-mine",
+              "value": "0 0 0 2px var(--accent-ink), 5px 5px 0 2px var(--shadow)",
+              "usage": "Наклейка: тёмный контур снаружи белого края и тень."
             },
             {
-              "name": "sh-input",
-              "value": {
-                "light": "3px 3px 0px #0B1536",
-                "dark": "3px 3px 0px #040818"
-              },
-              "usage": "Поля ввода и селекты в покое."
+              "name": "sh-mine-sm",
+              "value": "0 0 0 2px var(--accent-ink), 3px 3px 0 2px var(--shadow)",
+              "usage": "Мелкая наклейка: клетка оценки, ручка ползунка, ячейка таблицы."
             },
             {
-              "name": "sh-btn",
-              "value": {
-                "light": "4px 4px 0px #0B1536",
-                "dark": "4px 4px 0px #040818"
-              },
-              "usage": "Кнопки .t-btn / .btn-street и стикеры в покое."
-            },
-            {
-              "name": "sh-btn-hover",
-              "value": {
-                "light": "5px 5px 0px #0B1536",
-                "dark": "5px 5px 0px #040818"
-              },
-              "usage": "Кнопка при наведении со сдвигом translate(-1px, -1px)."
-            },
-            {
-              "name": "sh-card",
-              "value": {
-                "light": "5px 5px 0px #0B1536",
-                "dark": "5px 5px 0px #040818"
-              },
-              "usage": "Постерная карточка .t-card / .card-poster."
-            },
-            {
-              "name": "sh-card-hover",
-              "value": {
-                "light": "8px 8px 0px #0B1536",
-                "dark": "8px 8px 0px #040818"
-              },
-              "usage": "Постерная карточка при наведении со сдвигом translate(-2px, -2px)."
-            },
-            {
-              "name": "sh-pop",
-              "value": {
-                "light": "6px 6px 0px #0B1536",
-                "dark": "6px 6px 0px #040818"
-              },
-              "usage": "Выпадающее меню, тост и тултип."
-            },
-            {
-              "name": "sh-float",
-              "value": {
-                "light": "8px 8px 0px #0B1536",
-                "dark": "8px 8px 0px #040818"
-              },
-              "usage": "Модальный диалог и боковая шторка."
+              "name": "sh-lift",
+              "value": "4px 4px 0 var(--shadow)",
+              "usage": "Кнопка под курсором."
             }
           ]
         },
         "size": {
-          "note": "Высоты контролов и узлов.",
+          "note": "Высоты в px. Под пальцем набор сам поднимает мелкое до 44.",
           "tokens": [
             {
               "name": "size-kbd",
               "value": "24px",
-              "usage": "Клавишный колпачок Kbd.",
-              "audit": [
-                "chip"
-              ]
+              "usage": "Клавиша."
             },
             {
               "name": "size-chip",
               "value": "30px",
-              "usage": "Пилюльный чип и мини-стикер.",
+              "usage": "Метка.",
               "audit": [
                 "chip"
               ]
             },
             {
               "name": "size-sm",
-              "value": "34px",
-              "usage": "Малая кнопка и пункт сегмента.",
+              "value": "36px",
+              "usage": "Малая кнопка.",
               "audit": [
                 "button"
               ]
             },
             {
+              "name": "size-opt",
+              "value": "40px",
+              "usage": "Вариант выбора и пункт сегмента.",
+              "audit": [
+                "button",
+                "chip"
+              ]
+            },
+            {
               "name": "size-item",
-              "value": "38px",
-              "usage": "Пункт выпадающего меню и статус."
+              "value": "42px",
+              "usage": "Пункт меню.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-touch",
+              "value": "44px",
+              "usage": "Меньше под пальцем не бывает.",
+              "audit": [
+                "button",
+                "chip",
+                "field"
+              ]
             },
             {
               "name": "size-md",
-              "value": "42px",
-              "usage": "Основная кнопка и строка списка.",
+              "value": "46px",
+              "usage": "Кнопка.",
               "audit": [
                 "button"
               ]
@@ -3912,157 +3293,108 @@
             {
               "name": "size-field",
               "value": "46px",
-              "usage": "Поле ввода, селект и тост.",
+              "usage": "Поле и список с выбором.",
               "audit": [
                 "field"
               ]
             },
             {
               "name": "size-lg",
-              "value": "52px",
-              "usage": "Крупная акцентная кнопка.",
+              "value": "54px",
+              "usage": "Крупная кнопка и «плюс» в нижней панели.",
               "audit": [
                 "button"
               ]
             },
             {
-              "name": "size-touch",
-              "value": "48px",
-              "usage": "Минимальная зона касания на сенсорном экране."
-            },
-            {
               "name": "size-icon",
-              "value": "16px",
-              "usage": "Иконка в кнопке и строке."
+              "value": "20px",
+              "usage": "Иконка."
             },
             {
               "name": "size-icon-sm",
-              "value": "14px",
-              "usage": "Иконка в чипе и меню."
-            },
-            {
-              "name": "size-icon-xs",
-              "value": "12px",
-              "usage": "Шеврон."
+              "value": "16px",
+              "usage": "Иконка в метке."
             },
             {
               "name": "size-dialog",
-              "value": "460px",
-              "usage": "Ширина модального диалога."
+              "value": "420px",
+              "usage": "Ширина диалога."
             },
             {
               "name": "size-scrollbar",
               "value": "10px",
-              "usage": "Толщина скроллбара внутри блоков."
+              "usage": "Полоса прокрутки."
             }
           ]
         },
         "duration": {
-          "note": "Пружинистый отклик на контролах, плавный спуск на фонах и смене рангов.",
+          "note": "Клеится быстро, отрывается ещё быстрее, бумага перекрашивается медленно.",
           "tokens": [
             {
               "name": "dur-press",
               "value": "140ms",
-              "usage": "Нажатие и тактильное утапливание тени."
+              "usage": "Нажатие."
             },
             {
-              "name": "dur-dropdown",
+              "name": "dur-menu",
               "value": "150ms",
-              "usage": "Открытие и закрытие выпадающего списка."
+              "usage": "Меню и подсказка."
             },
             {
               "name": "dur-hover",
               "value": "160ms",
-              "usage": "Наведение на кнопку, поле, чекбокс и скроллбар."
+              "usage": "Наведение."
             },
             {
-              "name": "dur-card",
-              "value": "240ms",
-              "usage": "Наведение на постерную карточку и смена страницы."
+              "name": "dur-peel",
+              "value": "220ms",
+              "usage": "Наклейка отрывается."
             },
             {
-              "name": "dur-page",
-              "value": "240ms",
-              "usage": "Переход между страницами и раскрытие аккордеона."
-            },
-            {
-              "name": "dur-toast",
+              "name": "dur-move",
               "value": "280ms",
-              "usage": "Появление и уход тоста."
+              "usage": "Ручка переключателя и выбор в сегменте едут."
             },
             {
-              "name": "dur-nav-pill",
+              "name": "dur-stick",
+              "value": "340ms",
+              "usage": "Наклейка приклеивается."
+            },
+            {
+              "name": "dur-sheet",
               "value": "300ms",
-              "usage": "Переезд активной пилюли в навигационной консоли."
+              "usage": "Лист, диалог, сообщение."
+            },
+            {
+              "name": "dur-paper",
+              "value": "420ms",
+              "usage": "Бумага меняет цвет вместе с рангом."
             },
             {
               "name": "dur-wait",
               "value": "300ms",
-              "usage": "Порог ожидания до показа скелета."
-            },
-            {
-              "name": "dur-theme-bg",
-              "value": "420ms",
-              "usage": "Плавная смена фона при переключении ранга."
-            },
-            {
-              "name": "dur-backdrop",
-              "value": "520ms",
-              "usage": "Аура-фон ранга на странице оценки."
-            },
-            {
-              "name": "dur-foil-sheen",
-              "value": "650ms",
-              "usage": "Диагональный фольгированный блик на карточке."
+              "usage": "Раньше этого загрузку не показывать."
             },
             {
               "name": "dur-toast-life",
               "value": "6000ms",
-              "usage": "Время жизни тоста на экране."
+              "usage": "Сколько живёт сообщение."
             }
           ]
         },
         "easing": {
-          "note": "Две кривые: пружинистая для тактильных контролов и плавная для фонов и оверлеев.",
+          "note": "Пружина для наклеек и ручек, плавная для всего остального.",
           "tokens": [
             {
               "name": "ease-spring",
               "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
-              "usage": "Кнопки, карточки, бейджи, стикеры, тосты и скользящая пилюля."
+              "usage": "Ручка, кнопка, сообщение."
             },
             {
               "name": "ease-smooth",
               "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-              "usage": "Фоны рангов, смена страниц, выпадающие меню и шторки."
-            },
-            {
-              "name": "ease",
-              "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-              "usage": "Алиас плавной кривой для базовых переходов."
-            }
-          ]
-        },
-        "scale": {
-          "note": "Масштабы отклика.",
-          "tokens": [
-            {
-              "name": "scale-press",
-              "value": "0.97",
-              "usage": "Сжатие элементов без офсет-сдвига."
-            },
-            {
-              "name": "scale-pop",
-              "value": "0.94",
-              "usage": "Появление тоста и меню."
-            }
-          ]
-        },
-        "opacity": {
-          "tokens": [
-            {
-              "name": "opacity-disabled",
-              "value": "0.55",
-              "usage": "Недоступная кнопка, поле, чекбокс или тумблер."
+              "usage": "Лист, меню, цвет, приклеивание."
             }
           ]
         },
@@ -4073,11 +3405,6 @@
               "name": "z-sticky",
               "value": "10",
               "usage": "Липкая шапка и док навигации."
-            },
-            {
-              "name": "z-grain",
-              "value": "60",
-              "usage": "Зернистый постерный оверлей (pointer-events: none)."
             },
             {
               "name": "z-menu",
@@ -4108,16 +3435,18 @@
         }
       },
       "dirPath": "knowledge/styles/kockers-premium-street",
-      "law": "Всё, что можно нажать, — наклейка: у неё есть контур и твёрдая тень",
-      "boundary": "Наклейками сделаны контролы, бейджи и обложки. Длинный текст внутри блока остаётся без обводок и теней.",
+      "law": "Общее напечатано, твоё наклеено",
+      "boundary": "Закон для мест, где общее встречается с личным: каталоги, рейтинги, клубы, настройки. Где личного нет или личное всё, наклеек нет. Обложка и строка списка открываются без контура.",
       "signature": [
-        "Обводка 2 px со всех четырёх сторон",
-        "Смещённая тень без размытия",
-        "Пилюли и круги вместо мелких скруглений",
-        "Цвет всего экрана меняется вместе с рангом"
+        "Лаймовая наклейка с белым краем — только на том, что сделал человек",
+        "Контур 2 px значит «можно нажать», тени у кнопки в покое нет",
+        "Заводское значение залито тушью, изменённое приклеено",
+        "Ранг меняет цвет бумаги, лайм остаётся прежним",
+        "Иконка из контура становится наклейкой той же формы"
       ],
       "coverTone": "dark",
       "cover": true,
+      "book": true,
       "kit": true,
       "kitStacks": [
         "react",

@@ -67,7 +67,7 @@ function frameDoc(
     extra?.before ?? "",
     html,
     extra?.after ?? "",
-    "<script>Kockers.mountIcons();Kockers.tips?.();</script></body></html>",
+    "<script>Kockers.mountIcons();Kockers.tips?.();Kockers.mine?.();</script></body></html>",
   ].join("\n");
 }
 

@@ -781,9 +781,9 @@ export const STRICT_STYLE_RULES = new Set([
 ]);
 
 const RADIUS_SCALE = new Set([0, 6, 12, 16, 20, 28, 999]);
-const STREET_RADIUS_SCALE = new Set([0, 20, 24, 28, 999]);
+const STREET_RADIUS_SCALE = new Set([0, 8, 12, 20, 24, 28, 999]);
 const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
-const STREET_RADIUS_TOKENS: Record<string, number> = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
+const STREET_RADIUS_TOKENS: Record<string, number> = { mini: 12, block: 20, card: 24, sheet: 28, control: 999, full: 999 };
 const LACUNA_RADIUS_SCALE = new Set([0, 5, 8, 12, 999]);
 const LACUNA_RADIUS_TOKENS: Record<string, number> = { "5": 5, "8": 8, "12": 12 };
 const CSS_BODY_RE = /\{([^{}]*)\}/g;
@@ -865,7 +865,7 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
         "error",
         at,
         !isStreet && border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
-        isStreet ? "Используй .t-field / .input-street: border-radius 999px для однострочных полей и 24px для textarea" : "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
+        isStreet ? "Используй .t-field / .input-street: border-radius 999px для однострочных полей и 20px для textarea" : "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
       );
     } else if (!isStreet && !isWall && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `Видимая рамка (border: ${border[1]}) на скруглённом блоке ${radius}px`, "Убери рамку: отдели блок тоном поверхности (surface/raised), как .t-card");

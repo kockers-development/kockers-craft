@@ -1,9 +1,6 @@
 import { Tabs as Base } from "@base-ui/react/tabs";
 import type { ReactNode } from "react";
-
-function Label({ children }: { children: ReactNode }) {
-  return typeof children === "string" ? <span className="lbl" data-text={children}>{children}</span> : <>{children}</>;
-}
+import { Icon, type IconName } from "./Icon";
 
 export interface TabItem {
   value: string;
@@ -24,7 +21,7 @@ export function Tabs({ items, value, defaultValue, onChange }: TabsProps) {
       <Base.List className="t-seg">
         {items.map((item) => (
           <Base.Tab key={item.value} value={item.value}>
-            <Label>{item.label}</Label>
+            {item.label}
           </Base.Tab>
         ))}
       </Base.List>
@@ -42,14 +39,36 @@ export interface SegmentProps {
   value: string;
   onChange: (value: string) => void;
   label: string;
+  factory?: string;
 }
 
-export function Segment({ options, value, onChange, label }: SegmentProps) {
+export function Segment({ options, value, onChange, label, factory }: SegmentProps) {
   return (
-    <div className="t-seg" role="group" aria-label={label}>
+    <div className="t-seg" role="group" aria-label={label} data-mine={factory !== undefined && value !== factory ? "" : undefined}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          <Label>{o.label}</Label>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface TabTile {
+  value: string;
+  label: string;
+  icon: IconName;
+  count?: number;
+}
+
+export function TabTiles({ items, value, onChange, label }: { items: TabTile[]; value: string; onChange: (value: string) => void; label: string }) {
+  return (
+    <div className="t-tiles" role="tablist" aria-label={label}>
+      {items.map((t) => (
+        <button key={t.value} type="button" role="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)}>
+          <Icon name={t.icon} className="s24" />
+          {t.label}
+          {t.count ? <span className="n">{t.count}</span> : null}
         </button>
       ))}
     </div>

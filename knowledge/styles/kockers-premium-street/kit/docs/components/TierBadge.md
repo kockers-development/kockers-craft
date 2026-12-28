@@ -1,3 +1,6 @@
-# TierBadge и Sticker
+# Ранг и наклейка
 
-Бейдж ранга `.t-tier-badge` и виниловый die-cut стикер `.t-sticker` (`.sticker-diecut`). Передают `data-tier="unrated|dirt|bronze|silver|gold|platinum|diamond"` и автоматически окрашиваются в палитру ранга.
+`t-tier-badge` — плоская плашка ранга, `t-sticker` — наклейка со словом.
+
+- Ранг общий, поэтому без края и тени.
+- `t-sticker` ставь только на выбор человека: «Твой выбор». «Новинка» и «Хит» — обычные метки.

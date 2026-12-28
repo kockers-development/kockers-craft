@@ -1,6 +1,7 @@
-<label class="t-dropzone" style="width:100%;max-width:320px">
-  <input type="file" accept="image/*">
+<label class="t-dropzone" id="cover-drop" style="width:100%;max-width:340px">
+  <input type="file" accept="image/*" aria-label="Обложка">
   <span class="circ"><i data-icon="image"></i></span>
   <strong>Перетащи обложку сюда</strong>
-  <span class="caption-12">PNG, JPG или WebP до 5 МБ</span>
+  <span>PNG, JPG или WebP до 5 МБ</span>
 </label>
+<script>Kockers.dropzone(document.getElementById("cover-drop"));</script>

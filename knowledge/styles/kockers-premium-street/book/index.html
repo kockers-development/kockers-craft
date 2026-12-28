@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-tier="unrated">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kockers Premium Street</title><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="kit/fonts/SofiaSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/kockers.css">
+<link rel="stylesheet" href="book.css">
+<script>if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<noscript><style>.app, .phones, .ranks, .moves, .w2, .snd, .t-btn.ib { display: none !important; }</style></noscript>
+</head>
+<body>
+
+<header class="top">
+  <b>Kockers Premium Street</b>
+  <label class="snd"><span>Звук</span><button type="button" class="t-tg" id="sound" role="switch" aria-checked="false" aria-label="Звук"></button></label>
+  <div class="t-seg" id="theme" role="group" aria-label="Тема"><button type="button" data-v="dark" aria-pressed="true">Тёмная</button><button type="button" data-v="light" aria-pressed="false">Светлая</button></div>
+</header>
+
+<main>
+<section class="lead">
+  <h1>Общее напечатано, твоё наклеено</h1>
+  <p>Каталог, чужие отзывы и заводские настройки лежат плоско, как печать. Контур значит «можно нажать», наклейка&nbsp;— «это уже твоё»: оценка, фильтр, сообщение, изменённая настройка.</p>
+</section>
+
+<section class="t-screen app" aria-label="Каталог книг">
+  <div class="a-top">
+    <strong class="logo">Полка</strong>
+    <nav class="tabs" aria-label="Разделы"><a href="#h-parts">Компоненты</a><a href="#h-ranks">Ранги</a><a href="#h-rules">Правила</a><a href="#h-base">Основа</a></nav>
+    <label class="t-field find"><span class="t-sr">Поиск</span><i data-icon="search"></i><input id="find" type="search" placeholder="Книга или автор"></label>
+  </div>
+  <div class="strip">
+    <fieldset class="t-opts" id="genre"><legend class="t-sr">Жанр</legend></fieldset>
+    <label class="only"><button type="button" class="t-tg" id="only" role="switch" aria-checked="false" aria-label="С моей оценкой"></button><span>С моей оценкой</span></label>
+  </div>
+  <div class="split">
+    <div><ul class="grid" id="grid"></ul><div class="t-empty" id="nothing" hidden><span class="circ"><i data-icon="search"></i></span><b>Ничего не нашлось</b><span>Проверь название или сбрось фильтр</span><button type="button" class="t-btn" id="clear">Сбросить фильтр</button></div></div>
+    <aside class="t-card" id="card" aria-label="Выбранная книга">
+      <div class="head"><div id="c-cover"></div><div class="about"><h2 class="t-h section-22" id="c-title"></h2><p class="t-dim" id="c-by"></p><p class="score"><b class="t-avg big" id="c-avg"></b><span class="t-dim" id="c-votes"></span></p><span class="t-tier-badge" id="c-tier"></span></div></div>
+      <h3>Твоя оценка</h3>
+      <fieldset class="t-opts ten" id="ten"><legend class="t-sr">Оценка от 1 до 10</legend></fieldset>
+      <h3>На полке</h3>
+      <fieldset class="t-opts" id="shelf"><legend class="t-sr">Состояние</legend>
+        <label class="t-opt"><input type="radio" name="shelf"><span>Хочу</span></label><label class="t-opt"><input type="radio" name="shelf"><span>Читаю</span></label><label class="t-opt"><input type="radio" name="shelf"><span>Прочитано</span></label>
+      </fieldset>
+      <h3>Отзывы</h3>
+      <div>
+        <article class="t-note"><p class="who"><span>Марина</span><span class="t-avg" id="her"></span></p><p id="her-text"></p>
+          <div class="t-opts react"><label class="t-opt s32"><input type="checkbox"><span>Согласен</span><span class="n">14</span></label><label class="t-opt s32"><input type="checkbox"><span>Спорно</span><span class="n">3</span></label></div></article>
+        <article class="t-note" id="own" data-mine hidden><p class="who"><span>Ты</span><span class="t-avg" id="own-rate"></span></p><p id="own-text"></p></article>
+      </div>
+      <form class="say" id="say"><label class="t-field"><span class="t-sr">Отзыв</span><input placeholder="Твой отзыв" id="say-text" autocomplete="off"></label><button class="t-btn p">Отправить</button></form>
+    </aside>
+  </div>
+</section>
+
+<section class="phones" aria-label="Экраны телефона">
+  <div class="phone" data-touch id="p-cat">
+    <div class="p-top"><h2 class="t-h section-22">Каталог</h2><button type="button" class="t-btn ib" aria-label="Фильтры" data-open="filters"><i data-icon="sliders"></i></button></div>
+    <fieldset class="t-strip" id="p-genre"><legend class="t-sr">Жанр</legend></fieldset>
+    <ul class="grid" id="p-grid"></ul>
+    <nav class="t-nav" aria-label="Нижняя панель"><a href="#p-cat"><i data-icon="home"></i>Главная</a><a href="#p-cat" aria-current="page"><i data-icon="grid"></i>Каталог</a><button type="button" class="t-btn p ib s48" id="p-add" aria-label="Добавить книгу"><i data-icon="plus"></i></button><a href="#p-chat"><i data-icon="chat"></i>Клуб</a><a href="#p-set"><i data-icon="user"></i>Профиль</a></nav>
+  </div>
+
+  <div class="phone" data-touch id="p-set">
+    <div class="p-top"><h2 class="t-h section-22">Настройки</h2></div>
+    <label class="t-setrow"><span class="tx"><b>Уведомления</b><span>Ответы и новые отзывы</span><span class="was">Было: включено</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Уведомления"></button></label>
+    <label class="t-setrow"><span class="tx"><b>Показывать мои оценки</b><span>Видят все, кто откроет профиль</span><span class="was">Было: включено</span></span><button type="button" class="t-tg" role="switch" aria-checked="false" data-mine aria-label="Показывать мои оценки"></button></label>
+    <label class="t-setrow"><span class="tx"><b>Письма раз в неделю</b><span>Подборка новинок</span><span class="was">Было: выключено</span></span><button type="button" class="t-tg" role="switch" aria-checked="false" aria-label="Письма раз в неделю"></button></label>
+    <div class="col"><b>Язык</b><fieldset class="t-opts" id="lang"><legend class="t-sr">Язык</legend><label class="t-opt"><input type="radio" name="lang" checked><span>Русский</span></label><label class="t-opt"><input type="radio" name="lang"><span>English</span></label></fieldset></div>
+    <div class="t-setrow"><span class="tx"><b>Размер текста</b></span><span class="t-step" id="size" data-min="13" data-max="20" role="group" aria-label="Размер текста"><button type="button" class="t-btn ib" aria-label="Меньше"><i data-icon="minus"></i></button><output>16</output><button type="button" class="t-btn ib" aria-label="Больше"><i data-icon="plus"></i></button></span></div>
+    <button type="button" class="t-btn wide end" id="reset">Вернуть как было</button>
+  </div>
+
+  <div class="phone" data-touch id="p-chat">
+    <div class="p-top"><h2 class="t-h section-22">Книжный клуб</h2><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="Следить за клубом"><i data-icon="bell"></i></button></div>
+    <div class="t-chat" id="chat" role="log" aria-label="Переписка">
+      <p class="t-msg">Кто дочитал «Чевенгур»?</p>
+      <p class="t-msg" data-mine>Я на середине</p>
+      <p class="t-msg">Встречаемся в субботу в шесть</p>
+      <p class="t-msg sys">Встреча в календаре, напомним за час</p>
+      <p class="t-msg">Ты принесёшь «Мы»?</p>
+      <p class="t-msg" data-mine>Да, и «Котлован» тоже</p>
+    </div>
+    <form class="say end" id="send"><label class="t-field"><span class="t-sr">Сообщение</span><input placeholder="Сообщение" id="send-text" autocomplete="off"></label><button class="t-btn p ib" aria-label="Отправить"><i data-icon="up"></i></button></form>
+  </div>
+
+  <form class="phone" data-touch id="p-new" novalidate>
+    <div class="p-top"><h2 class="t-h section-22">Новая подборка</h2></div>
+    <div class="t-field-wrap"><label class="t-field-label" for="name">Название</label><div class="t-field err"><input id="name" value="Фант@стика" aria-invalid="true" aria-describedby="name-e" autocomplete="off"></div><span class="t-field-msg err" id="name-e">Только буквы, цифры и пробелы</span></div>
+    <div class="col"><b>Кто видит</b><fieldset class="t-opts"><legend class="t-sr">Кто видит</legend><label class="t-opt"><input type="radio" name="see" checked><span>Все</span></label><label class="t-opt"><input type="radio" name="see"><span>Друзья</span></label><label class="t-opt"><input type="radio" name="see"><span>Только ты</span></label></fieldset></div>
+    <div class="col tight"><label class="t-choice"><input type="checkbox" checked>Можно предлагать книги</label><label class="t-choice"><input type="checkbox">Показывать средние оценки</label></div>
+    <div class="t-empty"><b>Книг пока нет</b><span>Добавь первую из каталога</span></div>
+    <button class="t-btn p wide end">Создать подборку</button>
+  </form>
+</section>
+
+<section class="t-screen parts" aria-labelledby="h-parts">
+  <h2 class="t-h section-22" id="h-parts">Компоненты</h2>
+  <div class="set">
+    <div class="w3"><h3>Кнопки</h3><div class="line"><button type="button" class="t-btn p">Оценить</button><button type="button" class="t-btn">Поделиться</button><button type="button" class="t-btn g">Позже</button><button type="button" class="t-btn d" data-open="drop">Удалить</button><button type="button" class="t-btn" disabled>Недоступна</button><button type="button" class="t-btn s32">Маленькая</button><button type="button" class="t-btn s48">Крупная</button><button type="button" class="t-btn ib" aria-label="Копировать ссылку" data-tip="Копировать ссылку" data-kbd="Ctrl C"><i data-icon="copy"></i></button></div></div>
+    <div><h3>Отметки</h3><div class="line"><button type="button" class="t-btn ib" data-stick data-mine aria-pressed="true" aria-label="В закладки"><i data-icon="bookmark"></i></button><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="В избранное"><i data-icon="star"></i></button><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="Огонь"><i data-icon="flame"></i></button><button type="button" class="t-btn ib" data-stick aria-pressed="false" aria-label="Мимо"><i data-icon="skull"></i></button></div></div>
+    <div><h3>Сегмент</h3><div class="t-seg" id="tabs" role="tablist" aria-label="Период"><button type="button" role="tab" aria-selected="false">День</button><button type="button" role="tab" aria-selected="true">Неделя</button><button type="button" role="tab" aria-selected="false">Месяц</button></div></div>
+    <div><h3>Переключатель</h3><div class="line"><label class="only"><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Автосохранение"></button><span>Автосохранение</span></label><label class="only"><button type="button" class="t-tg" role="switch" aria-checked="false" aria-label="Тихий режим"></button><span>Тихий режим</span></label></div></div>
+    <div><h3>Флажки</h3><div class="line"><label class="t-choice"><input type="checkbox" checked>С обложкой</label><label class="t-choice"><input type="checkbox">Есть перевод</label></div></div>
+    <div><h3>Один из нескольких</h3><fieldset class="line plain"><legend class="t-sr">Порядок</legend><label class="t-choice"><input type="radio" name="one" checked>По оценке</label><label class="t-choice"><input type="radio" name="one">По дате</label></fieldset></div>
+    <div><h3>Список с выбором</h3><div class="t-select" id="sort"><button type="button" class="t-field" aria-label="Порядок"><span class="val">Сначала лучшие</span><i data-icon="chevron"></i></button><div class="t-menu" role="listbox" aria-label="Порядок" hidden><div role="option" data-value="best" aria-selected="true">Сначала лучшие</div><div role="option" data-value="new">Сначала новые</div><div role="option" data-value="az">По алфавиту</div></div></div></div>
+    <div><div class="t-slider-wrap"><div class="t-slider-head"><label class="t-field-label" for="year">Не раньше года</label><span class="t-slider-val">1900</span></div><input class="t-slider" id="year" type="range" min="1900" max="2026" value="1900"></div></div>
+    <div><h3>Шаги</h3><span class="t-step" id="copies" data-min="1" data-max="9" role="group" aria-label="Экземпляров"><button type="button" class="t-btn ib" aria-label="Меньше"><i data-icon="minus"></i></button><output>1</output><button type="button" class="t-btn ib" aria-label="Больше"><i data-icon="plus"></i></button></span></div>
+    <div><h3>Ход работы</h3><i class="t-prog" role="progressbar" aria-label="Прочитано" aria-valuenow="64" style="--p:64%"></i><p class="t-dim">Прочитано 64 %</p></div>
+    <div class="t-field-wrap"><label class="t-field-label" for="f1">Почта</label><div class="t-field"><input id="f1" type="email" placeholder="name@example.com" autocomplete="off"></div><span class="t-field-msg">Сюда придёт код для входа</span></div>
+    <div class="t-field-wrap"><label class="t-field-label" for="f2">О себе</label><div class="t-field area"><textarea id="f2" placeholder="Что читаешь и за что ставишь десятку"></textarea></div></div>
+    <div><h3>Файл</h3><label class="t-dropzone" id="drop-zone"><input type="file" accept="image/*" aria-label="Обложка"><span class="circ"><i data-icon="image"></i></span><strong>Перетащи обложку сюда</strong><span>PNG, JPG или WebP до 5 МБ</span></label></div>
+    <div><h3>Метки</h3><div class="line"><span class="t-chip">Проза</span><span class="t-chip" id="tag" data-mine>Фантастика<button type="button" class="x" aria-label="Убрать метку «Фантастика»"><i data-icon="x" data-size="16"></i></button></span><span class="t-tier-badge" data-tier="gold">Золото<span class="score">17,8</span></span></div></div>
+    <div><h3>Состояния</h3><div class="line"><span class="t-status ok"><span class="dot"></span>Опубликовано</span><span class="t-status ac"><span class="dot"></span>На проверке</span><span class="t-status err"><span class="dot"></span>Отклонено</span></div></div>
+    <div><h3>Поверх страницы</h3><div class="line"><button type="button" class="t-btn" data-open="drop">Диалог</button><button type="button" class="t-btn" data-open="filters">Лист</button><button type="button" class="t-btn" id="ping">Сообщение</button></div></div>
+    <div class="w2"><h3>Таблица</h3><div class="t-table-wrap"><table class="t-table"><thead><tr><th>Книга</th><th>Ранг</th><th class="num">Оценка</th><th class="num">Твоя</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    <div><h3>Вопросы</h3><div class="t-accordion"><details open><summary>Как считается ранг<i data-icon="chevron"></i></summary><div class="panel">По средней оценке. Твоя оценка входит в неё наравне с остальными.</div></details><details><summary>Можно ли передумать<i data-icon="chevron"></i></summary><div class="panel">Да, нажми другую цифру. Прежнюю можно вернуть из сообщения внизу.</div></details></div></div>
+  </div>
+</section>
+
+<section class="ranks" aria-labelledby="h-ranks">
+  <div class="cap"><h2 class="t-h section-22" id="h-ranks">Ранг красит бумагу</h2><p>Семь рангов меняют страницу, листы и печать. Лайм остаётся лаймом, поэтому своё видно в любом ранге.</p></div>
+  <div class="papers" id="ranks" role="group" aria-label="Ранг страницы"></div>
+</section>
+
+<section class="t-screen rules" aria-labelledby="h-rules">
+  <h2 class="t-h section-22" id="h-rules">Правила</h2>
+  <div class="pair"><p>Средняя оценка общая, поэтому она напечатана. Наклеена только твоя</p>
+    <figure><figcaption>Так</figcaption><div class="line"><span class="t-avg big">8,9</span><span class="t-rate" data-tag="ты">9</span></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="line"><span class="t-rate">8,9</span><span class="t-rate">9</span></div></figure></div>
+  <div class="pair"><p>Включено на заводе — заливка. Включено тобой — наклейка</p>
+    <figure><figcaption>Так</figcaption><div class="line"><span class="t-tg fake" aria-checked="true"></span><span class="t-tg fake" aria-checked="true" data-mine></span></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="line"><span class="t-tg fake" aria-checked="true" data-mine></span><span class="t-tg fake" aria-checked="true" data-mine></span></div></figure></div>
+  <div class="pair"><p>В списке, где всё твоё, наклеек нет: им не с чем спорить</p>
+    <figure><figcaption>Так</figcaption><ul class="fav"><li>Мы<span class="t-avg">9</span></li><li>Конармия<span class="t-avg">6</span></li><li>Левша<span class="t-avg">7</span></li></ul></figure>
+    <figure data-no><figcaption>Не так</figcaption><ul class="fav"><li>Мы<span class="t-rate">9</span></li><li>Конармия<span class="t-rate">6</span></li><li>Левша<span class="t-rate">7</span></li></ul></figure></div>
+  <div class="pair"><p>Тени до нажатия нет: она обещает, что дело уже сделано</p>
+    <figure><figcaption>Так</figcaption><div class="line"><span class="t-btn p fake">Оценить</span><span class="t-btn fake">Поделиться</span></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="line"><span class="t-btn p fake lifted">Оценить</span><span class="t-btn fake lifted">Поделиться</span></div></figure></div>
+</section>
+
+<section class="t-screen moves" aria-labelledby="h-icons">
+  <div><h2 class="t-h section-22" id="h-icons">Одна форма, два состояния</h2><p class="t-dim">Нажми на любую: контур станет наклейкой, второе нажатие её оторвёт</p></div>
+  <div class="icons" id="icons"></div>
+  <label class="only"><button type="button" class="t-tg" id="slow" role="switch" aria-checked="false" aria-label="Показать медленно"></button><span>Показать медленно</span></label>
+</section>
+
+<section class="t-screen base" aria-labelledby="h-base">
+  <h2 class="t-h section-22" id="h-base">Основа</h2>
+  <div class="tones"><div><i style="background:var(--accent)"></i><span>Лайм: твоё или станет твоим</span></div><div><i style="background:var(--fg)"></i><span>Текст и контур</span></div><div><i style="background:var(--dim)"></i><span>Второстепенный текст</span></div><div><i style="background:var(--raised)"></i><span>Печатный блок</span></div><div><i style="background:var(--surface)"></i><span>Лист</span></div><div><i style="background:var(--ground)"></i><span>Страница, её красит ранг</span></div><div><i style="background:var(--crimson)"></i><span>Удаление</span></div></div>
+  <div class="face"><p class="screen-30">Заголовок экрана</p><p class="section-22">Заголовок раздела</p><p class="num-30">8,9 и 2 140</p><p class="title-17">Название книги, 17</p><p class="body-16">Обычный текст, 16. Заголовки и цифры набраны Unbounded, остальное — Sofia Sans.</p><p class="small-14 t-dim">Подпись и пояснение, 14</p></div>
+  <dl class="nums"><div><dt>Кнопка и поле</dt><dd>46</dd></div><div><dt>Вариант выбора</dt><dd>40</dd></div><div><dt>Под пальцем не меньше</dt><dd>44</dd></div><div><dt>Контур</dt><dd>2</dd></div><div><dt>Белый край наклейки</dt><dd>3</dd></div><div><dt>Приклеивается</dt><dd>340 мс</dd></div><div><dt>Отрывается</dt><dd>220 мс</dd></div></dl>
+</section>
+</main>
+
+<dialog class="t-dlg" id="drop" aria-labelledby="drop-h"><h2 id="drop-h">Удалить подборку?</h2><p>В ней 14 книг. Сами книги и твои оценки останутся.</p><div class="t-dlg-foot"><button type="button" class="t-btn" data-close autofocus>Оставить</button><button type="button" class="t-btn d" data-close="gone">Удалить</button></div></dialog>
+<dialog class="t-sheet" id="filters" aria-labelledby="filters-h"><button type="button" class="grab" aria-label="Закрыть"></button><div class="hd"><h2 id="filters-h">Фильтры</h2><button type="button" class="t-btn ib" data-close aria-label="Закрыть"><i data-icon="x"></i></button></div>
+  <div class="col"><b>Состояние</b><fieldset class="t-opts"><legend class="t-sr">Состояние</legend><label class="t-opt"><input type="checkbox"><span>Хочу</span></label><label class="t-opt"><input type="checkbox"><span>Читаю</span></label><label class="t-opt"><input type="checkbox"><span>Прочитано</span></label></fieldset></div>
+  <div class="t-slider-wrap"><div class="t-slider-head"><label class="t-field-label" for="least">Оценка не ниже</label><span class="t-slider-val">1</span></div><input class="t-slider" id="least" type="range" min="1" max="10" value="1"></div>
+  <label class="t-choice"><input type="checkbox">Только с отзывами</label>
+  <button type="button" class="t-btn p wide end" data-close>Показать книги</button>
+</dialog>
+<script src="kit/kockers.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

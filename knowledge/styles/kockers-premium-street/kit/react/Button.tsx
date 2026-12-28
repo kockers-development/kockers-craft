@@ -29,13 +29,14 @@ export interface IconButtonProps extends Omit<ButtonProps, "icon" | "children"> 
   icon: IconName;
   label: string;
   kbd?: string[];
+  mine?: boolean;
 }
 
-export function IconButton({ icon, label, kbd, size = "md", variant = "secondary", className, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, kbd, mine, size = "md", variant = "secondary", className, type = "button", ...rest }: IconButtonProps) {
   const cls = ["t-btn", "ib", VARIANT[variant], SIZE[size], className].filter(Boolean).join(" ");
   return (
     <Tooltip content={label} kbd={kbd}>
-      <button {...rest} type={type} className={cls} aria-label={label}>
+      <button {...rest} type={type} className={cls} aria-label={label} aria-pressed={mine} data-mine={mine ? "" : undefined}>
         <Icon name={icon} />
       </button>
     </Tooltip>

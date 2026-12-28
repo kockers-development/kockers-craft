@@ -122,7 +122,7 @@ export function renderKitCss(tokens: KitTokens): { tokensCss: string; tailwindCs
 
   const hasCard24 = tokens.radius.tokens.some((t) => t.name === "radius-24");
   const radiusNames: Record<string, string> = hasCard24
-    ? { "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" }
+    ? { "radius-12": "mini", "radius-20": "block", "radius-24": "card", "radius-28": "sheet", "radius-full": "pill" }
     : { "radius-5": "key", "radius-6": "key", "radius-8": "slot", "radius-12": "mini", "radius-16": "tile", "radius-20": "pocket", "radius-28": "card", "radius-full": "pill" };
   const tw = ['@import "./tokens.css";', "", "@theme inline {"];
   tw.push(...tokens.color.tokens.map((t) => `  --color-${t.name}: var(--${t.name});`), "");

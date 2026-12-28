@@ -1,14 +1,13 @@
-<div class="t-field-wrap" style="width:100%;max-width:280px">
-  <span class="t-field-label">Категория</span>
-  <div class="t-select" id="demo-select">
-    <button type="button" class="t-field"><span class="val ph">Выбери категорию</span><i data-icon="chevron"></i></button>
-    <div class="t-menu" role="listbox" hidden>
-      <div role="option" data-value="film" aria-selected="true">Фильмы</div>
-      <div role="option" data-value="game">Игры</div>
-      <div role="option" data-value="music">Музыка</div>
-      <div role="option" data-value="series">Сериалы</div>
+<div class="t-field-wrap" style="width:100%;max-width:300px">
+  <span class="t-field-label" id="sort-label">Порядок</span>
+  <div class="t-select" id="sort-select">
+    <button type="button" class="t-field" aria-labelledby="sort-label"><span class="val">Сначала лучшие</span><i data-icon="chevron"></i></button>
+    <div class="t-menu" role="listbox" aria-labelledby="sort-label" hidden>
+      <div role="option" data-value="best" aria-selected="true">Сначала лучшие</div>
+      <div role="option" data-value="new">Сначала новые</div>
+      <div role="option" data-value="az">По алфавиту</div>
     </div>
-    <input type="hidden" name="category" value="film">
+    <input type="hidden" name="sort" value="best">
   </div>
 </div>
-<script>Kockers.select(document.getElementById("demo-select"));</script>
+<script>Kockers.select(document.getElementById("sort-select"));</script>

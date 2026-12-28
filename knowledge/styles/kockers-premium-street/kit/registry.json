@@ -6,29 +6,24 @@
       "kockers.css",
       "kockers.js",
       "tailwind.css",
-      "fonts/Syne-Bold.woff2",
-      "fonts/Syne-ExtraBold.woff2",
+      "fonts/SofiaSans-OFL.txt",
+      "fonts/SofiaSans.woff2",
       "fonts/Unbounded-Bold-Cyrillic.woff2",
       "fonts/Unbounded-Bold-Latin.woff2",
       "fonts/Unbounded-ExtraBold-Cyrillic.woff2",
-      "fonts/Unbounded-ExtraBold-Latin.woff2",
-      "fonts/SpaceGrotesk-Regular.woff2",
-      "fonts/SpaceGrotesk-Medium.woff2",
-      "fonts/SpaceGrotesk-Bold.woff2",
-      "fonts/SpaceMono-Regular.woff2",
-      "fonts/SpaceMono-Bold.woff2"
+      "fonts/Unbounded-ExtraBold-Latin.woff2"
     ],
     "html": [
       "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
       "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
       "<script src=\"{dir}/kockers.js\"></script>",
-      "<script>Kockers.keys(); Kockers.theme.follow(); Kockers.tier.set(\"unrated\"); Kockers.tips(); Kockers.mountIcons();</script>"
+      "<script>Kockers.keys(); Kockers.theme.follow(); Kockers.tips(); Kockers.mountIcons(); Kockers.mine();</script>"
     ],
     "react": [
       "import \"{dir}/tokens.css\";",
       "import \"{dir}/kockers.css\";",
       "import \"{dir}/kockers.js\";",
-      "window.Kockers.keys(); window.Kockers.theme.follow(); window.Kockers.tier.set(\"unrated\");"
+      "window.Kockers.keys(); window.Kockers.theme.follow();"
     ],
     "tailwind": [
       "@import \"tailwindcss\";",
@@ -41,7 +36,9 @@
       "name": "icon",
       "title": "Icon",
       "react": {
-        "files": ["react/Icon.tsx"],
+        "files": [
+          "react/Icon.tsx"
+        ],
         "registryDeps": [],
         "peerDependencies": []
       },
@@ -53,7 +50,9 @@
       "docs": "docs/components/Kbd.md",
       "html": "html/kbd.html",
       "react": {
-        "files": ["react/Kbd.tsx"],
+        "files": [
+          "react/Kbd.tsx"
+        ],
         "registryDeps": [],
         "peerDependencies": []
       },
@@ -65,11 +64,17 @@
       "docs": "docs/components/Tooltip.md",
       "html": "html/tooltip.html",
       "react": {
-        "files": ["react/Tooltip.tsx"],
-        "registryDeps": ["kbd"],
-        "peerDependencies": ["@base-ui/react"]
+        "files": [
+          "react/Tooltip.tsx"
+        ],
+        "registryDeps": [
+          "kbd"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<TooltipProvider>\n  <Tooltip content=\"Скопировать\" kbd={[\"Ctrl\", \"C\"]}><button className=\"t-btn\">Копировать</button></Tooltip>\n</TooltipProvider>"
+      "usage": "<TooltipProvider>\n  <Tooltip content=\"Копировать ссылку\" kbd={[\"Ctrl\", \"C\"]}><button className=\"t-btn\">Копировать</button></Tooltip>\n</TooltipProvider>"
     },
     {
       "name": "button",
@@ -77,23 +82,76 @@
       "docs": "docs/components/Button.md",
       "html": "html/button.html",
       "react": {
-        "files": ["react/Button.tsx"],
-        "registryDeps": ["icon", "tooltip"],
-        "peerDependencies": ["@base-ui/react"]
+        "files": [
+          "react/Button.tsx"
+        ],
+        "registryDeps": [
+          "icon",
+          "tooltip"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<Button variant=\"primary\">Оценить</Button>\n<Button>Отмена</Button>\n<IconButton icon=\"trash\" label=\"Удалить\" kbd={[\"Del\"]} />"
+      "usage": "<Button variant=\"primary\">Оценить</Button>\n<Button>Поделиться</Button>\n<IconButton icon=\"bookmark\" label=\"В закладки\" mine={saved} onClick={toggle} />"
     },
     {
-      "name": "tier-badge",
-      "title": "TierBadge и стикер",
-      "docs": "docs/components/TierBadge.md",
-      "html": "html/tier-badge.html",
+      "name": "options",
+      "title": "Options",
+      "docs": "docs/components/Options.md",
+      "html": "html/options.html",
       "react": {
-        "files": ["react/TierBadge.tsx"],
+        "files": [
+          "react/Options.tsx"
+        ],
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<TierBadge tier=\"diamond\" score=\"24.4\" />\n<Sticker tier=\"gold\">TOP PICK</Sticker>"
+      "usage": "<Options label=\"Жанр\" factory=\"all\" value={genre} onChange={setGenre}\n  options={[{ value: \"all\", label: \"Все\" }, { value: \"prose\", label: \"Проза\" }]} />\n<OptionToggle small count={14} checked={agree} onChange={setAgree}>Согласен</OptionToggle>"
+    },
+    {
+      "name": "rating",
+      "title": "Rating",
+      "docs": "docs/components/Rating.md",
+      "html": "html/rating.html",
+      "react": {
+        "files": [
+          "react/Rating.tsx"
+        ],
+        "registryDeps": [
+          "options"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Average value={8.9} big />\n<Rating value={mine} onChange={setMine} />\n<Rate value={9} tag=\"ты\" />"
+    },
+    {
+      "name": "filter-strip",
+      "title": "Лента фильтров",
+      "docs": "docs/components/FilterStrip.md",
+      "html": "html/filter-strip.html",
+      "react": {
+        "files": [
+          "react/Options.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Options layout=\"strip\" label=\"Жанр\" factory=\"all\" value={genre} onChange={setGenre} options={genres} />"
+    },
+    {
+      "name": "tier-badge",
+      "title": "TierBadge и наклейка",
+      "docs": "docs/components/TierBadge.md",
+      "html": "html/tier-badge.html",
+      "react": {
+        "files": [
+          "react/TierBadge.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<TierBadge tier=\"gold\" score=\"17,8\" />\n<Sticker>Твой выбор</Sticker>"
     },
     {
       "name": "slider",
@@ -101,11 +159,29 @@
       "docs": "docs/components/Slider.md",
       "html": "html/slider.html",
       "react": {
-        "files": ["react/Slider.tsx"],
+        "files": [
+          "react/Slider.tsx"
+        ],
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<Slider label=\"Атмосфера\" value={8.5} min={0} max={10} step={0.5} onChange={setScore} />"
+      "usage": "<Slider label=\"Оценка не ниже\" min={1} max={10} step={1} factory={1} value={least} onChange={setLeast} />"
+    },
+    {
+      "name": "stepper",
+      "title": "Stepper",
+      "docs": "docs/components/Stepper.md",
+      "html": "html/stepper.html",
+      "react": {
+        "files": [
+          "react/Stepper.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Stepper label=\"Размер текста\" min={13} max={20} factory={16} value={size} onChange={setSize} />"
     },
     {
       "name": "field",
@@ -113,11 +189,13 @@
       "docs": "docs/components/Field.md",
       "html": "html/field.html",
       "react": {
-        "files": ["react/Field.tsx"],
-        "registryDeps": ["icon"],
+        "files": [
+          "react/Field.tsx"
+        ],
+        "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<Field label=\"Название\" placeholder=\"Например, Blade Runner 2049\" />\n<TextArea label=\"Комментарий\" rows={3} />"
+      "usage": "<Field label=\"Почта\" type=\"email\" placeholder=\"name@example.com\" hint=\"Сюда придёт код для входа\" />\n<TextArea label=\"Отзыв\" placeholder=\"Чем зацепило\" />"
     },
     {
       "name": "select",
@@ -125,11 +203,17 @@
       "docs": "docs/components/Select.md",
       "html": "html/select.html",
       "react": {
-        "files": ["react/Select.tsx"],
-        "registryDeps": ["icon"],
-        "peerDependencies": ["@base-ui/react"]
+        "files": [
+          "react/Select.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<Select label=\"Категория\" options={[{ value: \"film\", label: \"Фильмы\" }, { value: \"game\", label: \"Игры\" }]} />"
+      "usage": "<Select label=\"Порядок\" factory=\"best\" value={sort} onChange={setSort}\n  options={[{ value: \"best\", label: \"Сначала лучшие\" }, { value: \"new\", label: \"Сначала новые\" }]} />"
     },
     {
       "name": "chip",
@@ -137,11 +221,59 @@
       "docs": "docs/components/Chip.md",
       "html": "html/chip.html",
       "react": {
-        "files": ["react/Chip.tsx"],
-        "registryDeps": ["icon"],
+        "files": [
+          "react/Chip.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
         "peerDependencies": []
       },
-      "usage": "<Chip tone=\"accent\">Киберпанк</Chip>\n<Chip tone=\"crimson\" onRemove={remove}>Топ сезона</Chip>"
+      "usage": "<Chip>Проза</Chip>\n<Chip mine onRemove={remove}>Фантастика</Chip>"
+    },
+    {
+      "name": "cover",
+      "title": "Обложка",
+      "docs": "docs/components/Cover.md",
+      "html": "html/cover.html",
+      "react": {
+        "files": [
+          "react/Cover.tsx"
+        ],
+        "registryDeps": [
+          "rating"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Cover image=\"/cover.webp\" title=\"Мы\" by=\"Евгений Замятин\" average={8.6} mine={9} onClick={open} />"
+    },
+    {
+      "name": "note",
+      "title": "Отзыв",
+      "docs": "docs/components/Note.md",
+      "html": "html/note.html",
+      "react": {
+        "files": [
+          "react/Note.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Note author=\"Марина\" rating={9}>Читается за вечер, а думаешь неделю.</Note>\n<Note author=\"Ты\" rating={9} mine>Прочитано за ночь</Note>"
+    },
+    {
+      "name": "message",
+      "title": "Сообщение",
+      "docs": "docs/components/Message.md",
+      "html": "html/message.html",
+      "react": {
+        "files": [
+          "react/Note.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Chat label=\"Переписка\">\n  <Message>Кто дочитал «Чевенгур»?</Message>\n  <Message mine>Я на середине</Message>\n</Chat>"
     },
     {
       "name": "card",
@@ -149,11 +281,15 @@
       "docs": "docs/components/Card.md",
       "html": "html/card.html",
       "react": {
-        "files": ["react/Card.tsx"],
-        "registryDeps": ["tier-badge"],
+        "files": [
+          "react/Card.tsx"
+        ],
+        "registryDeps": [
+          "tier-badge"
+        ],
         "peerDependencies": []
       },
-      "usage": "<Card title=\"Постерная карточка\" tier=\"gold\" deck interactive>Контент карточки</Card>"
+      "usage": "<Card title=\"Подборка на зиму\" footer={<Button variant=\"primary\">Открыть</Button>}>14 книг</Card>"
     },
     {
       "name": "media-card",
@@ -161,11 +297,15 @@
       "docs": "docs/components/MediaCard.md",
       "html": "html/media-card.html",
       "react": {
-        "files": ["react/Card.tsx"],
-        "registryDeps": ["tier-badge"],
+        "files": [
+          "react/Card.tsx"
+        ],
+        "registryDeps": [
+          "tier-badge"
+        ],
         "peerDependencies": []
       },
-      "usage": "<MediaCard image=\"/cover.jpg\" title=\"Dune: Part Two\" tier=\"diamond\" deck />"
+      "usage": "<MediaCard image=\"/meet.webp\" title=\"Встреча клуба\" description=\"Суббота, 18:00\" footer={<Button variant=\"primary\">Записаться</Button>} />"
     },
     {
       "name": "summary-card",
@@ -173,11 +313,15 @@
       "docs": "docs/components/SummaryCard.md",
       "html": "html/summary-card.html",
       "react": {
-        "files": ["react/Card.tsx"],
-        "registryDeps": ["tier-badge"],
+        "files": [
+          "react/Card.tsx"
+        ],
+        "registryDeps": [
+          "tier-badge"
+        ],
         "peerDependencies": []
       },
-      "usage": "<SummaryCard eyebrow=\"Итог оценки\" title=\"Ранг Diamond\" score=\"23.8\" rows={[{ label: \"Сюжет\", value: \"9.5\" }]} tier=\"diamond\" />"
+      "usage": "<SummaryCard eyebrow=\"Средняя оценка\" title=\"Пикник на обочине\" score=\"8,9\" rows={[{ label: \"Сюжет\", value: \"9,1\" }]} />"
     },
     {
       "name": "tabs",
@@ -185,11 +329,51 @@
       "docs": "docs/components/Tabs.md",
       "html": "html/tabs.html",
       "react": {
-        "files": ["react/Tabs.tsx"],
-        "registryDeps": [],
-        "peerDependencies": ["@base-ui/react"]
+        "files": [
+          "react/Tabs.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<Tabs items={[{ value: \"all\", label: \"Все\", content: \"Список\" }, { value: \"top\", label: \"Топ\", content: \"Лучшие\" }]} />"
+      "usage": "<Tabs items={[{ value: \"week\", label: \"Неделя\", content: \"…\" }, { value: \"month\", label: \"Месяц\", content: \"…\" }]} />\n<Segment label=\"Тема\" factory=\"dark\" value={theme} onChange={setTheme} options={themes} />"
+    },
+    {
+      "name": "tab-tiles",
+      "title": "Плитки разделов",
+      "docs": "docs/components/TabTiles.md",
+      "html": "html/tab-tiles.html",
+      "react": {
+        "files": [
+          "react/Tabs.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<TabTiles label=\"Разделы профиля\" value={tab} onChange={setTab}\n  items={[{ value: \"shelf\", label: \"Полка\", icon: \"book\" }, { value: \"notes\", label: \"Отзывы\", icon: \"chat\", count: 3 }]} />"
+    },
+    {
+      "name": "bottom-nav",
+      "title": "Нижняя панель",
+      "docs": "docs/components/BottomNav.md",
+      "html": "html/bottom-nav.html",
+      "react": {
+        "files": [
+          "react/BottomNav.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<BottomNav current=\"/catalog\" onAdd={add} addLabel=\"Добавить книгу\"\n  items={[{ href: \"/\", label: \"Главная\", icon: \"home\" }, { href: \"/catalog\", label: \"Каталог\", icon: \"grid\" }]} />"
     },
     {
       "name": "accordion",
@@ -197,11 +381,17 @@
       "docs": "docs/components/Accordion.md",
       "html": "html/accordion.html",
       "react": {
-        "files": ["react/Accordion.tsx"],
-        "registryDeps": ["icon"],
-        "peerDependencies": ["@base-ui/react"]
+        "files": [
+          "react/Accordion.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<Accordion items={[{ value: \"scale\", title: \"Как считается балл?\", content: \"Сумма 7 критериев от 1 до 25.\" }]} />"
+      "usage": "<Accordion items={[{ value: \"rank\", title: \"Как считается ранг\", content: \"По средней оценке.\" }]} />"
     },
     {
       "name": "table",
@@ -209,11 +399,17 @@
       "docs": "docs/components/Table.md",
       "html": "html/table.html",
       "react": {
-        "files": ["react/Table.tsx"],
-        "registryDeps": ["empty-state", "icon", "scrollbox"],
+        "files": [
+          "react/Table.tsx"
+        ],
+        "registryDeps": [
+          "empty-state",
+          "icon",
+          "scrollbox"
+        ],
         "peerDependencies": []
       },
-      "usage": "<Table columns={[{ key: \"title\", label: \"Объект\" }, { key: \"score\", label: \"Балл\", numeric: true }]} rows={rows} />"
+      "usage": "<Table rows={books} rowKey={(b) => b.id} columns={[\n  { key: \"name\", header: \"Книга\", cell: (b) => b.name },\n  { key: \"avg\", header: \"Средняя\", numeric: true, cell: (b) => b.avg },\n]} />"
     },
     {
       "name": "dropzone",
@@ -221,30 +417,65 @@
       "docs": "docs/components/Dropzone.md",
       "html": "html/dropzone.html",
       "react": {
-        "files": ["react/Dropzone.tsx"],
-        "registryDeps": ["button", "icon"],
+        "files": [
+          "react/Dropzone.tsx"
+        ],
+        "registryDeps": [
+          "button",
+          "icon"
+        ],
         "peerDependencies": []
       },
-      "usage": "<Dropzone accept=\"image/*\" title=\"Перетащи обложку\" hint=\"PNG, JPG или WebP до 5 МБ\" onFiles={onFiles} />"
+      "usage": "<Dropzone title=\"Перетащи обложку сюда\" hint=\"PNG, JPG или WebP до 5 МБ\" onFiles={onFiles} />"
     },
     {
       "name": "toggle",
-      "title": "Toggle и чекбокс",
+      "title": "Переключатель и флажок",
       "docs": "docs/components/Toggle.md",
       "html": "html/toggle.html",
       "react": {
-        "files": ["react/Toggle.tsx"],
+        "files": [
+          "react/Toggle.tsx"
+        ],
         "registryDeps": [],
-        "peerDependencies": ["@base-ui/react"]
+        "peerDependencies": []
       },
-      "usage": "<Toggle checked={on} onCheckedChange={setOn} label=\"Режим без эффектов\" />"
+      "usage": "<Toggle label=\"Тихий режим\" factory={false} checked={quiet} onChange={setQuiet} />"
+    },
+    {
+      "name": "setting",
+      "title": "Строка настройки",
+      "docs": "docs/components/Setting.md",
+      "html": "html/setting.html",
+      "react": {
+        "files": [
+          "react/Toggle.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<SettingRow label=\"Уведомления\" description=\"Ответы и новые отзывы\" was=\"Было: включено\" factory checked={on} onChange={setOn} />"
+    },
+    {
+      "name": "progress",
+      "title": "Ход работы",
+      "docs": "docs/components/Progress.md",
+      "html": "html/progress.html",
+      "react": {
+        "files": [
+          "react/Progress.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Progress label=\"Прочитано\" value={64} />"
     },
     {
       "name": "menu",
       "title": "Menu",
       "docs": "docs/components/Menu.md",
       "html": "html/menu.html",
-      "usage": "<div class=\"t-menu\" role=\"menu\"><button role=\"menuitem\">Редактировать</button></div>"
+      "usage": "<div class=\"t-menu\" role=\"menu\"><button type=\"button\" role=\"menuitem\">Изменить</button></div>"
     },
     {
       "name": "dialog",
@@ -252,23 +483,33 @@
       "docs": "docs/components/Dialog.md",
       "html": "html/dialog.html",
       "react": {
-        "files": ["react/Dialog.tsx"],
+        "files": [
+          "react/Dialog.tsx"
+        ],
         "registryDeps": [],
-        "peerDependencies": ["@base-ui/react"]
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Удалить оценку?\" footer={<Button variant=\"danger\">Удалить</Button>}>Отменить действие нельзя.</Dialog>"
+      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Удалить подборку?\" description=\"Книги и твои оценки останутся.\"\n  actions={<><DialogClose className=\"t-btn\">Оставить</DialogClose><Button variant=\"danger\" onClick={drop}>Удалить</Button></>} />"
     },
     {
       "name": "sheet",
-      "title": "Sheet",
+      "title": "Лист",
       "docs": "docs/components/Sheet.md",
       "html": "html/sheet.html",
       "react": {
-        "files": ["react/Sheet.tsx"],
-        "registryDeps": ["button"],
-        "peerDependencies": ["@base-ui/react"]
+        "files": [
+          "react/Sheet.tsx"
+        ],
+        "registryDeps": [
+          "button"
+        ],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<Sheet open={open} onOpenChange={setOpen} title=\"Фильтры каталога\">Содержимое шторки</Sheet>"
+      "usage": "<Sheet open={open} onOpenChange={setOpen} title=\"Фильтры\">…</Sheet>"
     },
     {
       "name": "toast",
@@ -276,11 +517,15 @@
       "docs": "docs/components/Toast.md",
       "html": "html/toast.html",
       "react": {
-        "files": ["react/Toast.tsx"],
+        "files": [
+          "react/Toast.tsx"
+        ],
         "registryDeps": [],
-        "peerDependencies": []
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
       },
-      "usage": "<ToastProvider><App /></ToastProvider>"
+      "usage": "<ToastProvider><App /></ToastProvider>\n\nconst toast = useToast();\ntoast(\"Метка убрана\", { label: \"Вернуть\", onClick: undo });"
     },
     {
       "name": "status",
@@ -288,11 +533,13 @@
       "docs": "docs/components/Status.md",
       "html": "html/status.html",
       "react": {
-        "files": ["react/Status.tsx"],
+        "files": [
+          "react/Status.tsx"
+        ],
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<Status tone=\"ok\">Опубликовано</Status>\n<Status tone=\"err\">Нужна проверка</Status>"
+      "usage": "<Status tone=\"ok\">Опубликовано</Status>\n<Status tone=\"error\">Отклонено</Status>"
     },
     {
       "name": "empty-state",
@@ -300,11 +547,15 @@
       "docs": "docs/components/EmptyState.md",
       "html": "html/empty-state.html",
       "react": {
-        "files": ["react/EmptyState.tsx"],
-        "registryDeps": ["icon"],
+        "files": [
+          "react/EmptyState.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
         "peerDependencies": []
       },
-      "usage": "<EmptyState icon=\"inbox\" title=\"Коллекция пуста\" text=\"Добавь первый объект, чтобы собрать рейтинг.\" action={<Button variant=\"primary\">Добавить</Button>} />"
+      "usage": "<EmptyState icon=\"book\" title=\"На полке пусто\" hint=\"Отметь книгу в каталоге, и она появится здесь\" action={<Button variant=\"primary\">Открыть каталог</Button>} />"
     },
     {
       "name": "scrollbox",
@@ -312,11 +563,13 @@
       "docs": "docs/components/ScrollBox.md",
       "html": "html/scrollbox.html",
       "react": {
-        "files": ["react/ScrollBox.tsx"],
+        "files": [
+          "react/ScrollBox.tsx"
+        ],
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<ScrollBox>Длинный список оценок</ScrollBox>"
+      "usage": "<ScrollBox style={{ maxHeight: 180 }}>…</ScrollBox>"
     }
   ]
 }

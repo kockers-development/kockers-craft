@@ -1,9 +1,16 @@
-<dialog class="t-dlg" id="edit-dlg">
-  <h3 class="t-h dialog-22">Удалить оценку?</h3>
-  <p class="body-14" style="margin:0;color:var(--tier-muted,var(--dim))">Запись исчезнет из твоей коллекции и статистики сезона. Отменить действие нельзя.</p>
+<button type="button" class="t-btn d" id="drop-open">Удалить подборку</button>
+<dialog class="t-dlg" id="drop-dlg" aria-labelledby="drop-title">
+  <h2 id="drop-title">Удалить подборку?</h2>
+  <p>В ней 14 книг. Сами книги и твои оценки останутся.</p>
   <div class="t-dlg-foot">
-    <button type="button" class="t-btn" onclick="editDialog.close()">Отмена</button>
-    <button type="button" class="t-btn d" onclick="editDialog.close()">Удалить</button>
+    <button type="button" class="t-btn" data-close autofocus>Оставить</button>
+    <button type="button" class="t-btn d" data-close>Удалить</button>
   </div>
 </dialog>
-<script>var editDialog = Kockers.dialog(document.getElementById("edit-dlg"));</script>
+<script>
+  (function () {
+    var box = document.getElementById("drop-dlg"), dialog = Kockers.dialog(box);
+    document.getElementById("drop-open").onclick = dialog.open;
+    box.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = dialog.close; });
+  })();
+</script>

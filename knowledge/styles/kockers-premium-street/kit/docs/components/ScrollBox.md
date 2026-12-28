@@ -1,3 +1,5 @@
-# ScrollBox
+# Область с прокруткой
 
-Прокручиваемый блок `.t-scrollbox` (`scrollbar-gutter: stable`) со скроллбаром в цвете `--tier-accent`.
+`t-scrollbox` — печатный блок со своей прокруткой.
+
+- Дай ему `tabindex="0"`, `role="region"` и имя, чтобы листать с клавиатуры.

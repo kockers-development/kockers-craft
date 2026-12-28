@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 
 export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> {
   label?: ReactNode;
@@ -7,6 +7,7 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   max?: number;
   step?: number;
   formatValue?: (value: number) => ReactNode;
+  factory?: number;
   onChange?: (value: number) => void;
 }
 
@@ -17,6 +18,7 @@ export function Slider({
   max = 10,
   step = 0.5,
   formatValue,
+  factory = value,
   onChange,
   className,
   id,
@@ -24,14 +26,15 @@ export function Slider({
 }: SliderProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
+  const [first] = useState(factory);
   return (
-    <div className="t-slider-wrap">
+    <div className="t-slider-wrap" data-mine={value !== first ? "" : undefined}>
       {label ? (
         <div className="t-slider-head">
           <label className="t-field-label" htmlFor={inputId}>
             {label}
           </label>
-          <span className="t-slider-val">{formatValue ? formatValue(value) : value.toFixed(1)}</span>
+          <span className="t-slider-val">{formatValue ? formatValue(value) : String(value).replace(".", ",")}</span>
         </div>
       ) : null}
       <input
@@ -42,6 +45,7 @@ export function Slider({
         max={max}
         step={step}
         value={value}
+        style={{ "--p": `${((value - min) / (max - min)) * 100}%` } as CSSProperties}
         className={className ? `t-slider ${className}` : "t-slider"}
         onChange={(e) => onChange?.(Number(e.target.value))}
       />

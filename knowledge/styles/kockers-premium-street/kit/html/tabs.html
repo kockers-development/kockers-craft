@@ -1,11 +1,11 @@
 <div style="width:100%">
-  <div class="t-seg" role="tablist" id="demo-tabs">
-    <button type="button" role="tab" aria-selected="true" aria-controls="tp-all">Все</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tp-top">Топ-10</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tp-new">Новые</button>
+  <div class="t-seg" role="tablist" id="ps-tabs" aria-label="Период">
+    <button type="button" role="tab" aria-selected="true" aria-controls="ps-week">Неделя</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="ps-month">Месяц</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="ps-year">Год</button>
   </div>
-  <div id="tp-all" class="t-tabpanel small-13">Все оценки сообщества за текущий сезон.</div>
-  <div id="tp-top" class="t-tabpanel small-13" hidden>Объекты рангов Platinum и Diamond.</div>
-  <div id="tp-new" class="t-tabpanel small-13" hidden>Свежие карточки за последнюю неделю.</div>
+  <div id="ps-week" class="t-tabpanel" role="tabpanel">Чаще всего оценивали «Пикник на обочине»</div>
+  <div id="ps-month" class="t-tabpanel" role="tabpanel" hidden>Чаще всего оценивали «Мы»</div>
+  <div id="ps-year" class="t-tabpanel" role="tabpanel" hidden>Чаще всего оценивали «Собачье сердце»</div>
 </div>
-<script>Kockers.tabs(document.getElementById("demo-tabs"));</script>
+<script>Kockers.tabs(document.getElementById("ps-tabs"));</script>

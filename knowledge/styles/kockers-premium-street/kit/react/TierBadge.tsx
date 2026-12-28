@@ -3,13 +3,13 @@ import type { HTMLAttributes, ReactNode } from "react";
 export type TierId = "unrated" | "dirt" | "bronze" | "silver" | "gold" | "platinum" | "diamond";
 
 const TIER_LABELS: Record<TierId, string> = {
-  unrated: "UNRATED",
-  dirt: "T-06 DIRT",
-  bronze: "T-05 BRONZE",
-  silver: "T-04 SILVER",
-  gold: "T-03 GOLD",
-  platinum: "T-02 PLATINUM",
-  diamond: "T-01 DIAMOND",
+  unrated: "Без оценки",
+  dirt: "Грязь",
+  bronze: "Бронза",
+  silver: "Серебро",
+  gold: "Золото",
+  platinum: "Платина",
+  diamond: "Алмаз",
 };
 
 export interface TierBadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -29,14 +29,13 @@ export function TierBadge({ tier, score, label, className, ...rest }: TierBadgeP
 }
 
 export interface StickerProps extends HTMLAttributes<HTMLSpanElement> {
-  tier?: TierId;
   children: ReactNode;
 }
 
-export function Sticker({ tier, className, children, ...rest }: StickerProps) {
+export function Sticker({ className, children, ...rest }: StickerProps) {
   const cls = ["t-sticker", className].filter(Boolean).join(" ");
   return (
-    <span {...rest} data-tier={tier} className={cls}>
+    <span {...rest} className={cls}>
       {children}
     </span>
   );

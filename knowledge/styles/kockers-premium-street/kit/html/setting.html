@@ -1,0 +1,11 @@
+<div id="ps-settings" style="display:grid;gap:20px;width:100%;max-width:390px">
+  <label class="t-setrow">
+    <span class="tx"><b>Уведомления</b><span>Ответы и новые отзывы</span><span class="was">Было: включено</span></span>
+    <button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Уведомления"></button>
+  </label>
+  <label class="t-setrow">
+    <span class="tx"><b>Показывать мои оценки</b><span>Видят все, кто откроет профиль</span><span class="was">Было: включено</span></span>
+    <button type="button" class="t-tg" role="switch" aria-checked="false" data-mine aria-label="Показывать мои оценки"></button>
+  </label>
+</div>
+<script>Kockers.toggles(document.getElementById("ps-settings"));</script>

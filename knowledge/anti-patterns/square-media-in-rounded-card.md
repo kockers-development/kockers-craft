@@ -24,7 +24,7 @@ instead: "Обёртка картинки со скруглением из шк�
 
 ```html
 <article class="card-poster rounded-[24px] p-4">
-  <div class="overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)]">
+  <div class="overflow-hidden rounded-[12px]">
     <img class="block h-full w-full object-cover" src="cover.jpg" alt="">
   </div>
 </article>

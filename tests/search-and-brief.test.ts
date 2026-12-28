@@ -257,7 +257,7 @@ describe("buildBrief and renderBriefMarkdown", () => {
 });
 
 describe("recipes", () => {
-  const kitCss = fs.readFileSync(path.join(process.cwd(), "knowledge/styles/kockers-soft-minimal/kit/kockers.css"), "utf8");
+  const kitCss = (id: string): string => fs.readFileSync(path.join(process.cwd(), "knowledge/styles", id, "kit/kockers.css"), "utf8");
   const recipes = index.entries.filter((e) => e.kind === "recipe");
 
   it("has nine screen recipes", () => {
@@ -266,9 +266,10 @@ describe("recipes", () => {
 
   it("uses only kit classes that exist in kockers.css", () => {
     for (const r of recipes) {
+      const css = kitCss(r.tags.includes("kockers-premium-street") ? "kockers-premium-street" : "kockers-soft-minimal");
       for (const m of r.body.matchAll(/class="([^"]+)"/g)) {
         for (const cls of m[1].split(/\s+/).filter((c) => c.startsWith("t-"))) {
-          assert.ok(kitCss.includes(`.${cls}`), `${r.id}: .${cls}`);
+          assert.ok(css.includes(`.${cls}`), `${r.id}: .${cls}`);
         }
       }
     }

@@ -18,9 +18,10 @@ export interface SelectProps {
   error?: ReactNode;
   disabled?: boolean;
   name?: string;
+  factory?: string | null;
 }
 
-export function Select({ options, value, defaultValue, onChange, placeholder = "Выбери", label, error, disabled, name }: SelectProps) {
+export function Select({ options, value, defaultValue, onChange, placeholder = "Выбери", label, error, disabled, name, factory }: SelectProps) {
   const id = useId();
   return (
     <div className="t-field-wrap">
@@ -33,7 +34,7 @@ export function Select({ options, value, defaultValue, onChange, placeholder = "
         disabled={disabled}
         name={name}
       >
-        <div className="t-select">
+        <div className="t-select" data-mine={factory !== undefined && value != null && value !== factory ? "" : undefined}>
           <Base.Trigger className={error ? "t-field err" : "t-field"} aria-labelledby={label ? `${id}-label` : undefined}>
             <Base.Value className="val" placeholder={placeholder} />
             <Base.Icon render={<Icon name="chevron" />} />
@@ -45,7 +46,7 @@ export function Select({ options, value, defaultValue, onChange, placeholder = "
               {options.map((o) => (
                 <Base.Item key={o.value} value={o.value} disabled={o.disabled}>
                   <Base.ItemText>{o.label}</Base.ItemText>
-                  <Base.ItemIndicator keepMounted render={<Icon name="check-thin" size={14} className="ck" />} />
+                  <Base.ItemIndicator keepMounted render={<Icon name="check" className="ck" />} />
                 </Base.Item>
               ))}
             </Base.Popup>
