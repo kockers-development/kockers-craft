@@ -1,6 +1,6 @@
 {
   "version": "2.6.0",
-  "builtAt": "2026-12-28T21:30:48.869Z",
+  "builtAt": "2026-12-28T21:53:24.287Z",
   "counts": {
     "total": 66,
     "byKind": {
@@ -3457,7 +3457,7 @@
       "id": "kockers-soft-minimal",
       "name": "Kockers Soft Minimal",
       "tagline": "Спокойный рабочий стиль на трёх ступенях графита. Цвет загорается у дела, которое без тебя не сдвинется, и гаснет, когда дело решено.",
-      "status": "draft",
+      "status": "stable",
       "author": "kockers-development",
       "bestFor": [
         "Программы, где копятся дела: заказы, задачи, заявки, почта, переписка",
