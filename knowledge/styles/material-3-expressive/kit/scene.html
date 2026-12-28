@@ -1,0 +1,45 @@
+<style>
+  .scene { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .scene > div { display: grid; gap: 20px; align-content: space-between; min-width: 0; padding: 24px; border-radius: 32px; background: var(--m3-surface-container); }
+  .scene h2 { margin: 0; }
+  .scene .timer { background: var(--m3-tertiary-container); color: var(--m3-on-tertiary-container); }
+  .scene .timer .m3-btn { --bg: var(--m3-tertiary); --ink: var(--m3-on-tertiary); }
+  .scene .timer .m3-btn.tonal { --bg: color-mix(in srgb, var(--m3-tertiary) 18%, transparent); --ink: currentColor; }
+  .scene .face { position: relative; display: grid; place-items: center; }
+  .scene .face kockers-progress { --thick: 10; --amp: 4; --wave: 38; width: 180px; height: 180px; }
+  .scene .face .wave { stroke: var(--m3-tertiary); }
+  .scene .face .track { stroke: color-mix(in srgb, var(--m3-tertiary) 20%, transparent); }
+  .scene .face b { position: absolute; font: 700 36px/1 var(--font-sans); font-stretch: 118%; letter-spacing: -.02em; font-feature-settings: "tnum"; }
+  .scene .m3-group { justify-content: center; }
+  .scene .m3-list { --row: var(--m3-surface-container-lowest); }
+  .scene .mail { grid-column: span 1; }
+  @media (max-width: 820px) { .scene { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<div class="scene">
+  <div class="mail">
+    <div class="m3-group connected" data-pick role="group" aria-label="Показать"><button type="button" class="m3-btn tonal" aria-pressed="true">Все</button><button type="button" class="m3-btn tonal" aria-pressed="false">Новые</button></div>
+    <div class="m3-list" id="scene-list">
+      <button type="button" class="m3-item" aria-current="true"><span class="m3-shape" data-shape="cookie-9" style="--bg: var(--m3-tertiary); --ink: var(--m3-on-tertiary)" aria-hidden="true">В</span><span class="m3-text"><b>Вера Орлова</b><span>Билеты на субботу</span></span></button>
+      <button type="button" class="m3-item"><span class="m3-shape" data-shape="clover-4" style="--bg: var(--m3-primary); --ink: var(--m3-on-primary)" aria-hidden="true">И</span><span class="m3-text"><b>Илья Громов</b><span>Макеты приложения</span></span></button>
+      <button type="button" class="m3-item"><span class="m3-shape" data-shape="sunny" style="--bg: var(--m3-secondary); --ink: var(--m3-on-secondary)" aria-hidden="true">М</span><span class="m3-text"><b>Мария Лис</b><span>Поход в мае</span></span></button>
+    </div>
+    <div class="m3-split"><button type="button" class="m3-btn m"><i class="m3-i" data-i="reply"></i>Ответить</button><button type="button" class="m3-btn icon m" popovertarget="scene-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Другие ответы"><i class="m3-i" data-i="keyboard_arrow_down"></i></button></div>
+    <div class="m3-menu" id="scene-menu" popover role="menu"><button type="button" role="menuitem"><i class="m3-i" data-i="thumb_up"></i>Договорились</button><button type="button" role="menuitem"><i class="m3-i" data-i="schedule"></i>Отвечу вечером</button></div>
+  </div>
+  <div class="timer">
+    <div class="face"><kockers-progress ring value=".62" label="Осталось времени"></kockers-progress><b>03:07</b></div>
+    <div class="m3-group"><button type="button" class="m3-btn icon m tonal" aria-label="Сначала"><i class="m3-i" data-i="restart_alt"></i></button><button type="button" class="m3-btn icon m wide" data-on aria-label="Пауза" id="scene-go"><i class="m3-i" data-i="pause" data-fill></i></button><button type="button" class="m3-btn m tonal">+1:00</button></div>
+  </div>
+  <div>
+    <label class="m3-slider m" style="--v: .6"><span class="m3-sr">Яркость</span><input type="range" value="60"><i></i></label>
+    <div class="m3-list">
+      <label class="m3-item"><i class="m3-i" data-i="wifi"></i><span class="m3-text"><b>Wi-Fi</b></span><input type="checkbox" role="switch" class="m3-switch" checked></label>
+      <label class="m3-item"><i class="m3-i" data-i="nightlight"></i><span class="m3-text"><b>Тёплый экран</b></span><input type="checkbox" role="switch" class="m3-switch"></label>
+    </div>
+    <div class="m3-group"><span class="m3-loader contained" role="status" aria-label="Загружаем"></span><button type="button" class="m3-btn icon m" data-toggle aria-pressed="true" aria-label="Нравится"><i class="m3-i" data-i="favorite"></i></button><button type="button" class="m3-btn icon m" data-toggle aria-pressed="false" aria-label="Сохранить"><i class="m3-i" data-i="bookmark"></i></button></div>
+  </div>
+</div>
+<script>
+  document.querySelector("#scene-list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) for (const o of e.currentTarget.children) o === b ? o.setAttribute("aria-current", "true") : o.removeAttribute("aria-current"); });
+  document.querySelector("#scene-go").addEventListener("click", (e) => { const b = e.currentTarget, on = b.toggleAttribute("data-on"); b.firstElementChild.dataset.i = on ? "pause" : "play_arrow"; b.setAttribute("aria-label", on ? "Пауза" : "Запустить"); document.querySelector(".face kockers-progress").toggleAttribute("paused", !on); });
+</script>

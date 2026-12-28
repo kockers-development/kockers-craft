@@ -18,7 +18,7 @@ data class KockersShapes(
 
 val KockersShapeSet = KockersShapes(
     control = CircleShape,
-    field = RoundedCornerShape(12.dp),
+    field = RoundedCornerShape(4.dp),
     chip = RoundedCornerShape(8.dp),
     inner = RoundedCornerShape(16.dp),
     card = RoundedCornerShape(12.dp),

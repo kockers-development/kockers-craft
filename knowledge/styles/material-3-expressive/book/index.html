@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Material 3 Expressive</title><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="kit/fonts/GoogleSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="kit/fonts/MaterialSymbols.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/kockers.css">
+<link rel="stylesheet" href="book.css">
+<script>if (new URLSearchParams(location.search).get("theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
+</head>
+<body>
+
+<header class="m3-bar top">
+  <b>Material 3 Expressive</b>
+  <div class="m3-group connected" id="theme" data-pick role="group" aria-label="Тема"><button type="button" class="m3-btn tonal" value="light" aria-pressed="true"><i class="m3-i" data-i="light_mode"></i><span>Светлая</span></button><button type="button" class="m3-btn tonal" value="dark" aria-pressed="false"><i class="m3-i" data-i="dark_mode"></i><span>Тёмная</span></button></div>
+</header>
+
+<main>
+<section class="lead">
+  <div class="plane say">
+    <h1 class="m3-display-l-em">Форма отвечает на действие</h1>
+    <p class="m3-body-l">Нажатая кнопка меняет углы, выбранная остаётся в новой форме, загрузка идёт волной. Всё, чего ты не трогаешь, стоит на месте.</p>
+    <div class="seeds" id="seeds" data-pick role="group" aria-label="Цвет страницы"></div>
+  </div>
+  <button type="button" class="plane morph" id="morph" data-morph aria-label="Следующая фигура"><span class="m3-shape"></span><span class="m3-label-l" id="morph-name"></span></button>
+</section>
+
+<section class="mail" id="mail" data-view="list" aria-label="Почта">
+  <nav class="m3-nav rail auto" id="boxes" aria-label="Папки"></nav>
+  <div class="pane">
+    <label class="m3-search"><i class="m3-i" data-i="search"></i><span class="m3-sr">Поиск в почте</span><input type="search" id="find" placeholder="Поиск в почте" autocomplete="off"><button type="button" class="m3-btn icon text" id="sync" data-tip="Проверить почту" aria-label="Проверить почту"><i class="m3-i" data-i="refresh"></i></button></label>
+    <div class="m3-group connected" id="only" data-pick role="group" aria-label="Показать"><button type="button" class="m3-btn tonal" value="all" aria-pressed="true">Все</button><button type="button" class="m3-btn tonal" value="new" aria-pressed="false">Новые</button><button type="button" class="m3-btn tonal" value="file" aria-pressed="false">С файлами</button></div>
+    <div class="scroll">
+      <div class="pull" id="pull" role="status"><span class="m3-loader contained"></span></div>
+      <ul class="m3-list" id="letters"></ul>
+      <div class="m3-empty" id="none" hidden><span class="m3-shape" data-shape="cookie-4"><i class="m3-i" data-i="inbox"></i></span><b></b><button type="button" class="m3-btn tonal" id="clear">Сбросить</button></div>
+    </div>
+  </div>
+  <article class="read" id="read" tabindex="-1" aria-label="Письмо"></article>
+</section>
+
+<section class="three">
+  <div class="plane timer" id="timer" aria-label="Таймер" role="group">
+    <h2 class="m3-title-l">Таймер</h2>
+    <div class="face"><kockers-progress ring value="1" paused label="Осталось времени"></kockers-progress><span id="clock" role="timer">05:00</span></div>
+    <div class="m3-group"><button type="button" class="m3-btn icon l tonal narrow" id="again" data-tip="Начать заново" aria-label="Начать заново"><i class="m3-i" data-i="restart_alt"></i></button><button type="button" class="m3-btn icon l wide" id="go" aria-label="Запустить"><i class="m3-i" data-i="play_arrow" data-fill></i></button><button type="button" class="m3-btn l tonal" id="more">+1:00</button></div>
+  </div>
+  <div class="plane player" id="player" aria-label="Плеер" role="group">
+    <div class="art"><span class="m3-shape"><i class="m3-i" data-i="graphic_eq"></i></span></div>
+    <div class="song"><div class="m3-text"><b class="m3-title-l">Дальний свет</b><span>Поздний троллейбус</span></div><button type="button" class="m3-btn icon text" data-toggle aria-pressed="false" data-tip="В любимые" aria-label="В любимые"><i class="m3-i" data-i="favorite"></i></button></div>
+    <div><kockers-progress value=".34" paused label="Прослушано"></kockers-progress><div class="times"><output id="now">1:16</output><span>3:44</span></div></div>
+    <div class="m3-group"><button type="button" class="m3-btn icon l tonal narrow" value="-1" aria-label="Предыдущая песня"><i class="m3-i" data-i="skip_previous" data-fill></i></button><button type="button" class="m3-btn icon l wide" id="play" aria-label="Слушать"><i class="m3-i" data-i="play_arrow" data-fill></i></button><button type="button" class="m3-btn icon l tonal narrow" value="1" aria-label="Следующая песня"><i class="m3-i" data-i="skip_next" data-fill></i></button></div>
+  </div>
+  <div class="plane quick" aria-label="Быстрые настройки" role="group">
+    <h2 class="m3-title-l">Быстрые настройки</h2>
+    <label class="m3-slider m" style="--v:.6"><span class="m3-sr">Яркость</span><input type="range" min="0" max="100" value="60"><i></i><output>60 %</output></label>
+    <div class="tiles">
+      <button type="button" class="m3-btn m" data-toggle aria-pressed="true"><i class="m3-i" data-i="wifi"></i>Wi-Fi</button>
+      <button type="button" class="m3-btn m" data-toggle aria-pressed="false"><i class="m3-i" data-i="bluetooth"></i>Bluetooth</button>
+      <button type="button" class="m3-btn m" data-toggle aria-pressed="false"><i class="m3-i" data-i="flashlight_on"></i>Фонарик</button>
+      <button type="button" class="m3-btn m" data-toggle aria-pressed="true"><i class="m3-i" data-i="rotate_right"></i>Поворот</button>
+    </div>
+    <div class="m3-list">
+      <label class="m3-item"><i class="m3-i" data-i="do_not_disturb_on"></i><span class="m3-text"><b>Не беспокоить</b><span>С 22:00 до 8:00</span></span><input type="checkbox" role="switch" class="m3-switch" checked></label>
+      <label class="m3-item"><i class="m3-i" data-i="nightlight"></i><span class="m3-text"><b>Тёплый экран</b><span>После заката</span></span><input type="checkbox" role="switch" class="m3-switch"></label>
+    </div>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="h-form">
+  <header><h2 class="m3-headline-l-em" id="h-form">Форма</h2><p class="m3-body-l">Десять ступеней скругления для экрана и 35 фигур для того, что на нём одно: аватара, загрузки, пустого места.</p></header>
+  <div class="plane corners" id="corners"></div>
+  <div class="plane shapes" id="shapes"></div>
+</section>
+
+<section class="part" aria-labelledby="h-move">
+  <header><h2 class="m3-headline-l-em" id="h-move">Движение</h2><p class="m3-body-l">Место, размер и углы пружинят и чуть перелетают. Цвет и прозрачность не перелетают никогда.</p></header>
+  <div class="plane race" id="race">
+    <div class="lane"><b class="m3-title-m">Форма и место</b><span class="track"><span class="m3-shape"></span></span><code>ease-spatial</code></div>
+    <div class="lane"><b class="m3-title-m">Цвет</b><span class="track tint"><span class="m3-shape"></span></span><code>ease-effects</code></div>
+    <div class="m3-group"><button type="button" class="m3-btn m" id="run"><i class="m3-i" data-i="play_arrow" data-fill></i>Сдвинуть</button><div class="m3-group connected" id="pace" data-pick role="group" aria-label="Темп"><button type="button" class="m3-btn m tonal" value="-fast" aria-pressed="false">Быстро</button><button type="button" class="m3-btn m tonal" value="" aria-pressed="true">Обычно</button><button type="button" class="m3-btn m tonal" value="-slow" aria-pressed="false">Медленно</button></div></div>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="h-color">
+  <header><h2 class="m3-headline-l-em" id="h-color">Цвет</h2><p class="m3-body-l">Вся палитра растёт из одного цвета. У каждой роли свой тон, поэтому текст читается при любом исходном цвете.</p></header>
+  <div class="roles" id="roles"></div>
+</section>
+
+<section class="part" aria-labelledby="h-type">
+  <header><h2 class="m3-headline-l-em" id="h-type">Буквы</h2><p class="m3-body-l">Google Sans в заголовках и на кнопках, Roboto Flex в тексте. Усиленная роль толще, но кегль и строка те же.</p></header>
+  <div class="plane type" id="type"><label class="m3-option"><input type="checkbox" role="switch" class="m3-switch" id="strong"><span class="m3-title-m">Усиленные роли</span></label><div id="scale"></div></div>
+</section>
+
+<section class="part" aria-labelledby="h-kit">
+  <header><h2 class="m3-headline-l-em" id="h-kit">Компоненты</h2></header>
+  <div class="kit">
+    <div class="plane w8"><h3 class="m3-title-l">Кнопки</h3>
+      <div class="row"><button type="button" class="m3-btn">Главная</button><button type="button" class="m3-btn tonal">Тональная</button><button type="button" class="m3-btn elevated">Приподнятая</button><button type="button" class="m3-btn outlined">С контуром</button><button type="button" class="m3-btn text">Текстовая</button><button type="button" class="m3-btn danger">Опасная</button><button type="button" class="m3-btn" disabled>Недоступная</button></div>
+      <div class="row sizes"><button type="button" class="m3-btn xs">32</button><button type="button" class="m3-btn">40</button><button type="button" class="m3-btn m">56</button><button type="button" class="m3-btn l">96</button><button type="button" class="m3-btn xl">136</button></div>
+    </div>
+    <div class="plane w4 tint-3"><h3 class="m3-title-l">Группы</h3>
+      <div class="m3-group"><button type="button" class="m3-btn icon m" data-toggle aria-pressed="true" aria-label="Нравится"><i class="m3-i" data-i="thumb_up"></i></button><button type="button" class="m3-btn icon m wide" data-toggle aria-pressed="false" aria-label="Сохранить"><i class="m3-i" data-i="bookmark"></i></button><button type="button" class="m3-btn icon m" data-toggle aria-pressed="false" aria-label="Поделиться"><i class="m3-i" data-i="share"></i></button></div>
+      <div class="m3-group connected" data-pick="many" role="group" aria-label="Начертание"><button type="button" class="m3-btn icon m" aria-pressed="true" aria-label="Полужирный"><i class="m3-i" data-i="format_bold"></i></button><button type="button" class="m3-btn icon m" aria-pressed="false" aria-label="Курсив"><i class="m3-i" data-i="format_italic"></i></button><button type="button" class="m3-btn icon m" aria-pressed="false" aria-label="Подчёркнутый"><i class="m3-i" data-i="format_underlined"></i></button></div>
+      <div class="m3-group connected" data-pick role="group" aria-label="Период"><button type="button" class="m3-btn tonal" aria-pressed="false">День</button><button type="button" class="m3-btn tonal" aria-pressed="true">Неделя</button><button type="button" class="m3-btn tonal" aria-pressed="false">Месяц</button></div>
+    </div>
+    <div class="plane w4"><h3 class="m3-title-l">Сдвоенная кнопка</h3>
+      <div class="m3-split"><button type="button" class="m3-btn m"><i class="m3-i" data-i="send" data-fill></i>Отправить</button><button type="button" class="m3-btn icon m" popovertarget="k-send" aria-haspopup="menu" aria-expanded="false" aria-label="Другие способы"><i class="m3-i" data-i="keyboard_arrow_down"></i></button></div>
+      <div class="m3-menu" id="k-send" popover role="menu" data-side="end"><button type="button" role="menuitem"><i class="m3-i" data-i="schedule"></i>Завтра в 9:00</button><button type="button" role="menuitem"><i class="m3-i" data-i="lock"></i>С паролем</button><button type="button" role="menuitem"><i class="m3-i" data-i="notifications_off"></i>Без звука</button></div>
+    </div>
+    <div class="plane w4 tint-2"><h3 class="m3-title-l">Парящая панель</h3>
+      <div class="m3-toolbar" role="toolbar" aria-label="Правка"><button type="button" class="m3-btn icon text" aria-label="Отменить"><i class="m3-i" data-i="undo"></i></button><button type="button" class="m3-btn icon text" data-toggle aria-pressed="true" aria-label="Кисть"><i class="m3-i" data-i="edit"></i></button><button type="button" class="m3-btn icon text" data-toggle aria-pressed="false" aria-label="Пипетка"><i class="m3-i" data-i="colorize"></i></button><button type="button" class="m3-btn icon text" aria-label="Картинка"><i class="m3-i" data-i="image"></i></button></div>
+      <div class="m3-toolbar vibrant" role="toolbar" aria-label="Выбранное"><button type="button" class="m3-btn icon text" aria-label="Скопировать"><i class="m3-i" data-i="content_copy"></i></button><button type="button" class="m3-btn icon text" data-toggle aria-pressed="true" aria-label="Закрепить"><i class="m3-i" data-i="keep"></i></button><button type="button" class="m3-btn icon text" aria-label="Скачать"><i class="m3-i" data-i="download"></i></button><button type="button" class="m3-btn icon text" aria-label="Удалить"><i class="m3-i" data-i="delete"></i></button></div>
+    </div>
+    <div class="plane w4 fabs"><h3 class="m3-title-l">FAB</h3>
+      <div class="row"><button type="button" class="m3-fab" popovertarget="k-fab" aria-haspopup="menu" aria-expanded="false" aria-label="Создать"><i class="m3-i" data-i="add"></i></button><button type="button" class="m3-fab m tertiary" aria-label="Изменить"><i class="m3-i" data-i="edit"></i></button><button type="button" class="m3-fab wide primary"><i class="m3-i" data-i="edit"></i>Написать</button></div>
+      <div class="m3-menu fab-menu" id="k-fab" popover role="menu"><button type="button" role="menuitem"><i class="m3-i" data-i="image"></i>Фото</button><button type="button" role="menuitem"><i class="m3-i" data-i="mic"></i>Голос</button><button type="button" role="menuitem"><i class="m3-i" data-i="description"></i>Заметка</button></div>
+    </div>
+    <div class="plane w4"><h3 class="m3-title-l">Загрузка</h3>
+      <div class="row"><span class="m3-loader" role="status" aria-label="Загружаем"></span><span class="m3-loader contained" role="status" aria-label="Загружаем"></span><kockers-progress ring value=".6" id="k-ring" label="Скачано"></kockers-progress></div>
+      <kockers-progress value=".6" id="k-line" label="Скачано"></kockers-progress>
+      <label class="m3-slider" style="--v:.6"><span class="m3-sr">Сколько скачано</span><input type="range" id="k-load" value="60"><i></i><output>60 %</output></label>
+    </div>
+    <div class="plane w8"><h3 class="m3-title-l">Поля</h3>
+      <div class="fields">
+        <div><label class="m3-field"><i class="m3-i" data-i="person"></i><input placeholder=" " value="Вера Орлова" autocomplete="off"><span class="m3-label">Имя</span></label></div>
+        <div><label class="m3-field"><input id="k-mail" type="email" placeholder="name@example.com" value="vera@example" aria-invalid="true" aria-describedby="k-mail-hint" autocomplete="off"><span class="m3-label">Почта</span></label><p class="m3-hint" id="k-mail-hint">Допиши адрес: нужен вид name@example.com</p></div>
+        <div><button type="button" class="m3-field m3-select" popovertarget="k-zone" aria-haspopup="listbox" aria-expanded="false"><span class="m3-label">Часовой пояс</span><span data-value>Москва</span><i class="m3-i" data-i="keyboard_arrow_down"></i></button><div class="m3-menu" id="k-zone" popover role="listbox" aria-label="Часовой пояс" data-fit><button type="button" role="option" aria-selected="false">Калининград</button><button type="button" role="option" aria-selected="true">Москва</button><button type="button" role="option" aria-selected="false">Самара</button><button type="button" role="option" aria-selected="false">Екатеринбург</button><button type="button" role="option" aria-selected="false">Красноярск</button><button type="button" role="option" aria-selected="false">Владивосток</button></div></div>
+        <div><label class="m3-field"><textarea placeholder=" " rows="1"></textarea><span class="m3-label">Комментарий</span></label></div>
+      </div>
+    </div>
+    <div class="plane w4"><h3 class="m3-title-l">Чипы</h3>
+      <div class="m3-chips" data-pick="many" role="group" aria-label="Фильтр"><button type="button" class="m3-chip" aria-pressed="true"><i class="m3-i tick" data-i="check"></i>Рядом</button><button type="button" class="m3-chip" aria-pressed="false"><i class="m3-i tick" data-i="check"></i>Открыто сейчас</button><button type="button" class="m3-chip" aria-pressed="false"><i class="m3-i tick" data-i="check"></i>С доставкой</button></div>
+      <div class="m3-chips"><button type="button" class="m3-chip"><i class="m3-i" data-i="event"></i>В календарь</button><button type="button" class="m3-chip"><i class="m3-i" data-i="location_on"></i>Маршрут</button></div>
+    </div>
+    <div class="plane w4 tint-1"><h3 class="m3-title-l">Выбор</h3>
+      <div class="picks"><label class="m3-option"><input type="checkbox" role="switch" class="m3-switch" checked>Уведомления</label><label class="m3-option"><input type="checkbox" class="m3-check" checked>Запомнить</label><label class="m3-option"><input type="checkbox" class="m3-check">Копия на почту</label><label class="m3-option"><input type="radio" name="k-r" class="m3-radio" checked>Курьер</label><label class="m3-option"><input type="radio" name="k-r" class="m3-radio">Самовывоз</label></div>
+    </div>
+    <div class="plane w4"><h3 class="m3-title-l">Вкладки</h3>
+      <div class="m3-tabs" role="tablist" aria-label="Поездка"><button type="button" role="tab" aria-selected="true" aria-controls="k-t1" id="k-b1"><span>Билеты</span></button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="k-t2" id="k-b2"><span>Отель</span></button><button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="k-t3" id="k-b3"><span>Места</span></button></div>
+      <p role="tabpanel" id="k-t1" aria-labelledby="k-b1">Поезд 016А, вагон 7, места 11 и 12.</p><p role="tabpanel" id="k-t2" aria-labelledby="k-b2" hidden>Заезд 14 мая после 14:00.</p><p role="tabpanel" id="k-t3" aria-labelledby="k-b3" hidden>Сохранено 6 мест на карте.</p>
+    </div>
+    <div class="plane w8"><h3 class="m3-title-l">Карточки</h3>
+      <div class="cards">
+        <button type="button" class="m3-card"><span class="m3-shape" data-shape="clover-4"><i class="m3-i" data-i="explore"></i></span><b class="m3-title-m">Озеро за два дня</b><span class="m3-body-m">24 км, одна ночёвка</span></button>
+        <button type="button" class="m3-card outlined"><span class="m3-shape" data-shape="arch"><i class="m3-i" data-i="location_on"></i></span><b class="m3-title-m">Выборг на выходные</b><span class="m3-body-m">Поезд в 8:20</span></button>
+        <button type="button" class="m3-card elevated"><span class="m3-shape" data-shape="sunny"><i class="m3-i" data-i="light_mode"></i></span><b class="m3-title-m">Пикник в парке</b><span class="m3-body-m">Суббота, +22°</span></button>
+      </div>
+    </div>
+    <div class="plane w4 tint-3"><h3 class="m3-title-l">Поверх экрана</h3>
+      <div class="row"><button type="button" class="m3-btn m" data-open="k-dialog">Диалог</button><button type="button" class="m3-btn m" data-open="k-sheet">Лист</button><button type="button" class="m3-btn m" id="k-snack">Снекбар</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="h-no">
+  <header><h2 class="m3-headline-l-em" id="h-no">Запреты</h2></header>
+  <ul class="m3-list no">
+    <li class="m3-item"><i class="m3-i" data-i="block"></i><span class="m3-text"><b>Таблица и текст</b><span>Строка с цифрами не пружинит, иначе глаз теряет место.</span></span></li>
+    <li class="m3-item"><i class="m3-i" data-i="block"></i><span class="m3-text"><b>Цвет</b><span>Перелёт у цвета выглядит как мигание.</span></span></li>
+    <li class="m3-item"><i class="m3-i" data-i="block"></i><span class="m3-text"><b>Фигура ради украшения</b><span>Печенье, клевер и солнце стоят там, где элемент на экране один.</span></span></li>
+    <li class="m3-item"><i class="m3-i" data-i="block"></i><span class="m3-text"><b>Две крупные кнопки</b><span>Кнопка 96 или 136 на экране одна. Рядом с ней только тональные.</span></span></li>
+  </ul>
+</section>
+</main>
+
+<footer class="m3-body-m">Систему придумал Google: <a href="https://m3.material.io" target="_blank" rel="noreferrer">m3.material.io</a>. Это наша редакция для веба, размеры и фигуры взяты из <a href="https://github.com/androidx/androidx/tree/androidx-main/compose/material3" target="_blank" rel="noreferrer">исходников AndroidX</a>.</footer>
+
+<dialog class="m3-dialog" id="k-dialog" aria-labelledby="k-dialog-h"><i class="m3-i" data-i="delete"></i><h2 id="k-dialog-h">Удалить альбом?</h2><p>Вместе с ним удалятся 48 фото. Ещё 30 дней их можно вернуть из корзины.</p><div class="m3-actions"><button type="button" class="m3-btn text" data-close>Оставить</button><button type="button" class="m3-btn danger" data-close>Удалить</button></div></dialog>
+<dialog class="m3-sheet" id="k-sheet" aria-labelledby="k-sheet-h"><div class="m3-sheet__grab"></div><h2 id="k-sheet-h">Поделиться</h2><div class="m3-list" style="--row: var(--m3-surface-container-lowest)"><button type="button" class="m3-item" data-close><i class="m3-i" data-i="link"></i><span class="m3-text"><b>Скопировать ссылку</b></span></button><button type="button" class="m3-item" data-close><i class="m3-i" data-i="mail"></i><span class="m3-text"><b>Отправить письмом</b></span></button><button type="button" class="m3-item" data-close><i class="m3-i" data-i="print"></i><span class="m3-text"><b>Напечатать</b></span></button></div></dialog>
+
+<dialog class="m3-dialog" id="w-dialog" aria-labelledby="w-h" data-strict><h2 id="w-h">Новое письмо</h2><form class="write"><label class="m3-field"><input name="to" placeholder=" " required autocomplete="off"><span class="m3-label">Кому</span></label><label class="m3-field"><input name="subject" placeholder=" " autocomplete="off"><span class="m3-label">Тема</span></label><label class="m3-field"><textarea name="body" placeholder=" " rows="3"></textarea><span class="m3-label">Текст</span></label><div class="m3-actions"><button type="button" class="m3-btn text" data-close>Отмена</button><button class="m3-btn">Отправить</button></div></form></dialog>
+
+<script src="kit/kockers.js"></script><script src="book.js"></script>
+</body>
+</html>

@@ -78,10 +78,9 @@ describe("android-compose kit", () => {
     });
   }
 
-  it("ошибки: веб-стек у M3, кривой пакет, акцент", () => {
+  it("ошибки: React у M3, кривой пакет, акцент", () => {
     const cwd = tmpProject();
-    assert.throws(() => initKit(REPO_ROOT, { style: "material-3-expressive", stack: "react", cwd }), /android-compose/);
-    assert.throws(() => addKitComponents(REPO_ROOT, { style: "material-3-expressive", stack: "html", cwd, names: ["button"] }), /android-compose/);
+    assert.throws(() => addKitComponents(REPO_ROOT, { style: "material-3-expressive", stack: "react", cwd, names: ["button"] }), /android-compose/);
     assert.throws(() => initKit(REPO_ROOT, { style: STYLES[0], stack: "android-compose", cwd, package: "Com.Bad-Name" }), /пакет/);
     assert.throws(() => initKit(REPO_ROOT, { style: STYLES[0], stack: "android-compose", cwd, accent: "cobalt" }), /Tokens\.kt/);
     const def = initKit(REPO_ROOT, { style: STYLES[0], stack: "android-compose", cwd });

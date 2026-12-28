@@ -1,6 +1,6 @@
 {
   "version": "2.6.0",
-  "builtAt": "2026-12-28T22:02:12.554Z",
+  "builtAt": "2026-12-28T23:02:29.151Z",
   "counts": {
     "total": 66,
     "byKind": {
@@ -4310,606 +4310,1011 @@
     {
       "id": "material-3-expressive",
       "name": "Material 3 Expressive",
-      "tagline": "Выразительный язык Google M3E: физика пружин Spatial/Effects, 10 ступеней скруглений с морфингом форм, контрастная типографика и динамические тональные роли.",
-      "status": "stable",
-      "author": "Google Material Design (адаптация Kockers)",
+      "tagline": "Дизайн-система Google: кнопка меняет форму под пальцем, загрузка идёт волной, а вся палитра растёт из одного цвета.",
+      "status": "draft",
+      "author": "Google Material Design, редакция kockers-development",
       "bestFor": [
-        "Android-приложения на Jetpack Compose с живым тактильным откликом",
-        "Продуктовые и творческие веб-сервисы с выразительными акцентами и редакционной иерархией",
-        "Сенсорные и адаптивные интерфейсы (от смартфона до широкого десктопа)"
+        "Приложения для Android и их веб-версии: почта, заметки, плеер, таймер, умный дом",
+        "Массовые сервисы, где на экране одно главное действие",
+        "Интерфейсы под палец, от телефона до планшета и широкого экрана"
       ],
       "avoidFor": [
-        "Строго монохромные утилитарные панели с высокой плотностью таблиц",
-        "Ситуации, где любое перепрыгивание или пружинный отскок мешает чтению быстро меняющихся цифр"
+        "Плотные таблицы и панели, где важнее всего число на своём месте",
+        "Бренд, которому нужно не походить на Google",
+        "Афиши и витрины: в этом стиле выразительны кнопки, а не картинка"
       ],
       "palette": {
         "dark": {
-          "ground": "#131218",
-          "surface": "#1f1d26",
-          "raised": "#2a2733",
-          "fg": "#e8e3ef",
-          "dim": "#cbc4d6",
-          "accent": "#cfbcff",
-          "accentInk": "#361e73",
-          "danger": "#ffb4ab",
-          "ok": "#7adc9a",
-          "line": "#494554"
+          "ground": "#141318",
+          "surface": "#201f25",
+          "raised": "#2a2930",
+          "fg": "#e3e1ea",
+          "dim": "#c7c5d4",
+          "accent": "#cbbefe",
+          "accentInk": "#3b1b73",
+          "danger": "#feb4ab",
+          "ok": "#79db91",
+          "line": "#474552"
         },
         "light": {
-          "ground": "#faf8ff",
-          "surface": "#f0ecf7",
-          "raised": "#e7e1f0",
-          "fg": "#1c1b22",
-          "dim": "#494554",
-          "accent": "#654ea3",
+          "ground": "#faf9ff",
+          "surface": "#eeedf6",
+          "raised": "#e9e7f0",
+          "fg": "#1c1b21",
+          "dim": "#474552",
+          "accent": "#684ea9",
           "accentInk": "#ffffff",
-          "danger": "#b3261e",
-          "ok": "#1e7a45",
-          "line": "#cac4d4"
+          "danger": "#bd0f19",
+          "ok": "#006d30",
+          "line": "#c7c5d4"
         }
       },
       "radii": {
+        "4": "4px",
+        "8": "8px",
+        "12": "12px",
+        "16": "16px",
+        "20": "20px",
+        "28": "28px",
+        "32": "32px",
+        "48": "48px",
         "none": "0px",
-        "extra-small": "4px",
-        "small": "8px",
-        "medium": "12px",
-        "large": "16px",
-        "large-increased": "20px",
-        "extra-large": "28px",
-        "extra-large-increased": "32px",
-        "extra-extra-large": "48px",
         "full": "9999px"
       },
       "motion": {
-        "philosophy": "Физика пружин: Spatial Springs управляют положением, размером и морфингом форм с лёгким отскоком; Effects Springs управляют цветом и прозрачностью с критическим затуханием 1.0 без отскока.",
+        "philosophy": "Место, размер и углы пружинят и чуть перелетают, цвет и прозрачность не перелетают никогда. У каждой семьи три темпа: быстрый для кнопки, обычный для листа и диалога, медленный для целого экрана.",
         "curves": {
-          "fast-spatial": "cubic-bezier(0.42, 1.67, 0.21, 0.90)",
-          "default-spatial": "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
-          "slow-spatial": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
-          "fast-effects": "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
-          "default-effects": "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
-          "slow-effects": "cubic-bezier(0.34, 0.88, 0.34, 1.00)"
+          "ease-spatial-fast": "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+          "ease-spatial": "cubic-bezier(0.38, 1.21, 0.22, 1)",
+          "ease-spatial-slow": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+          "ease-effects-fast": "cubic-bezier(0.31, 0.94, 0.34, 1)",
+          "ease-effects": "cubic-bezier(0.34, 0.8, 0.34, 1)",
+          "ease-effects-slow": "cubic-bezier(0.34, 0.88, 0.34, 1)"
         },
         "durations": {
-          "fast-effects": "150ms",
-          "default-effects": "200ms",
-          "slow-effects": "300ms",
-          "fast-spatial": "350ms",
-          "default-spatial": "500ms",
-          "slow-spatial": "650ms"
+          "spatial-fast": "350ms",
+          "spatial": "500ms",
+          "spatial-slow": "650ms",
+          "effects-fast": "150ms",
+          "effects": "200ms",
+          "effects-slow": "300ms"
         }
       },
       "typography": {
-        "displayFont": "\"Roboto Flex\", \"Google Sans Flex\", ui-sans-serif, system-ui, sans-serif",
-        "bodyFont": "\"Roboto Flex\", \"Google Sans\", ui-sans-serif, system-ui, sans-serif",
+        "displayFont": "\"Google Sans\", \"Roboto Flex\", system-ui, sans-serif",
+        "bodyFont": "\"Roboto Flex\", Roboto, system-ui, sans-serif",
         "monoFont": "\"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace",
-        "notes": "30 стилей (15 базовых + 15 emphasized) с вариативными осями wght, wdth, opsz и GRAD. Emphasized-роли усиливают иерархию заголовков и ключевых действий без кикеров и градиентов."
+        "notes": "Google Sans в заголовках, на кнопках и в подписях, Roboto Flex в тексте. 15 обычных ролей и 15 усиленных: у усиленной больше толщина, а кегль и строка те же. Числа с tabular-nums."
       },
       "principles": [
-        "Две семьи пружин: Spatial с мягким overshoot для движения и морфинга форм, Effects с damping 1.0 для цвета и прозрачности",
-        "10 ступеней скруглений (0–48dp + full) и живой морфинг углов при нажатии/выборе в Split Button и Button Groups",
-        "30 типографических ролей (15 базовых + 15 emphasized) через вариативные оси шрифта",
-        "Тональные контейнеры surface-container без лишних рамок, сетка 4/8dp, Window Size Classes и 48dp зоны касания",
-        "Выразительные паттерны: Button Groups, Split Button, Floating Toolbar и морфящийся Loading Indicator"
+        "Форма меняется от действия: нажали, выбрали, загрузилось. Сама по себе она стоит",
+        "Капсула в покое, собранные углы после выбора; радиус — одна из десяти ступеней",
+        "Spatial — для места, размера и углов, effects — для цвета и прозрачности",
+        "Глубину даёт тон: пять ступеней surface-container вместо рамок",
+        "Фигуры Material — для аватара и для элемента, который на экране один",
+        "Одна главная кнопка на экран, крупная 96 или 136 — тоже одна",
+        "Палитра строится из одного цвета, у каждой роли свой тон, поэтому контраст не ломается",
+        "Зона касания 48 есть и у кнопки высотой 32"
       ],
       "previewPreset": "material-3-expressive",
-      "guide": "# Material 3 Expressive (M3E)\n\nЭволюция дизайн-системы Google Material Design 3: живая физика пружин, выразительная шкала скруглений и форм с морфингом при взаимодействии, контрастная вариативная типографика и новые интерактивные компоненты с высокими зонами нажатия.\n\n## 1. Тональные поверхности и динамическая палитра\n\n- **Роли поверхностей (Tonal Elevation):** вместо обводок и тяжёлых теней зоны отделяются тональными шагами контейнеров:\n  - `surface` (`--m3-surface`) / `ground` — основной фон экрана;\n  - `surface-container-low` — подложка спокойных областей;\n  - `surface-container` — стандартные карточки и боковые панели;\n  - `surface-container-high` и `surface-container-highest` — вложенные карманы, активные поля, тултипы и элементы внутри карточек.\n- **Акцентные роли:**\n  - `primary` + `on-primary` — главное действие экрана (одно доминирующее);\n  - `primary-container` + `on-primary-container` — мягкие тональные кнопки, активные пункты навигации и выбранные сегменты;\n  - `secondary-container` + `on-secondary-container` — спокойные группировки и переключатели;\n  - `tertiary` / `tertiary-container` — комплементарный акцент для редкого смыслового выделения (например, яркий режим Floating Toolbar или акцентный бейдж);\n  - `error` (`--danger`) и `ok` — всегда в паре с текстом статуса и контрастом текста ≥ 4,5:1.\n\n## 2. Физика пружин (Motion Physics System)\n\nВ M3 Expressive движение разделяется на **два независимых класса пружин** в трёх темпах (`fast`, `default`, `slow`). Никаких общих `ease-in-out` заглушек:\n\n| Токен | Назначение | CSS-кривая и время | Пружина Compose |\n|---|---|---|---|\n| `fast-spatial` | Кнопки, сжатие, переключение формы, малые сдвиги | `cubic-bezier(0.42, 1.67, 0.21, 0.90)` · `350ms` | `damping 0.6`, `stiffness 800` |\n| `default-spatial` | Раскрытие карточек, листы, переезд элементов | `cubic-bezier(0.38, 1.21, 0.22, 1.00)` · `500ms` | `damping 0.8`, `stiffness 380` |\n| `slow-spatial` | Крупные переходы экранов и полные шторки | `cubic-bezier(0.39, 1.29, 0.35, 0.98)` · `650ms` | `damping 0.8`, `stiffness 200` |\n| `fast-effects` | Hover, прозрачность, цвет мелких контролов | `cubic-bezier(0.31, 0.94, 0.34, 1.00)` · `150ms` | `damping 1.0` (без отскока) |\n| `default-effects` | Переключение цвета и прозрачности карточек | `cubic-bezier(0.34, 0.80, 0.34, 1.00)` · `200ms` | `damping 1.0` (без отскока) |\n| `slow-effects` | Затемнение подложки scrim и фоновые переходы | `cubic-bezier(0.34, 0.88, 0.34, 1.00)` · `300ms` | `damping 1.0` (без отскока) |\n\n- **Главное правило:** свойства цвета, `opacity` и тени анимируются **только** через `*-effects` (критическое затухание `1.0`, ноль перелёта — цвет никогда не «мигает через край»).\n- При `prefers-reduced-motion: reduce` все пружины сводятся к мгновенному конечному кадру.\n\n## 3. 10-уровневая шкала скруглений и морфинг форм\n\n- **Десять ступеней:** `None (0dp)` · `Extra Small (4dp)` · `Small (8dp)` · `Medium (12dp)` · `Large (16dp)` · `Large Increased (20dp)` · `Extra Large (28dp)` · `Extra Large Increased (32dp)` · `Extra Extra Large (48dp)` · `Full (9999px)`.\n- **Правило концентричности:** вложенные скругления считаются по `R_inner = max(0, R_outer - padding)`.\n- **Асимметричные углы:** составные элементы (кнопка + пристыкованная кнопка меню в **Split Button** или элементы **Connected Button Group**) имеют полный внешний радиус `Full` по краям группы и малый внутренний стыковой радиус (`4–8 dp`), который при выборе или нажатии скругляется до `Full` или уходит в более угловатую форму.\n- **Библиотека выразительных форм (35+ фигур):** используется для аватаров, акцентных бейджей, FAB-меню и **Expressive Loading Indicator** (многогранники, скруглённые звёзды, трилистники, арки и мягкие органические «куки» с плавным морфингом вершин).\n\n## 4. Типографика: 30 стилей (Baseline + Emphasized)\n\n- В каждом из 5 семейств по 3 размера (`Large`, `Medium`, `Small`): `Display`, `Headline`, `Title`, `Body`, `Label` — итого 15 базовых стилей плюс **15 выразительных (`Emphasized`)** аналогов.\n- **Вариативные оси:** для `Emphasized`-стилей задействуются оси вариативного шрифта (`wght` плотнее, `wdth` при необходимости шире или плотнее, `opsz` под крупный кегль, `GRAD` для компенсации оптической яркости на тёмном фоне), чтобы ключевой заголовок, сумма или действие отделялись от рутинного текста сразу.\n- Мера длинного текста — `60–75 ch`; числа со сменой или в столбцах всегда с `tabular-nums`.\n\n## 5. Ключевые компоненты M3 Expressive\n\n1. **Button Groups (Standard и Connected):** приходят на смену жёстким сегментам. Доступны в 5 размерах (`XS 32dp`, `S 40dp`, `M 56dp`, `L 96dp`, `XL 136dp`) и двух формах (`Round`, `Square`). При нажатии выбранная кнопка морфит радиус и слегка расширяется по `fast-spatial`, мягко подталкивая соседние кнопки без скачка всей группы.\n2. **Split Button:** объединяет главное действие слева и кнопку раскрытия списка справа в едином блоке (`touch target ≥ 48 dp`). Внутренние углы у стыка имеют малый радиус (`4–8 dp`), а при открытии меню шеврон плавно разворачивается на `180°` и правая кнопка скругляется в круг.\n3. **Floating Toolbar:** парящая капсула контекстных инструментов (`height: 64dp`, `radius: full`, горизонтальная или вертикальная), которая размещается с отступом `16dp` от края (часто в паре с FAB), поддерживает спокойный `Standard` и яркий `Vibrant` варианты, а при прокрутке контента мягко сворачивается или уезжает.\n4. **Expressive Loading Indicator:** заменяет однообразную тонкую линию на выразительный индикатор с морфингом органических форм или волнистым прогресс-треком для операций длительностью больше `300 ms`.\n\n## 6. Сетка, адаптив и касания\n\n- **Шаг сетки:** `4 dp` микро-шаг и `8 dp` структурный шаг; внешние поля `16 dp` на Compact (`< 600 dp`) и `24 dp` на Medium+ (`≥ 600 dp`) с зазором `24 dp` между панелями в раскладках List-Detail и Supporting Pane.\n- **Зоны касания:** минимум `48 × 48 dp` для каждого интерактивного узла, зазор между соседями ≥ `8 dp`. В диалогах и формах главное действие стоит **справа**, второстепенное/Отмена — **слева**.\n\n## 7. Размеры компонентов\n\nЧисла сверены с токенами `androidx.compose.material3` (ветка `androidx-main`, декабрь 2026).\n\n| Компонент | Размер | Внутри |\n|---|---|---|\n| Верхняя шапка | обычная `64 dp`; средняя `112 dp`, с подзаголовком `136 dp`; большая `120 dp`, с подзаголовком `152 dp` | иконка `24 dp`, аватар `32 dp` |\n| Нижнее меню (`ShortNavigationBar`) | высота `64 dp` | подсветка пункта `56 × 32 dp`, иконка `24 dp`, до подписи `4 dp` |\n| Боковая панель (`WideNavigationRail`) | свёрнутая `96 dp`, раскрытая `220–360 dp` | отступ сверху `44 dp`; подсветка пункта `56 × 32 dp`, в раскрытой панели — высота `56 dp` |\n| Список в раскладке List-Detail | ширина `360 dp`, в окне от `1200 dp` — `412 dp` | до соседней панели `24 dp` |\n| Выдвижное меню (`NavigationDrawer`) | ширина `240–360 dp` | пункт `56 dp`, поля по бокам `12 dp` |\n| Кнопка `S` | высота `40 dp` | поля `16 dp`, иконка `20 dp`, до текста `8 dp` |\n| FAB | `56 dp` (радиус `16 dp`), `80 dp` (радиус `20 dp`), `96 dp` (радиус `28 dp`) | иконка `24`, `28` и `36 dp`; до края экрана и нижнего меню `16 dp` |\n| FAB с подписью | высота `56 dp`, радиус `16 dp` | поля `16 dp`, иконка `24 dp`, до текста `8 dp` |\n| Диалог | ширина `280–560 dp`, радиус `28 dp` | поля `24 dp`; иконка → заголовок и заголовок → текст `16 dp`, текст → кнопки `24 dp`, между кнопками `8 dp` |\n| Нижний лист | ширина до `640 dp`, верхние углы `28 dp` | ручка `32 × 4 dp` |\n| Строка списка | `56`, `72` и `88 dp` на одну, две и три строки текста | поля `16 dp`, аватар `40 dp`, картинка `56 dp`, до текста `16 dp` |\n| Поле ввода | высота от `56 dp`, ширина от `280 dp` | поля `16 dp`, иконка `24 dp`, подсказка на `4 dp` ниже поля |\n| Строка поиска | высота `56 dp`, радиус `full` | иконка `24 dp`, аватар `30 dp` |\n\n- **Старые размеры:** у `NavigationBar` и `NavigationRail` из обычного Material 3 — `80 dp`, у `Button` без размера и `KButton` из набора поля по бокам `24 dp`. Не смешивай их с новыми компонентами на одном экране.",
-      "tokensCss": ":root, [data-theme=\"dark\"] {\n  --m3-surface: #131218;\n  --m3-surface-container-low: #1b1921;\n  --m3-surface-container: #1f1d26;\n  --m3-surface-container-high: #2a2733;\n  --m3-surface-container-highest: #353140;\n  --m3-on-surface: #e8e3ef;\n  --m3-on-surface-variant: #cbc4d6;\n  --m3-primary: #cfbcff;\n  --m3-on-primary: #361e73;\n  --m3-primary-container: #4f378b;\n  --m3-on-primary-container: #eaddff;\n  --m3-secondary-container: #4a4458;\n  --m3-on-secondary-container: #e8def8;\n  --m3-tertiary: #f5b8c8;\n  --m3-on-tertiary: #4e2130;\n  --m3-tertiary-container: #703347;\n  --m3-on-tertiary-container: #ffd9e2;\n  --m3-outline: #948e9f;\n  --m3-outline-variant: #494554;\n  --m3-error: #ffb4ab;\n  --m3-on-error: #690005;\n  --m3-ok: #7adc9a;\n  --m3-scrim: rgba(19, 18, 24, 0.82);\n  --ground: var(--m3-surface);\n  --surface: var(--m3-surface-container);\n  --raised: var(--m3-surface-container-high);\n  --fg: var(--m3-on-surface);\n  --dim: var(--m3-on-surface-variant);\n  --accent: var(--m3-primary);\n  --accent-ink: var(--m3-on-primary);\n  --danger: var(--m3-error);\n  --ok: var(--m3-ok);\n  --line: var(--m3-outline-variant);\n  color-scheme: dark;\n}\n\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme=\"dark\"]) {\n    --m3-surface: #faf8ff;\n    --m3-surface-container-low: #f4f0fa;\n    --m3-surface-container: #f0ecf7;\n    --m3-surface-container-high: #e7e1f0;\n    --m3-surface-container-highest: #dfd8ea;\n    --m3-on-surface: #1c1b22;\n    --m3-on-surface-variant: #494554;\n    --m3-primary: #654ea3;\n    --m3-on-primary: #ffffff;\n    --m3-primary-container: #eaddff;\n    --m3-on-primary-container: #21005d;\n    --m3-secondary-container: #e8def8;\n    --m3-on-secondary-container: #1d192b;\n    --m3-tertiary: #8c3b55;\n    --m3-on-tertiary: #ffffff;\n    --m3-tertiary-container: #ffd9e2;\n    --m3-on-tertiary-container: #3a0719;\n    --m3-outline: #797485;\n    --m3-outline-variant: #cac4d4;\n    --m3-error: #b3261e;\n    --m3-on-error: #ffffff;\n    --m3-ok: #1e7a45;\n    --m3-scrim: rgba(250, 248, 255, 0.82);\n    color-scheme: light;\n  }\n}\n\n[data-theme=\"light\"] {\n  --m3-surface: #faf8ff;\n  --m3-surface-container-low: #f4f0fa;\n  --m3-surface-container: #f0ecf7;\n  --m3-surface-container-high: #e7e1f0;\n  --m3-surface-container-highest: #dfd8ea;\n  --m3-on-surface: #1c1b22;\n  --m3-on-surface-variant: #494554;\n  --m3-primary: #654ea3;\n  --m3-on-primary: #ffffff;\n  --m3-primary-container: #eaddff;\n  --m3-on-primary-container: #21005d;\n  --m3-secondary-container: #e8def8;\n  --m3-on-secondary-container: #1d192b;\n  --m3-tertiary: #8c3b55;\n  --m3-on-tertiary: #ffffff;\n  --m3-tertiary-container: #ffd9e2;\n  --m3-on-tertiary-container: #3a0719;\n  --m3-outline: #797485;\n  --m3-outline-variant: #cac4d4;\n  --m3-error: #b3261e;\n  --m3-on-error: #ffffff;\n  --m3-ok: #1e7a45;\n  --m3-scrim: rgba(250, 248, 255, 0.82);\n  color-scheme: light;\n}\n\n:root {\n  --m3-shape-none: 0px;\n  --m3-shape-xs: 4px;\n  --m3-shape-sm: 8px;\n  --m3-shape-md: 12px;\n  --m3-shape-lg: 16px;\n  --m3-shape-lg-inc: 20px;\n  --m3-shape-xl: 28px;\n  --m3-shape-xl-inc: 32px;\n  --m3-shape-xxl: 48px;\n  --m3-shape-full: 9999px;\n  --m3-shape-split-inner: 6px;\n  --m3-spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.90);\n  --m3-spring-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1.00);\n  --m3-spring-spatial-slow: cubic-bezier(0.39, 1.29, 0.35, 0.98);\n  --m3-spring-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1.00);\n  --m3-spring-effects-default: cubic-bezier(0.34, 0.80, 0.34, 1.00);\n  --m3-spring-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1.00);\n  --m3-dur-spatial-fast: 350ms;\n  --m3-dur-spatial-default: 500ms;\n  --m3-dur-spatial-slow: 650ms;\n  --m3-dur-effects-fast: 150ms;\n  --m3-dur-effects-default: 200ms;\n  --m3-dur-effects-slow: 300ms;\n  --m3-space-1: 4px;\n  --m3-space-2: 8px;\n  --m3-space-3: 12px;\n  --m3-space-4: 16px;\n  --m3-space-5: 20px;\n  --m3-space-6: 24px;\n  --m3-space-8: 32px;\n  --m3-touch-min: 48px;\n  --m3-font-display: \"Roboto Flex\", \"Google Sans Flex\", ui-sans-serif, system-ui, sans-serif;\n  --m3-font-body: \"Roboto Flex\", \"Google Sans\", ui-sans-serif, system-ui, sans-serif;\n  --m3-font-mono: \"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace;\n  --m3-elev-1: 0 2px 6px rgba(0, 0, 0, 0.16);\n  --m3-elev-3: 0 8px 24px rgba(0, 0, 0, 0.24);\n}\n\n.m3-display-large { font-family: var(--m3-font-display); font-size: 57px; line-height: 64px; font-weight: 400; letter-spacing: -0.25px; }\n.m3-display-large-emp { font-family: var(--m3-font-display); font-size: 57px; line-height: 64px; font-weight: 600; letter-spacing: -0.25px; font-variation-settings: \"opsz\" 57, \"GRAD\" 0; }\n.m3-headline-medium { font-family: var(--m3-font-display); font-size: 28px; line-height: 36px; font-weight: 400; }\n.m3-headline-medium-emp { font-family: var(--m3-font-display); font-size: 28px; line-height: 36px; font-weight: 600; font-variation-settings: \"opsz\" 28; }\n.m3-title-large { font-family: var(--m3-font-display); font-size: 22px; line-height: 28px; font-weight: 400; }\n.m3-title-large-emp { font-family: var(--m3-font-display); font-size: 22px; line-height: 28px; font-weight: 600; }\n.m3-body-medium { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0.25px; }\n.m3-body-medium-emp { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.2px; }\n.m3-label-large { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; }\n.m3-label-large-emp { font-family: var(--m3-font-body); font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.1px; }",
+      "guide": "# Material 3 Expressive\n\n**Закон: форма отвечает на действие.** Нажатая кнопка собирает углы, выбранная остаётся в новой форме, загрузка идёт волной или перетекает из фигуры в фигуру. Всё, чего не трогали, стоит на месте.\n\n**Граница.** Форму меняет то, что нажали, выбрали или ждут. Таблицы, длинный текст и меняющиеся числа не двигаются, цвет меняется без перелёта.\n\n**Проверка.** Не трогай экран пять секунд: двигаться может только загрузка, плеер или таймер. Теперь нажми на что угодно: форма изменится раньше, чем уберёшь палец.\n\n## 1. Форма\n\n| Что | В покое | Под пальцем | Выбрано |\n| --- | --- | --- | --- |\n| Кнопка 40 | капсула | 8 | 12 |\n| Кнопка 56 | капсула | 12 | 16 |\n| Кнопка 96 и 136 | капсула | 16 | 28 |\n| Чип 32 | 8 | капсула | капсула |\n| Строка списка | 4, у края списка 16 | 16 | 16 |\n| Карточка | 12 | 28 | — |\n| FAB 56 | 16 | круг | круг, пока открыто меню |\n| Поиск 56 | капсула | — | 16 при вводе |\n\n- **Десять ступеней:** `0`, `4`, `8`, `12`, `16`, `20`, `28`, `32`, `48` и капсула. Мельче только 2 у флажка и 3 у черты вкладок.\n- **Капсула считается от высоты:** `calc(var(--h) / 2)`, а не `9999px`, иначе углы трогаются с задержкой.\n- **Соседи уступают.** В `m3-group` нажатая кнопка шире на 12 px, соседние уже, ширина ряда та же.\n- **35 фигур** из `kit/shapes.css` плавно переходят одна в другую: `data-shape` или `clip-path: var(--shape-cookie-9)`. Их место — аватар, загрузка, обложка, пустой экран. По одной, не россыпью.\n\n## 2. Движение\n\n| Семья | Для чего | Быстро | Обычно | Медленно |\n| --- | --- | --- | --- | --- |\n| `ease-spatial` | место, размер, углы, поворот | 350 мс | 500 мс | 650 мс |\n| `ease-effects` | цвет, прозрачность, тень | 150 мс | 200 мс | 300 мс |\n\n- Кнопка, чип, строка и меню — быстрый темп. Диалог и лист — обычный. Целый экран — медленный.\n- `spatial` чуть перелетает и возвращается, `effects` не перелетает: цвет с перелётом мигает.\n- Ползунок и лист идут за рукой один к одному, пружина включается, когда отпустили.\n- В Compose те же семьи — `MotionScheme.expressive()`.\n- При `prefers-reduced-motion` форма и место меняются сразу, фигура загрузки стоит и плавно меняет прозрачность.\n\n## 3. Цвет\n\n- **Один исходный цвет.** `Kockers.color(\"#0b57d0\")` строит обе темы, `Kockers.color()` возвращает стандартную. Свои значения ролей руками не подбирай.\n- **За контраст отвечает тон:** в светлой теме `primary` 40 и `on-primary` 100, в тёмной 80 и 20. Поэтому пары только родные: `primary` с `on-primary`, `tertiary-container` с `on-tertiary-container`.\n- **Глубина — тоном:** `surface` → `surface-container-low` → `surface-container` → `-high` → `-highest`. `surface-container-lowest` — карточка на серой плоскости: белая в светлой теме, почти чёрная в тёмной.\n- **Роли:** `primary` — главное действие, `secondary-container` — выбранное, `tertiary` — второй акцент экрана, `error` — ошибка и удаление.\n- Тень у того, что висит над экраном: FAB, парящая панель, меню, диалог. Ещё её носит вариант `elevated` у кнопки и карточки.\n- Крупная плоскость целиком в `primary-container` или `tertiary-container` — нормально. Градиентов нет.\n\n## 4. Буквы\n\n- **Google Sans** — заголовки, кнопки, подписи. **Roboto Flex** — текст и крупные цифры, у него есть ширина и толщина.\n- 15 ролей: `display`, `headline`, `title`, `body`, `label`, каждая `l`, `m`, `s`. Классы `m3-title-m`, `m3-body-l`.\n- Усиленная роль с `-em` толще, кегль и строка те же: ею выделяют открытое, новое, главное. Не больше одной в блоке.\n- Обычный текст `m3-body-m` 14/20, для чтения `m3-body-l` 16/24. Числа, которые меняются, — `tnum`.\n\n## 5. Размер и сетка\n\n- **Сетка 4 px:** `2` между строками списка и в слитной группе · `8` между кнопками · `16` поле экрана на телефоне и внутри карточки · `24` внутри диалога и поле на широком экране.\n- **Высоты:** кнопка 32, `40`, 56, 96, 136 · поле, поиск и строка 56 · чип 32 · шапка и нижнее меню 64.\n- **Зона касания 48** у всего, даже если видно 32.\n- **Ширина экрана:** до 600 разделы внизу и одна колонка, от 600 — `rail` слева, от 840 — список и открытое рядом.\n- Крупная кнопка 96 или 136 — одна на экран, рядом только тональные.\n\n## 6. Компоненты\n\nВ `kit/registry.json` 24 штуки для веба и шесть для Compose. Описание каждого — в `kit/docs/components`.\n\n- Выбор из двух–пяти — слитная группа, из шести и больше — `Select`, включить и выключить — `Toggle`.\n- Действие с вариантами — `Split`. Действия над открытым — `Toolbar`. Главное на экране — `FAB`.\n- Ждать до пяти секунд — фигура `m3-loader`, дольше — `<kockers-progress>` с долей.\n- Фокус — кольцо 3 px вокруг самого элемента. У поля толще становится его рамка.\n\n## 7. Голос\n\nКоротко, по делу и на «ты». Заголовок диалога спрашивает, кнопка отвечает.\n\n| Обычно | Здесь |\n| --- | --- |\n| Письмо успешно архивировано | Письмо в архиве |\n| Вы уверены? | Удалить альбом? |\n| ОК и Отмена | Удалить и Оставить |\n| Неверный адрес | Допиши адрес: нужен вид name@example.com |\n| Нет данных | Ничего не нашлось |\n\n## 8. Запреты\n\n- Фигура, которая крутится или меняется сама по себе.\n- Печенье и клевер на фоне, в углах и в каждой карточке.\n- Перелёт у цвета, прозрачности и у чисел.\n- Две главные кнопки или две крупные на экране.\n- Линии и рамки там, где хватает ступени тона.\n- `box-shadow` и рамка фокуса на элементе с `clip-path`: их срежет, ставь на родителя.\n- Логотип Google и намёк, что продукт сделал Google.\n\n## Источник\n\nСистему придумал Google: [m3.material.io](https://m3.material.io). Размеры, кривые и фигуры взяты из [исходников AndroidX](https://github.com/androidx/androidx/tree/androidx-main/compose/material3) под Apache 2.0. Наше здесь — веб-набор, палитра из одного цвета и эти правила. Google Sans — товарный знак Google, сам шрифт открыт по OFL.",
+      "tokensCss": ":root, [data-theme=\"light\"] {\n  --m3-primary: #684ea9;\n  --m3-on-primary: #ffffff;\n  --m3-primary-container: #e4dffe;\n  --m3-on-primary-container: #270057;\n  --m3-secondary: #605c70;\n  --m3-on-secondary: #ffffff;\n  --m3-secondary-container: #e4e0f7;\n  --m3-on-secondary-container: #1d192a;\n  --m3-tertiary: #974160;\n  --m3-on-tertiary: #ffffff;\n  --m3-tertiary-container: #fed9e3;\n  --m3-on-tertiary-container: #3f001d;\n  --m3-error: #bd0f19;\n  --m3-on-error: #ffffff;\n  --m3-error-container: #fedad6;\n  --m3-on-error-container: #410002;\n  --m3-ok: #006d30;\n  --m3-surface: #faf9ff;\n  --m3-surface-container-lowest: #ffffff;\n  --m3-surface-container-low: #f4f2fb;\n  --m3-surface-container: #eeedf6;\n  --m3-surface-container-high: #e9e7f0;\n  --m3-surface-container-highest: #e3e1ea;\n  --m3-on-surface: #1c1b21;\n  --m3-on-surface-variant: #474552;\n  --m3-outline: #787584;\n  --m3-outline-variant: #c7c5d4;\n  --m3-inverse-surface: #313036;\n  --m3-inverse-on-surface: #f1f0f9;\n  --m3-inverse-primary: #cbbefe;\n  --m3-scrim: rgb(0 0 0 / .32);\n  --sh-1: 0 1px 2px rgb(0 0 0 / .24), 0 1px 3px 1px rgb(0 0 0 / .1);\n  --sh-2: 0 1px 2px rgb(0 0 0 / .2), 0 2px 6px 2px rgb(0 0 0 / .1);\n  --sh-3: 0 4px 8px 3px rgb(0 0 0 / .1), 0 1px 3px rgb(0 0 0 / .2);\n  color-scheme: light;\n}\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme=\"light\"]) {\n    --m3-primary: #cbbefe;\n    --m3-on-primary: #3b1b73;\n    --m3-primary-container: #51358e;\n    --m3-on-primary-container: #e4dffe;\n    --m3-secondary: #c8c4db;\n    --m3-on-secondary: #322e40;\n    --m3-secondary-container: #484457;\n    --m3-on-secondary-container: #e4e0f7;\n    --m3-tertiary: #feb1c8;\n    --m3-on-tertiary: #600c32;\n    --m3-tertiary-container: #7b2849;\n    --m3-on-tertiary-container: #fed9e3;\n    --m3-error: #feb4ab;\n    --m3-on-error: #690006;\n    --m3-error-container: #93000c;\n    --m3-on-error-container: #fedad6;\n    --m3-ok: #79db91;\n    --m3-surface: #141318;\n    --m3-surface-container-lowest: #0e0d13;\n    --m3-surface-container-low: #1c1b21;\n    --m3-surface-container: #201f25;\n    --m3-surface-container-high: #2a2930;\n    --m3-surface-container-highest: #35343b;\n    --m3-on-surface: #e3e1ea;\n    --m3-on-surface-variant: #c7c5d4;\n    --m3-outline: #918f9e;\n    --m3-outline-variant: #474552;\n    --m3-inverse-surface: #e3e1ea;\n    --m3-inverse-on-surface: #313036;\n    --m3-inverse-primary: #684ea9;\n    --m3-scrim: rgb(0 0 0 / .5);\n    --sh-1: 0 1px 2px rgb(0 0 0 / .5), 0 1px 3px 1px rgb(0 0 0 / .3);\n    --sh-2: 0 1px 2px rgb(0 0 0 / .5), 0 2px 6px 2px rgb(0 0 0 / .3);\n    --sh-3: 0 4px 8px 3px rgb(0 0 0 / .3), 0 1px 3px rgb(0 0 0 / .5);\n    color-scheme: dark;\n  }\n}\n[data-theme=\"dark\"] {\n  --m3-primary: #cbbefe;\n  --m3-on-primary: #3b1b73;\n  --m3-primary-container: #51358e;\n  --m3-on-primary-container: #e4dffe;\n  --m3-secondary: #c8c4db;\n  --m3-on-secondary: #322e40;\n  --m3-secondary-container: #484457;\n  --m3-on-secondary-container: #e4e0f7;\n  --m3-tertiary: #feb1c8;\n  --m3-on-tertiary: #600c32;\n  --m3-tertiary-container: #7b2849;\n  --m3-on-tertiary-container: #fed9e3;\n  --m3-error: #feb4ab;\n  --m3-on-error: #690006;\n  --m3-error-container: #93000c;\n  --m3-on-error-container: #fedad6;\n  --m3-ok: #79db91;\n  --m3-surface: #141318;\n  --m3-surface-container-lowest: #0e0d13;\n  --m3-surface-container-low: #1c1b21;\n  --m3-surface-container: #201f25;\n  --m3-surface-container-high: #2a2930;\n  --m3-surface-container-highest: #35343b;\n  --m3-on-surface: #e3e1ea;\n  --m3-on-surface-variant: #c7c5d4;\n  --m3-outline: #918f9e;\n  --m3-outline-variant: #474552;\n  --m3-inverse-surface: #e3e1ea;\n  --m3-inverse-on-surface: #313036;\n  --m3-inverse-primary: #684ea9;\n  --m3-scrim: rgb(0 0 0 / .5);\n  --sh-1: 0 1px 2px rgb(0 0 0 / .5), 0 1px 3px 1px rgb(0 0 0 / .3);\n  --sh-2: 0 1px 2px rgb(0 0 0 / .5), 0 2px 6px 2px rgb(0 0 0 / .3);\n  --sh-3: 0 4px 8px 3px rgb(0 0 0 / .3), 0 1px 3px rgb(0 0 0 / .5);\n  color-scheme: dark;\n}\n:root {\n  --space-4: 4px;\n  --space-8: 8px;\n  --space-12: 12px;\n  --space-16: 16px;\n  --space-24: 24px;\n  --space-32: 32px;\n  --space-48: 48px;\n  --radius-none: 0px;\n  --radius-4: 4px;\n  --radius-8: 8px;\n  --radius-12: 12px;\n  --radius-16: 16px;\n  --radius-20: 20px;\n  --radius-28: 28px;\n  --radius-32: 32px;\n  --radius-48: 48px;\n  --radius-full: 9999px;\n  --size-btn-xs: 32px;\n  --size-btn-s: 40px;\n  --size-btn-m: 56px;\n  --size-btn-l: 96px;\n  --size-btn-xl: 136px;\n  --size-field: 56px;\n  --size-chip: 32px;\n  --size-row: 72px;\n  --size-fab-m: 80px;\n  --size-badge: 16px;\n  --size-touch: 48px;\n  --size-bar: 64px;\n  --size-rail: 96px;\n  --ease-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);\n  --ease-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);\n  --ease-spatial-slow: cubic-bezier(0.39, 1.29, 0.35, 0.98);\n  --ease-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);\n  --ease-effects: cubic-bezier(0.34, 0.8, 0.34, 1);\n  --ease-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1);\n  --dur-spatial-fast: 350ms;\n  --dur-spatial: 500ms;\n  --dur-spatial-slow: 650ms;\n  --dur-effects-fast: 150ms;\n  --dur-effects: 200ms;\n  --dur-effects-slow: 300ms;\n  --font-display: \"Google Sans\", \"Roboto Flex\", system-ui, sans-serif;\n  --font-sans: \"Roboto Flex\", Roboto, system-ui, sans-serif;\n  --font-mono: \"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace;\n  --ground: var(--m3-surface);\n  --surface: var(--m3-surface-container);\n  --raised: var(--m3-surface-container-high);\n  --line: var(--m3-outline-variant);\n  --fg: var(--m3-on-surface);\n  --dim: var(--m3-on-surface-variant);\n  --accent: var(--m3-primary);\n  --accent-ink: var(--m3-on-primary);\n  --danger: var(--m3-error);\n  --ok: var(--m3-ok);\n}\n.m3-display-l { font-family: var(--font-display); font-size: 57px; line-height: 64px; font-weight: 400; letter-spacing: -0.25px; }\n.m3-display-l-em { font-family: var(--font-display); font-size: 57px; line-height: 64px; font-weight: 500; letter-spacing: -0.25px; }\n.m3-display-m { font-family: var(--font-display); font-size: 45px; line-height: 52px; font-weight: 400; letter-spacing: 0; }\n.m3-display-m-em { font-family: var(--font-display); font-size: 45px; line-height: 52px; font-weight: 500; letter-spacing: 0; }\n.m3-display-s { font-family: var(--font-display); font-size: 36px; line-height: 44px; font-weight: 400; letter-spacing: 0; }\n.m3-display-s-em { font-family: var(--font-display); font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: 0; }\n.m3-headline-l { font-family: var(--font-display); font-size: 32px; line-height: 40px; font-weight: 400; letter-spacing: 0; }\n.m3-headline-l-em { font-family: var(--font-display); font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: 0; }\n.m3-headline-m { font-family: var(--font-display); font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }\n.m3-headline-m-em { font-family: var(--font-display); font-size: 28px; line-height: 36px; font-weight: 500; letter-spacing: 0; }\n.m3-headline-s { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 400; letter-spacing: 0; }\n.m3-headline-s-em { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: 0; }\n.m3-title-l { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 400; letter-spacing: 0; }\n.m3-title-l-em { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: 0; }\n.m3-title-m { font-family: var(--font-display); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: 0.15px; }\n.m3-title-m-em { font-family: var(--font-display); font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: 0.15px; }\n.m3-title-s { font-family: var(--font-display); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; }\n.m3-title-s-em { font-family: var(--font-display); font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.1px; }\n.m3-body-l { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; letter-spacing: 0.5px; }\n.m3-body-l-em { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: 0.5px; }\n.m3-body-m { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0.25px; }\n.m3-body-m-em { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.25px; }\n.m3-body-s { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0.4px; }\n.m3-body-s-em { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.4px; }\n.m3-label-l { font-family: var(--font-display); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0.1px; }\n.m3-label-l-em { font-family: var(--font-display); font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.1px; }\n.m3-label-m { font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; }\n.m3-label-m-em { font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.5px; }\n.m3-label-s { font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; }\n.m3-label-s-em { font-family: var(--font-display); font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: 0.5px; }\n@font-face { font-family: \"Google Sans\"; src: url(\"fonts/GoogleSans.woff2\") format(\"woff2\"); font-weight: 400 700; font-style: normal; font-display: swap; }\n@font-face { font-family: \"Roboto Flex\"; src: url(\"fonts/RobotoFlex.woff2\") format(\"woff2\"); font-weight: 400 800; font-stretch: 100% 151%; font-style: normal; font-display: swap; }",
       "tokensJson": {
         "name": "Material 3 Expressive",
-        "version": 1,
+        "version": 2,
         "color": {
           "themes": [
             {
-              "id": "dark",
-              "name": "Тёмная"
-            },
-            {
               "id": "light",
               "name": "Светлая"
+            },
+            {
+              "id": "dark",
+              "name": "Тёмная"
             }
           ],
+          "note": "Все роли построены из одного цвета, #6750a4: у роли свой тон, поэтому контраст одинаков при любом исходном цвете. Другую палитру строит Kockers.color(\"#0b57d0\").",
           "tokens": [
             {
-              "name": "surface",
+              "name": "m3-primary",
               "value": {
-                "dark": "#131218",
-                "light": "#faf8ff"
+                "light": "#684ea9",
+                "dark": "#cbbefe"
               },
-              "usage": "Основной фон экрана (ground)."
+              "usage": "Главное действие экрана, включённый переключатель, ход процесса."
             },
             {
-              "name": "surface-container-low",
+              "name": "m3-on-primary",
               "value": {
-                "dark": "#1b1921",
-                "light": "#f4f0fa"
+                "light": "#ffffff",
+                "dark": "#3b1b73"
               },
-              "usage": "Спокойная вторичная панель или боковая колонка."
+              "usage": "Текст и иконка на primary."
             },
             {
-              "name": "surface-container",
+              "name": "m3-primary-container",
               "value": {
-                "dark": "#1f1d26",
-                "light": "#f0ecf7"
+                "light": "#e4dffe",
+                "dark": "#51358e"
               },
-              "usage": "Стандартная карточка, панель навигации, лист."
+              "usage": "FAB, пункт меню FAB, крупная тональная плоскость."
             },
             {
-              "name": "surface-container-high",
+              "name": "m3-on-primary-container",
               "value": {
-                "dark": "#2a2733",
-                "light": "#e7e1f0"
-              },
-              "usage": "Вложенный блок, поле ввода, неактивная кнопка группы, тулбар."
-            },
-            {
-              "name": "surface-container-highest",
-              "value": {
-                "dark": "#353140",
-                "light": "#dfd8ea"
-              },
-              "usage": "Верхняя ступень тона, состояние наведения и активные контролы."
-            },
-            {
-              "name": "on-surface",
-              "value": {
-                "dark": "#e8e3ef",
-                "light": "#1c1b22"
-              },
-              "usage": "Основной текст и иконки (fg, контраст > 11:1)."
-            },
-            {
-              "name": "on-surface-variant",
-              "value": {
-                "dark": "#cbc4d6",
-                "light": "#494554"
-              },
-              "usage": "Вторичный текст, подписи, иконки (dim, контраст > 7:1)."
-            },
-            {
-              "name": "primary",
-              "value": {
-                "dark": "#cfbcff",
-                "light": "#654ea3"
-              },
-              "usage": "Главное действие экрана (accent)."
-            },
-            {
-              "name": "on-primary",
-              "value": {
-                "dark": "#361e73",
-                "light": "#ffffff"
-              },
-              "usage": "Текст и иконка на заливке primary (accentInk)."
-            },
-            {
-              "name": "primary-container",
-              "value": {
-                "dark": "#4f378b",
-                "light": "#eaddff"
-              },
-              "usage": "Мягкий тональный акцент, активный FAB или выбранный пункт навигации."
-            },
-            {
-              "name": "on-primary-container",
-              "value": {
-                "dark": "#eaddff",
-                "light": "#21005d"
+                "light": "#270057",
+                "dark": "#e4dffe"
               },
               "usage": "Текст на primary-container."
             },
             {
-              "name": "secondary-container",
+              "name": "m3-secondary",
               "value": {
-                "dark": "#4a4458",
-                "light": "#e8def8"
+                "light": "#605c70",
+                "dark": "#c8c4db"
               },
-              "usage": "Тональные кнопки, выбранный пункт Button Group."
+              "usage": "Выбранная тональная кнопка, кольцо фокуса."
             },
             {
-              "name": "on-secondary-container",
+              "name": "m3-on-secondary",
               "value": {
-                "dark": "#e8def8",
-                "light": "#1d192b"
+                "light": "#ffffff",
+                "dark": "#322e40"
+              },
+              "usage": "Текст на secondary."
+            },
+            {
+              "name": "m3-secondary-container",
+              "value": {
+                "light": "#e4e0f7",
+                "dark": "#484457"
+              },
+              "usage": "Тональная кнопка, выбранная строка и пункт навигации, пустая дорожка."
+            },
+            {
+              "name": "m3-on-secondary-container",
+              "value": {
+                "light": "#1d192a",
+                "dark": "#e4e0f7"
               },
               "usage": "Текст на secondary-container."
             },
             {
-              "name": "tertiary",
+              "name": "m3-tertiary",
               "value": {
-                "dark": "#f5b8c8",
-                "light": "#8c3b55"
+                "light": "#974160",
+                "dark": "#feb1c8"
               },
-              "usage": "Комплемeнтарный выразительный акцент (Vibrant toolbar / выделение)."
+              "usage": "Второй акцент, когда primary уже занят."
             },
             {
-              "name": "on-tertiary",
+              "name": "m3-on-tertiary",
               "value": {
-                "dark": "#4e2130",
-                "light": "#ffffff"
+                "light": "#ffffff",
+                "dark": "#600c32"
               },
               "usage": "Текст на tertiary."
             },
             {
-              "name": "outline",
+              "name": "m3-tertiary-container",
               "value": {
-                "dark": "#948e9f",
-                "light": "#797485"
+                "light": "#fed9e3",
+                "dark": "#7b2849"
               },
-              "usage": "Контур Outlined-элементов и полей в покое."
+              "usage": "Выбранный пункт меню, вторая тональная плоскость."
             },
             {
-              "name": "outline-variant",
+              "name": "m3-on-tertiary-container",
               "value": {
-                "dark": "#494554",
-                "light": "#cac4d4"
+                "light": "#3f001d",
+                "dark": "#fed9e3"
               },
-              "usage": "Тонкие разделители (line) и парящие кольца."
+              "usage": "Текст на tertiary-container."
             },
             {
-              "name": "error",
+              "name": "m3-error",
               "value": {
-                "dark": "#ffb4ab",
-                "light": "#b3261e"
+                "light": "#bd0f19",
+                "dark": "#feb4ab"
               },
-              "usage": "Ошибка и опасное действие (danger)."
+              "usage": "Ошибка и удаление."
             },
             {
-              "name": "on-error",
+              "name": "m3-on-error",
               "value": {
-                "dark": "#690005",
-                "light": "#ffffff"
+                "light": "#ffffff",
+                "dark": "#690006"
               },
-              "usage": "Текст на заливке error."
+              "usage": "Текст на error."
             },
             {
-              "name": "ok",
+              "name": "m3-error-container",
               "value": {
-                "dark": "#7adc9a",
-                "light": "#1e7a45"
+                "light": "#fedad6",
+                "dark": "#93000c"
               },
-              "usage": "Статус успеха, всегда в паре со словом."
+              "usage": "Плашка с ошибкой."
+            },
+            {
+              "name": "m3-on-error-container",
+              "value": {
+                "light": "#410002",
+                "dark": "#fedad6"
+              },
+              "usage": "Текст на error-container."
+            },
+            {
+              "name": "m3-ok",
+              "value": {
+                "light": "#006d30",
+                "dark": "#79db91"
+              },
+              "usage": "Успех, всегда вместе со словом."
+            },
+            {
+              "name": "m3-surface",
+              "value": {
+                "light": "#faf9ff",
+                "dark": "#141318"
+              },
+              "usage": "Фон экрана."
+            },
+            {
+              "name": "m3-surface-container-lowest",
+              "value": {
+                "light": "#ffffff",
+                "dark": "#0e0d13"
+              },
+              "usage": "Самая светлая плоскость: строка списка на тоне."
+            },
+            {
+              "name": "m3-surface-container-low",
+              "value": {
+                "light": "#f4f2fb",
+                "dark": "#1c1b21"
+              },
+              "usage": "Карточка и меню на фоне экрана."
+            },
+            {
+              "name": "m3-surface-container",
+              "value": {
+                "light": "#eeedf6",
+                "dark": "#201f25"
+              },
+              "usage": "Панель, нижнее меню, парящая панель."
+            },
+            {
+              "name": "m3-surface-container-high",
+              "value": {
+                "light": "#e9e7f0",
+                "dark": "#2a2930"
+              },
+              "usage": "Диалог, строка поиска, плоскость внутри панели."
+            },
+            {
+              "name": "m3-surface-container-highest",
+              "value": {
+                "light": "#e3e1ea",
+                "dark": "#35343b"
+              },
+              "usage": "Заливка поля, дорожка выключенного переключателя."
+            },
+            {
+              "name": "m3-on-surface",
+              "value": {
+                "light": "#1c1b21",
+                "dark": "#e3e1ea"
+              },
+              "usage": "Основной текст."
+            },
+            {
+              "name": "m3-on-surface-variant",
+              "value": {
+                "light": "#474552",
+                "dark": "#c7c5d4"
+              },
+              "usage": "Вторичный текст и иконки."
+            },
+            {
+              "name": "m3-outline",
+              "value": {
+                "light": "#787584",
+                "dark": "#918f9e"
+              },
+              "usage": "Граница поля и кнопки с контуром, 3 : 1 к фону."
+            },
+            {
+              "name": "m3-outline-variant",
+              "value": {
+                "light": "#c7c5d4",
+                "dark": "#474552"
+              },
+              "usage": "Разделитель и граница чипа."
+            },
+            {
+              "name": "m3-inverse-surface",
+              "value": {
+                "light": "#313036",
+                "dark": "#e3e1ea"
+              },
+              "usage": "Снекбар и подсказка."
+            },
+            {
+              "name": "m3-inverse-on-surface",
+              "value": {
+                "light": "#f1f0f9",
+                "dark": "#313036"
+              },
+              "usage": "Текст на inverse-surface."
+            },
+            {
+              "name": "m3-inverse-primary",
+              "value": {
+                "light": "#cbbefe",
+                "dark": "#684ea9"
+              },
+              "usage": "Кнопка в снекбаре."
+            },
+            {
+              "name": "m3-scrim",
+              "value": {
+                "light": "rgb(0 0 0 / .32)",
+                "dark": "rgb(0 0 0 / .5)"
+              },
+              "usage": "Затемнение под диалогом и листом."
             }
-          ]
-        },
-        "shape": {
-          "scale": {
-            "none": "0px",
-            "extra-small": "4px",
-            "small": "8px",
-            "medium": "12px",
-            "large": "16px",
-            "large-increased": "20px",
-            "extra-large": "28px",
-            "extra-large-increased": "32px",
-            "extra-extra-large": "48px",
-            "full": "9999px"
-          },
-          "asymmetric": {
-            "split-inner-rest": "6px",
-            "split-inner-pressed": "12px",
-            "group-inner-rest": "8px",
-            "group-inner-active": "9999px"
-          },
-          "morphLibrary": [
-            "circle",
-            "square",
-            "slanted",
-            "arch",
-            "clover-4",
-            "clover-8",
-            "cookie-4",
-            "cookie-7",
-            "cookie-9",
-            "cookie-12",
-            "sunny",
-            "puffy"
-          ]
-        },
-        "motion": {
-          "spatial": {
-            "fast": {
-              "curve": "cubic-bezier(0.42, 1.67, 0.21, 0.90)",
-              "duration": "350ms",
-              "damping": 0.6,
-              "stiffness": 800
-            },
-            "default": {
-              "curve": "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
-              "duration": "500ms",
-              "damping": 0.8,
-              "stiffness": 380
-            },
-            "slow": {
-              "curve": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
-              "duration": "650ms",
-              "damping": 0.8,
-              "stiffness": 200
-            }
-          },
-          "effects": {
-            "fast": {
-              "curve": "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
-              "duration": "150ms",
-              "damping": 1
-            },
-            "default": {
-              "curve": "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
-              "duration": "200ms",
-              "damping": 1
-            },
-            "slow": {
-              "curve": "cubic-bezier(0.34, 0.88, 0.34, 1.00)",
-              "duration": "300ms",
-              "damping": 1
+          ],
+          "aliases": {
+            "note": "Общие имена каталога.",
+            "tokens": {
+              "ground": "m3-surface",
+              "surface": "m3-surface-container",
+              "raised": "m3-surface-container-high",
+              "line": "m3-outline-variant",
+              "fg": "m3-on-surface",
+              "dim": "m3-on-surface-variant",
+              "accent": "m3-primary",
+              "accent-ink": "m3-on-primary",
+              "danger": "m3-error",
+              "ok": "m3-ok"
             }
           }
         },
-        "typography": {
-          "variableAxes": [
-            "wght",
-            "wdth",
-            "opsz",
-            "GRAD"
-          ],
-          "baseline": [
+        "type": {
+          "fonts": [
             {
-              "name": "display-large",
-              "size": "57px",
-              "lineHeight": "64px",
-              "weight": 400,
-              "tracking": "-0.25px"
+              "family": "Google Sans",
+              "file": "fonts/GoogleSans.woff2",
+              "weight": "400 700",
+              "style": "normal"
             },
             {
-              "name": "display-medium",
-              "size": "45px",
-              "lineHeight": "52px",
-              "weight": 400,
-              "tracking": "0px"
-            },
-            {
-              "name": "display-small",
-              "size": "36px",
-              "lineHeight": "44px",
-              "weight": 400,
-              "tracking": "0px"
-            },
-            {
-              "name": "headline-large",
-              "size": "32px",
-              "lineHeight": "40px",
-              "weight": 400,
-              "tracking": "0px"
-            },
-            {
-              "name": "headline-medium",
-              "size": "28px",
-              "lineHeight": "36px",
-              "weight": 400,
-              "tracking": "0px"
-            },
-            {
-              "name": "headline-small",
-              "size": "24px",
-              "lineHeight": "32px",
-              "weight": 400,
-              "tracking": "0px"
-            },
-            {
-              "name": "title-large",
-              "size": "22px",
-              "lineHeight": "28px",
-              "weight": 400,
-              "tracking": "0px"
-            },
-            {
-              "name": "title-medium",
-              "size": "16px",
-              "lineHeight": "24px",
-              "weight": 500,
-              "tracking": "0.15px"
-            },
-            {
-              "name": "title-small",
-              "size": "14px",
-              "lineHeight": "20px",
-              "weight": 500,
-              "tracking": "0.1px"
-            },
-            {
-              "name": "body-large",
-              "size": "16px",
-              "lineHeight": "24px",
-              "weight": 400,
-              "tracking": "0.5px"
-            },
-            {
-              "name": "body-medium",
-              "size": "14px",
-              "lineHeight": "20px",
-              "weight": 400,
-              "tracking": "0.25px"
-            },
-            {
-              "name": "body-small",
-              "size": "12px",
-              "lineHeight": "16px",
-              "weight": 400,
-              "tracking": "0.4px"
-            },
-            {
-              "name": "label-large",
-              "size": "14px",
-              "lineHeight": "20px",
-              "weight": 500,
-              "tracking": "0.1px"
-            },
-            {
-              "name": "label-medium",
-              "size": "12px",
-              "lineHeight": "16px",
-              "weight": 500,
-              "tracking": "0.5px"
-            },
-            {
-              "name": "label-small",
-              "size": "11px",
-              "lineHeight": "16px",
-              "weight": 500,
-              "tracking": "0.5px"
+              "family": "Roboto Flex",
+              "file": "fonts/RobotoFlex.woff2",
+              "weight": "400 800",
+              "stretch": "100% 151%",
+              "style": "normal"
             }
           ],
-          "emphasized": [
+          "families": {
+            "display": "\"Google Sans\", \"Roboto Flex\", system-ui, sans-serif",
+            "sans": "\"Roboto Flex\", Roboto, system-ui, sans-serif",
+            "mono": "\"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace"
+          },
+          "note": "15 обычных ролей и 15 усиленных. Усиленная отличается только толщиной: кегль, высота строки и место на экране те же.",
+          "groups": [
             {
-              "name": "display-large-emphasized",
-              "size": "57px",
-              "lineHeight": "64px",
-              "weight": 600,
-              "tracking": "-0.25px"
+              "name": "Display",
+              "family": "display",
+              "styles": [
+                {
+                  "name": "m3-display-l",
+                  "fontSize": "57px",
+                  "lineHeight": "64px",
+                  "fontWeight": 400,
+                  "letterSpacing": "-0.25px",
+                  "usage": "Крупное число или короткая строка, одна на экран."
+                },
+                {
+                  "name": "m3-display-l-em",
+                  "fontSize": "57px",
+                  "lineHeight": "64px",
+                  "fontWeight": 500,
+                  "letterSpacing": "-0.25px",
+                  "usage": "Крупное число или короткая строка, одна на экран."
+                },
+                {
+                  "name": "m3-display-m",
+                  "fontSize": "45px",
+                  "lineHeight": "52px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0",
+                  "usage": "Крупное число или короткая строка, одна на экран."
+                },
+                {
+                  "name": "m3-display-m-em",
+                  "fontSize": "45px",
+                  "lineHeight": "52px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0",
+                  "usage": "Крупное число или короткая строка, одна на экран."
+                },
+                {
+                  "name": "m3-display-s",
+                  "fontSize": "36px",
+                  "lineHeight": "44px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0",
+                  "usage": "Крупное число или короткая строка, одна на экран."
+                },
+                {
+                  "name": "m3-display-s-em",
+                  "fontSize": "36px",
+                  "lineHeight": "44px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0",
+                  "usage": "Крупное число или короткая строка, одна на экран."
+                }
+              ]
             },
             {
-              "name": "display-medium-emphasized",
-              "size": "45px",
-              "lineHeight": "52px",
-              "weight": 600,
-              "tracking": "0px"
+              "name": "Headline",
+              "family": "display",
+              "styles": [
+                {
+                  "name": "m3-headline-l",
+                  "fontSize": "32px",
+                  "lineHeight": "40px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок экрана и раздела."
+                },
+                {
+                  "name": "m3-headline-l-em",
+                  "fontSize": "32px",
+                  "lineHeight": "40px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок экрана и раздела."
+                },
+                {
+                  "name": "m3-headline-m",
+                  "fontSize": "28px",
+                  "lineHeight": "36px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок экрана и раздела."
+                },
+                {
+                  "name": "m3-headline-m-em",
+                  "fontSize": "28px",
+                  "lineHeight": "36px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок экрана и раздела."
+                },
+                {
+                  "name": "m3-headline-s",
+                  "fontSize": "24px",
+                  "lineHeight": "32px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок экрана и раздела."
+                },
+                {
+                  "name": "m3-headline-s-em",
+                  "fontSize": "24px",
+                  "lineHeight": "32px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок экрана и раздела."
+                }
+              ]
             },
             {
-              "name": "display-small-emphasized",
-              "size": "36px",
-              "lineHeight": "44px",
-              "weight": 600,
-              "tracking": "0px"
+              "name": "Title",
+              "family": "display",
+              "styles": [
+                {
+                  "name": "m3-title-l",
+                  "fontSize": "22px",
+                  "lineHeight": "28px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок карточки, панели, строки."
+                },
+                {
+                  "name": "m3-title-l-em",
+                  "fontSize": "22px",
+                  "lineHeight": "28px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0",
+                  "usage": "Заголовок карточки, панели, строки."
+                },
+                {
+                  "name": "m3-title-m",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.15px",
+                  "usage": "Заголовок карточки, панели, строки."
+                },
+                {
+                  "name": "m3-title-m-em",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "fontWeight": 700,
+                  "letterSpacing": "0.15px",
+                  "usage": "Заголовок карточки, панели, строки."
+                },
+                {
+                  "name": "m3-title-s",
+                  "fontSize": "14px",
+                  "lineHeight": "20px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.1px",
+                  "usage": "Заголовок карточки, панели, строки."
+                },
+                {
+                  "name": "m3-title-s-em",
+                  "fontSize": "14px",
+                  "lineHeight": "20px",
+                  "fontWeight": 700,
+                  "letterSpacing": "0.1px",
+                  "usage": "Заголовок карточки, панели, строки."
+                }
+              ]
             },
             {
-              "name": "headline-large-emphasized",
-              "size": "32px",
-              "lineHeight": "40px",
-              "weight": 600,
-              "tracking": "0px"
+              "name": "Body",
+              "family": "sans",
+              "styles": [
+                {
+                  "name": "m3-body-l",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0.5px",
+                  "usage": "Текст."
+                },
+                {
+                  "name": "m3-body-l-em",
+                  "fontSize": "16px",
+                  "lineHeight": "24px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.5px",
+                  "usage": "Текст."
+                },
+                {
+                  "name": "m3-body-m",
+                  "fontSize": "14px",
+                  "lineHeight": "20px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0.25px",
+                  "usage": "Текст."
+                },
+                {
+                  "name": "m3-body-m-em",
+                  "fontSize": "14px",
+                  "lineHeight": "20px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.25px",
+                  "usage": "Текст."
+                },
+                {
+                  "name": "m3-body-s",
+                  "fontSize": "12px",
+                  "lineHeight": "16px",
+                  "fontWeight": 400,
+                  "letterSpacing": "0.4px",
+                  "usage": "Текст."
+                },
+                {
+                  "name": "m3-body-s-em",
+                  "fontSize": "12px",
+                  "lineHeight": "16px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.4px",
+                  "usage": "Текст."
+                }
+              ]
             },
             {
-              "name": "headline-medium-emphasized",
-              "size": "28px",
-              "lineHeight": "36px",
-              "weight": 600,
-              "tracking": "0px"
-            },
-            {
-              "name": "headline-small-emphasized",
-              "size": "24px",
-              "lineHeight": "32px",
-              "weight": 600,
-              "tracking": "0px"
-            },
-            {
-              "name": "title-large-emphasized",
-              "size": "22px",
-              "lineHeight": "28px",
-              "weight": 600,
-              "tracking": "0px"
-            },
-            {
-              "name": "title-medium-emphasized",
-              "size": "16px",
-              "lineHeight": "24px",
-              "weight": 700,
-              "tracking": "0.15px"
-            },
-            {
-              "name": "title-small-emphasized",
-              "size": "14px",
-              "lineHeight": "20px",
-              "weight": 700,
-              "tracking": "0.1px"
-            },
-            {
-              "name": "body-large-emphasized",
-              "size": "16px",
-              "lineHeight": "24px",
-              "weight": 500,
-              "tracking": "0.25px"
-            },
-            {
-              "name": "body-medium-emphasized",
-              "size": "14px",
-              "lineHeight": "20px",
-              "weight": 500,
-              "tracking": "0.2px"
-            },
-            {
-              "name": "body-small-emphasized",
-              "size": "12px",
-              "lineHeight": "16px",
-              "weight": 500,
-              "tracking": "0.3px"
-            },
-            {
-              "name": "label-large-emphasized",
-              "size": "14px",
-              "lineHeight": "20px",
-              "weight": 700,
-              "tracking": "0.1px"
-            },
-            {
-              "name": "label-medium-emphasized",
-              "size": "12px",
-              "lineHeight": "16px",
-              "weight": 700,
-              "tracking": "0.4px"
-            },
-            {
-              "name": "label-small-emphasized",
-              "size": "11px",
-              "lineHeight": "16px",
-              "weight": 700,
-              "tracking": "0.4px"
+              "name": "Label",
+              "family": "display",
+              "styles": [
+                {
+                  "name": "m3-label-l",
+                  "fontSize": "14px",
+                  "lineHeight": "20px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.1px",
+                  "usage": "Кнопка, чип, подпись под иконкой."
+                },
+                {
+                  "name": "m3-label-l-em",
+                  "fontSize": "14px",
+                  "lineHeight": "20px",
+                  "fontWeight": 700,
+                  "letterSpacing": "0.1px",
+                  "usage": "Кнопка, чип, подпись под иконкой."
+                },
+                {
+                  "name": "m3-label-m",
+                  "fontSize": "12px",
+                  "lineHeight": "16px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.5px",
+                  "usage": "Кнопка, чип, подпись под иконкой."
+                },
+                {
+                  "name": "m3-label-m-em",
+                  "fontSize": "12px",
+                  "lineHeight": "16px",
+                  "fontWeight": 700,
+                  "letterSpacing": "0.5px",
+                  "usage": "Кнопка, чип, подпись под иконкой."
+                },
+                {
+                  "name": "m3-label-s",
+                  "fontSize": "11px",
+                  "lineHeight": "16px",
+                  "fontWeight": 500,
+                  "letterSpacing": "0.5px",
+                  "usage": "Кнопка, чип, подпись под иконкой."
+                },
+                {
+                  "name": "m3-label-s-em",
+                  "fontSize": "11px",
+                  "lineHeight": "16px",
+                  "fontWeight": 700,
+                  "letterSpacing": "0.5px",
+                  "usage": "Кнопка, чип, подпись под иконкой."
+                }
+              ]
             }
           ]
         },
         "spacing": {
-          "unit": "4dp",
-          "structural": "8dp",
-          "touchTarget": "48dp",
-          "windowClasses": {
-            "compact": {
-              "max": "599dp",
-              "margin": "16dp",
-              "columns": 4
+          "note": "Шаг 4 px, поля экрана 16 px на телефоне и 24 px шире 600 px.",
+          "tokens": [
+            {
+              "name": "space-4",
+              "value": "4px",
+              "usage": "Иконка и подпись под ней, пункты парящей панели."
             },
-            "medium": {
-              "min": "600dp",
-              "max": "839dp",
-              "margin": "24dp",
-              "columns": 8
+            {
+              "name": "space-8",
+              "value": "8px",
+              "usage": "Иконка и текст, кнопки рядом."
             },
-            "expanded": {
-              "min": "840dp",
-              "max": "1199dp",
-              "margin": "24dp",
-              "columns": 12
+            {
+              "name": "space-12",
+              "value": "12px",
+              "usage": "Кнопки в группе."
             },
-            "large": {
-              "min": "1200dp",
-              "margin": "24dp",
-              "columns": 12
+            {
+              "name": "space-16",
+              "value": "16px",
+              "usage": "Внутри строки, поля и карточки, поля экрана на телефоне."
+            },
+            {
+              "name": "space-24",
+              "value": "24px",
+              "usage": "Внутри диалога, между панелями, поля экрана."
+            },
+            {
+              "name": "space-32",
+              "value": "32px",
+              "usage": "Между разделами."
+            },
+            {
+              "name": "space-48",
+              "value": "48px",
+              "usage": "Между главами."
             }
-          }
+          ]
+        },
+        "radius": {
+          "note": "Десять ступеней Google. Капсула считается от высоты (половина), а не 9999px: иначе переход в другую форму начинается с заминки.",
+          "tokens": [
+            {
+              "name": "radius-none",
+              "value": "0px",
+              "usage": "Полотно во весь экран."
+            },
+            {
+              "name": "radius-4",
+              "value": "4px",
+              "usage": "Поле, внутренний угол строки списка и сдвоенной кнопки.",
+              "audit": [
+                "button",
+                "field"
+              ]
+            },
+            {
+              "name": "radius-8",
+              "value": "8px",
+              "usage": "Чип, нажатая кнопка XS и S, внутренний угол слитной группы.",
+              "audit": [
+                "button",
+                "chip"
+              ]
+            },
+            {
+              "name": "radius-12",
+              "value": "12px",
+              "usage": "Квадратная и выбранная кнопка XS и S, карточка, нажатая M.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "radius-16",
+              "value": "16px",
+              "usage": "Квадратная M, FAB, внешний угол списка и меню, выбранная строка, выбранный чип.",
+              "audit": [
+                "button",
+                "chip"
+              ]
+            },
+            {
+              "name": "radius-20",
+              "value": "20px",
+              "usage": "FAB 80.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "radius-28",
+              "value": "28px",
+              "usage": "Диалог, лист, квадратная кнопка L и XL, строка поиска.",
+              "audit": [
+                "button",
+                "field"
+              ]
+            },
+            {
+              "name": "radius-32",
+              "value": "32px",
+              "usage": "Парящая панель, нажатая карточка."
+            },
+            {
+              "name": "radius-48",
+              "value": "48px",
+              "usage": "Крупная тональная плоскость."
+            },
+            {
+              "name": "radius-full",
+              "value": "9999px",
+              "usage": "Аватар, бейдж, дорожка.",
+              "audit": [
+                "button",
+                "chip",
+                "field"
+              ]
+            }
+          ]
+        },
+        "size": {
+          "note": "Высоты нажимаемого. На касании зона всегда не меньше 48 px, даже если видно 32.",
+          "tokens": [
+            {
+              "name": "size-btn-xs",
+              "value": "32px",
+              "usage": "Кнопка XS.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-btn-s",
+              "value": "40px",
+              "usage": "Кнопка S, обычный размер.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-btn-m",
+              "value": "56px",
+              "usage": "Кнопка M: главное действие экрана.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-btn-l",
+              "value": "96px",
+              "usage": "Кнопка L: одно на экран.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-btn-xl",
+              "value": "136px",
+              "usage": "Кнопка XL: экран из одного действия.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-field",
+              "value": "56px",
+              "usage": "Поле, строка поиска.",
+              "audit": [
+                "field"
+              ]
+            },
+            {
+              "name": "size-chip",
+              "value": "32px",
+              "usage": "Чип.",
+              "audit": [
+                "chip"
+              ]
+            },
+            {
+              "name": "size-row",
+              "value": "72px",
+              "usage": "Строка списка с двумя строками текста.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-fab-m",
+              "value": "80px",
+              "usage": "Средний FAB.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-badge",
+              "value": "16px",
+              "usage": "Бейдж с числом.",
+              "audit": [
+                "chip"
+              ]
+            },
+            {
+              "name": "size-touch",
+              "value": "48px",
+              "usage": "Зона касания.",
+              "audit": [
+                "button"
+              ]
+            },
+            {
+              "name": "size-bar",
+              "value": "64px",
+              "usage": "Шапка, нижнее меню, парящая панель."
+            },
+            {
+              "name": "size-rail",
+              "value": "96px",
+              "usage": "Боковая панель."
+            }
+          ]
+        },
+        "shadow": {
+          "note": "Тень только у того, что парит над экраном.",
+          "tokens": [
+            {
+              "name": "sh-1",
+              "value": {
+                "light": "0 1px 2px rgb(0 0 0 / .24), 0 1px 3px 1px rgb(0 0 0 / .1)",
+                "dark": "0 1px 2px rgb(0 0 0 / .5), 0 1px 3px 1px rgb(0 0 0 / .3)"
+              },
+              "usage": "Приподнятая кнопка и карточка."
+            },
+            {
+              "name": "sh-2",
+              "value": {
+                "light": "0 1px 2px rgb(0 0 0 / .2), 0 2px 6px 2px rgb(0 0 0 / .1)",
+                "dark": "0 1px 2px rgb(0 0 0 / .5), 0 2px 6px 2px rgb(0 0 0 / .3)"
+              },
+              "usage": "Меню."
+            },
+            {
+              "name": "sh-3",
+              "value": {
+                "light": "0 4px 8px 3px rgb(0 0 0 / .1), 0 1px 3px rgb(0 0 0 / .2)",
+                "dark": "0 4px 8px 3px rgb(0 0 0 / .3), 0 1px 3px rgb(0 0 0 / .5)"
+              },
+              "usage": "FAB, парящая панель, диалог."
+            }
+          ]
+        },
+        "easing": {
+          "note": "Две семьи. Форма, место и размер идут по spatial и чуть перелетают. Цвет и прозрачность идут по effects, без перелёта.",
+          "tokens": [
+            {
+              "name": "ease-spatial-fast",
+              "value": "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+              "usage": "Кнопка, переключатель, выбор."
+            },
+            {
+              "name": "ease-spatial",
+              "value": "cubic-bezier(0.38, 1.21, 0.22, 1)",
+              "usage": "Меню, лист, диалог, раскрытие."
+            },
+            {
+              "name": "ease-spatial-slow",
+              "value": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+              "usage": "Смена экрана."
+            },
+            {
+              "name": "ease-effects-fast",
+              "value": "cubic-bezier(0.31, 0.94, 0.34, 1)",
+              "usage": "Наведение и нажатие."
+            },
+            {
+              "name": "ease-effects",
+              "value": "cubic-bezier(0.34, 0.8, 0.34, 1)",
+              "usage": "Цвет выбора, прозрачность."
+            },
+            {
+              "name": "ease-effects-slow",
+              "value": "cubic-bezier(0.34, 0.88, 0.34, 1)",
+              "usage": "Затемнение, смена темы."
+            }
+          ]
+        },
+        "duration": {
+          "note": "Парой к кривым.",
+          "tokens": [
+            {
+              "name": "dur-spatial-fast",
+              "value": "350ms",
+              "usage": "К ease-spatial-fast."
+            },
+            {
+              "name": "dur-spatial",
+              "value": "500ms",
+              "usage": "К ease-spatial."
+            },
+            {
+              "name": "dur-spatial-slow",
+              "value": "650ms",
+              "usage": "К ease-spatial-slow, шаг индикатора загрузки."
+            },
+            {
+              "name": "dur-effects-fast",
+              "value": "150ms",
+              "usage": "К ease-effects-fast."
+            },
+            {
+              "name": "dur-effects",
+              "value": "200ms",
+              "usage": "К ease-effects."
+            },
+            {
+              "name": "dur-effects-slow",
+              "value": "300ms",
+              "usage": "К ease-effects-slow."
+            }
+          ]
         }
       },
       "dirPath": "knowledge/styles/material-3-expressive",
       "law": "Форма отвечает на действие",
-      "boundary": "Форму меняют кнопки, выбор и загрузка. Цвет и прозрачность меняются без отскока, таблицы и текст стоят на месте.",
+      "boundary": "Форму меняет то, что нажали, выбрали или ждут. Таблицы, длинный текст и меняющиеся числа стоят на месте, цвет меняется без перелёта.",
       "signature": [
-        "Углы меняются при нажатии и выборе",
-        "Движение пружинит с лёгким перелётом",
-        "Тональные поверхности вместо рамок",
-        "Акцентные роли текста рядом с обычными того же кегля"
+        "Углы собираются при нажатии и остаются другими после выбора",
+        "Соседи в группе уступают место нажатой кнопке",
+        "Загрузка — волна или фигура, которая перетекает в следующую",
+        "Вся палитра растёт из одного цвета"
       ],
       "coverTone": "light",
       "cover": true,
+      "book": true,
       "kit": true,
       "kitStacks": [
+        "html",
         "android-compose"
       ]
     }

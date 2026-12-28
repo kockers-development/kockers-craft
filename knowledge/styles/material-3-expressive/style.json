@@ -1,96 +1,100 @@
 {
   "id": "material-3-expressive",
   "name": "Material 3 Expressive",
-  "tagline": "Выразительный язык Google M3E: физика пружин Spatial/Effects, 10 ступеней скруглений с морфингом форм, контрастная типографика и динамические тональные роли.",
-  "status": "stable",
-  "author": "Google Material Design (адаптация Kockers)",
+  "tagline": "Дизайн-система Google: кнопка меняет форму под пальцем, загрузка идёт волной, а вся палитра растёт из одного цвета.",
+  "status": "draft",
+  "author": "Google Material Design, редакция kockers-development",
   "law": "Форма отвечает на действие",
-  "boundary": "Форму меняют кнопки, выбор и загрузка. Цвет и прозрачность меняются без отскока, таблицы и текст стоят на месте.",
+  "boundary": "Форму меняет то, что нажали, выбрали или ждут. Таблицы, длинный текст и меняющиеся числа стоят на месте, цвет меняется без перелёта.",
   "signature": [
-    "Углы меняются при нажатии и выборе",
-    "Движение пружинит с лёгким перелётом",
-    "Тональные поверхности вместо рамок",
-    "Акцентные роли текста рядом с обычными того же кегля"
+    "Углы собираются при нажатии и остаются другими после выбора",
+    "Соседи в группе уступают место нажатой кнопке",
+    "Загрузка — волна или фигура, которая перетекает в следующую",
+    "Вся палитра растёт из одного цвета"
   ],
   "coverTone": "light",
   "bestFor": [
-    "Android-приложения на Jetpack Compose с живым тактильным откликом",
-    "Продуктовые и творческие веб-сервисы с выразительными акцентами и редакционной иерархией",
-    "Сенсорные и адаптивные интерфейсы (от смартфона до широкого десктопа)"
+    "Приложения для Android и их веб-версии: почта, заметки, плеер, таймер, умный дом",
+    "Массовые сервисы, где на экране одно главное действие",
+    "Интерфейсы под палец, от телефона до планшета и широкого экрана"
   ],
   "avoidFor": [
-    "Строго монохромные утилитарные панели с высокой плотностью таблиц",
-    "Ситуации, где любое перепрыгивание или пружинный отскок мешает чтению быстро меняющихся цифр"
+    "Плотные таблицы и панели, где важнее всего число на своём месте",
+    "Бренд, которому нужно не походить на Google",
+    "Афиши и витрины: в этом стиле выразительны кнопки, а не картинка"
   ],
   "palette": {
     "dark": {
-      "ground": "#131218",
-      "surface": "#1f1d26",
-      "raised": "#2a2733",
-      "fg": "#e8e3ef",
-      "dim": "#cbc4d6",
-      "accent": "#cfbcff",
-      "accentInk": "#361e73",
-      "danger": "#ffb4ab",
-      "ok": "#7adc9a",
-      "line": "#494554"
+      "ground": "#141318",
+      "surface": "#201f25",
+      "raised": "#2a2930",
+      "fg": "#e3e1ea",
+      "dim": "#c7c5d4",
+      "accent": "#cbbefe",
+      "accentInk": "#3b1b73",
+      "danger": "#feb4ab",
+      "ok": "#79db91",
+      "line": "#474552"
     },
     "light": {
-      "ground": "#faf8ff",
-      "surface": "#f0ecf7",
-      "raised": "#e7e1f0",
-      "fg": "#1c1b22",
-      "dim": "#494554",
-      "accent": "#654ea3",
+      "ground": "#faf9ff",
+      "surface": "#eeedf6",
+      "raised": "#e9e7f0",
+      "fg": "#1c1b21",
+      "dim": "#474552",
+      "accent": "#684ea9",
       "accentInk": "#ffffff",
-      "danger": "#b3261e",
-      "ok": "#1e7a45",
-      "line": "#cac4d4"
+      "danger": "#bd0f19",
+      "ok": "#006d30",
+      "line": "#c7c5d4"
     }
   },
   "radii": {
     "none": "0px",
-    "extra-small": "4px",
-    "small": "8px",
-    "medium": "12px",
-    "large": "16px",
-    "large-increased": "20px",
-    "extra-large": "28px",
-    "extra-large-increased": "32px",
-    "extra-extra-large": "48px",
+    "4": "4px",
+    "8": "8px",
+    "12": "12px",
+    "16": "16px",
+    "20": "20px",
+    "28": "28px",
+    "32": "32px",
+    "48": "48px",
     "full": "9999px"
   },
   "motion": {
-    "philosophy": "Физика пружин: Spatial Springs управляют положением, размером и морфингом форм с лёгким отскоком; Effects Springs управляют цветом и прозрачностью с критическим затуханием 1.0 без отскока.",
+    "philosophy": "Место, размер и углы пружинят и чуть перелетают, цвет и прозрачность не перелетают никогда. У каждой семьи три темпа: быстрый для кнопки, обычный для листа и диалога, медленный для целого экрана.",
     "curves": {
-      "fast-spatial": "cubic-bezier(0.42, 1.67, 0.21, 0.90)",
-      "default-spatial": "cubic-bezier(0.38, 1.21, 0.22, 1.00)",
-      "slow-spatial": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
-      "fast-effects": "cubic-bezier(0.31, 0.94, 0.34, 1.00)",
-      "default-effects": "cubic-bezier(0.34, 0.80, 0.34, 1.00)",
-      "slow-effects": "cubic-bezier(0.34, 0.88, 0.34, 1.00)"
+      "ease-spatial-fast": "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+      "ease-spatial": "cubic-bezier(0.38, 1.21, 0.22, 1)",
+      "ease-spatial-slow": "cubic-bezier(0.39, 1.29, 0.35, 0.98)",
+      "ease-effects-fast": "cubic-bezier(0.31, 0.94, 0.34, 1)",
+      "ease-effects": "cubic-bezier(0.34, 0.8, 0.34, 1)",
+      "ease-effects-slow": "cubic-bezier(0.34, 0.88, 0.34, 1)"
     },
     "durations": {
-      "fast-effects": "150ms",
-      "default-effects": "200ms",
-      "slow-effects": "300ms",
-      "fast-spatial": "350ms",
-      "default-spatial": "500ms",
-      "slow-spatial": "650ms"
+      "spatial-fast": "350ms",
+      "spatial": "500ms",
+      "spatial-slow": "650ms",
+      "effects-fast": "150ms",
+      "effects": "200ms",
+      "effects-slow": "300ms"
     }
   },
   "typography": {
-    "displayFont": "\"Roboto Flex\", \"Google Sans Flex\", ui-sans-serif, system-ui, sans-serif",
-    "bodyFont": "\"Roboto Flex\", \"Google Sans\", ui-sans-serif, system-ui, sans-serif",
+    "displayFont": "\"Google Sans\", \"Roboto Flex\", system-ui, sans-serif",
+    "bodyFont": "\"Roboto Flex\", Roboto, system-ui, sans-serif",
     "monoFont": "\"Roboto Mono\", \"Cascadia Mono\", ui-monospace, monospace",
-    "notes": "30 стилей (15 базовых + 15 emphasized) с вариативными осями wght, wdth, opsz и GRAD. Emphasized-роли усиливают иерархию заголовков и ключевых действий без кикеров и градиентов."
+    "notes": "Google Sans в заголовках, на кнопках и в подписях, Roboto Flex в тексте. 15 обычных ролей и 15 усиленных: у усиленной больше толщина, а кегль и строка те же. Числа с tabular-nums."
   },
   "principles": [
-    "Две семьи пружин: Spatial с мягким overshoot для движения и морфинга форм, Effects с damping 1.0 для цвета и прозрачности",
-    "10 ступеней скруглений (0–48dp + full) и живой морфинг углов при нажатии/выборе в Split Button и Button Groups",
-    "30 типографических ролей (15 базовых + 15 emphasized) через вариативные оси шрифта",
-    "Тональные контейнеры surface-container без лишних рамок, сетка 4/8dp, Window Size Classes и 48dp зоны касания",
-    "Выразительные паттерны: Button Groups, Split Button, Floating Toolbar и морфящийся Loading Indicator"
+    "Форма меняется от действия: нажали, выбрали, загрузилось. Сама по себе она стоит",
+    "Капсула в покое, собранные углы после выбора; радиус — одна из десяти ступеней",
+    "Spatial — для места, размера и углов, effects — для цвета и прозрачности",
+    "Глубину даёт тон: пять ступеней surface-container вместо рамок",
+    "Фигуры Material — для аватара и для элемента, который на экране один",
+    "Одна главная кнопка на экран, крупная 96 или 136 — тоже одна",
+    "Палитра строится из одного цвета, у каждой роли свой тон, поэтому контраст не ломается",
+    "Зона касания 48 есть и у кнопки высотой 32"
   ],
   "previewPreset": "material-3-expressive"
 }

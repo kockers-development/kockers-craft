@@ -200,7 +200,7 @@ function readKitGalleries() {
     galleries.push({
       style: styleId,
       title: styleMeta.name ?? styleId,
-      css: `${read("tokens.css").replaceAll('url("fonts/', 'url("/fonts/')}\n${read("kockers.css")}`,
+      css: registry.core.files.filter((f) => f.endsWith(".css") && f !== "tailwind.css").map(read).join("\n").replaceAll('url("fonts/', 'url("/fonts/'),
       js: registry.core.files.filter((f) => f.endsWith(".js")).map(read).join("\n"),
       scene: fs.existsSync(path.join(kitDir, "scene.html")) ? read("scene.html") : "",
       tiers,

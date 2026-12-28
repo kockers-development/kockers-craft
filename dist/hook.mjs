@@ -667,6 +667,8 @@ var RADIUS_TOKENS = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 2
 var STREET_RADIUS_TOKENS = { mini: 12, block: 20, card: 24, sheet: 28, control: 999, full: 999 };
 var LACUNA_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 5, 8, 12, 999]);
 var LACUNA_RADIUS_TOKENS = { "5": 5, "8": 8, "12": 12 };
+var M3_RADIUS_SCALE = /* @__PURE__ */ new Set([0, 2, 4, 8, 12, 16, 20, 28, 32, 48, 999]);
+var M3_RADIUS_TOKENS = { none: 0, "4": 4, "8": 8, "12": 12, "16": 16, "20": 20, "28": 28, "32": 32, "48": 48, full: 999 };
 var CSS_BODY_RE = /\{([^{}]*)\}/g;
 var INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 var NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
@@ -699,9 +701,10 @@ function declarations(body) {
 function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
   const isStreet = styleId === "kockers-premium-street";
   const isLacuna = styleId === "kockers-lacuna";
-  const scale = isLacuna ? LACUNA_RADIUS_SCALE : isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
+  const isM3 = styleId === "material-3-expressive";
+  const scale = isM3 ? M3_RADIUS_SCALE : isLacuna ? LACUNA_RADIUS_SCALE : isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
   const scaleLabel = [...scale].join(", ");
-  const tokenMap = isLacuna ? LACUNA_RADIUS_TOKENS : isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
+  const tokenMap = isM3 ? M3_RADIUS_TOKENS : isLacuna ? LACUNA_RADIUS_TOKENS : isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
   const lines = stripped.split(/\r?\n/);
   const push = (ruleId, entryId, severity, index, message, suggestion) => {
     const line = lineNumberAt(stripped, index);
@@ -728,7 +731,7 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
     const isWall = isLacuna && border !== void 0 && border[1].includes("var(--wall)");
     if (isLacuna && isInput && radius > 8) {
       push("input-not-pill", "principles/typography-and-form-rhythm", "error", at, `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u0433\u043D\u0435\u0437\u0434\u0430`, "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .l-input: \u0432\u044B\u0441\u043E\u0442\u0430 var(--h), border-radius 8px, \u0444\u043E\u043D var(--slot) \u0441\u043E \u0441\u0442\u0435\u043D\u043A\u043E\u0439");
-    } else if (!isLacuna && isInput && (radius >= 0 && radius < 20 || !isStreet && border)) {
+    } else if (!isLacuna && !isM3 && isInput && (radius >= 0 && radius < 20 || !isStreet && border)) {
       push(
         "input-not-pill",
         "principles/typography-and-form-rhythm",
@@ -737,7 +740,7 @@ function checkStyleRules(stripped, fileLabel, isMarkup, issues, styleId) {
         !isStreet && border ? `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441 \u0440\u0430\u043C\u043A\u043E\u0439 (border: ${border[1]}) \u0432\u043C\u0435\u0441\u0442\u043E \u0444\u043E\u043D\u0430 raised` : `\u041F\u043E\u043B\u0435 \u0432\u0432\u043E\u0434\u0430 \u0441\u043E \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435\u043C ${radius}px \u0432\u043C\u0435\u0441\u0442\u043E \u043A\u0430\u043F\u0441\u0443\u043B\u044B`,
         isStreet ? "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field / .input-street: border-radius 999px \u0434\u043B\u044F \u043E\u0434\u043D\u043E\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0445 \u043F\u043E\u043B\u0435\u0439 \u0438 20px \u0434\u043B\u044F textarea" : "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 .t-field: \u0432\u044B\u0441\u043E\u0442\u0430 44, border-radius 999px, \u0444\u043E\u043D var(--raised), \u0431\u0435\u0437 \u0440\u0430\u043C\u043A\u0438"
       );
-    } else if (!isStreet && !isWall && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
+    } else if (!isStreet && !isWall && !isM3 && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `\u0412\u0438\u0434\u0438\u043C\u0430\u044F \u0440\u0430\u043C\u043A\u0430 (border: ${border[1]}) \u043D\u0430 \u0441\u043A\u0440\u0443\u0433\u043B\u0451\u043D\u043D\u043E\u043C \u0431\u043B\u043E\u043A\u0435 ${radius}px`, "\u0423\u0431\u0435\u0440\u0438 \u0440\u0430\u043C\u043A\u0443: \u043E\u0442\u0434\u0435\u043B\u0438 \u0431\u043B\u043E\u043A \u0442\u043E\u043D\u043E\u043C \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438 (surface/raised), \u043A\u0430\u043A .t-card");
     }
     const light = decls.find(([p, v]) => p === "font-weight" && /^(?:100|200|300|lighter)\b/.test(v));

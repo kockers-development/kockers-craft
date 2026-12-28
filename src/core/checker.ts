@@ -786,6 +786,8 @@ const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pock
 const STREET_RADIUS_TOKENS: Record<string, number> = { mini: 12, block: 20, card: 24, sheet: 28, control: 999, full: 999 };
 const LACUNA_RADIUS_SCALE = new Set([0, 5, 8, 12, 999]);
 const LACUNA_RADIUS_TOKENS: Record<string, number> = { "5": 5, "8": 8, "12": 12 };
+const M3_RADIUS_SCALE = new Set([0, 2, 4, 8, 12, 16, 20, 28, 32, 48, 999]);
+const M3_RADIUS_TOKENS: Record<string, number> = { none: 0, "4": 4, "8": 8, "12": 12, "16": 16, "20": 20, "28": 28, "32": 32, "48": 48, full: 999 };
 const CSS_BODY_RE = /\{([^{}]*)\}/g;
 const INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 const NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
@@ -826,9 +828,10 @@ function declarations(body: string): [string, string][] {
 function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean, issues: CheckIssue[], styleId?: string): void {
   const isStreet = styleId === "kockers-premium-street";
   const isLacuna = styleId === "kockers-lacuna";
-  const scale = isLacuna ? LACUNA_RADIUS_SCALE : isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
+  const isM3 = styleId === "material-3-expressive";
+  const scale = isM3 ? M3_RADIUS_SCALE : isLacuna ? LACUNA_RADIUS_SCALE : isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
   const scaleLabel = [...scale].join(", ");
-  const tokenMap = isLacuna ? LACUNA_RADIUS_TOKENS : isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
+  const tokenMap = isM3 ? M3_RADIUS_TOKENS : isLacuna ? LACUNA_RADIUS_TOKENS : isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
   const lines = stripped.split(/\r?\n/);
   const push = (ruleId: string, entryId: string, severity: CheckIssue["severity"], index: number, message: string, suggestion: string) => {
     const line = lineNumberAt(stripped, index);
@@ -858,7 +861,7 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
     const isWall = isLacuna && border !== undefined && border[1].includes("var(--wall)");
     if (isLacuna && isInput && radius > 8) {
       push("input-not-pill", "principles/typography-and-form-rhythm", "error", at, `Поле ввода со скруглением ${radius}px вместо гнезда`, "Используй .l-input: высота var(--h), border-radius 8px, фон var(--slot) со стенкой");
-    } else if (!isLacuna && isInput && ((radius >= 0 && radius < 20) || (!isStreet && border))) {
+    } else if (!isLacuna && !isM3 && isInput && ((radius >= 0 && radius < 20) || (!isStreet && border))) {
       push(
         "input-not-pill",
         "principles/typography-and-form-rhythm",
@@ -867,7 +870,7 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
         !isStreet && border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
         isStreet ? "Используй .t-field / .input-street: border-radius 999px для однострочных полей и 20px для textarea" : "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
       );
-    } else if (!isStreet && !isWall && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
+    } else if (!isStreet && !isWall && !isM3 && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `Видимая рамка (border: ${border[1]}) на скруглённом блоке ${radius}px`, "Убери рамку: отдели блок тоном поверхности (surface/raised), как .t-card");
     }
 

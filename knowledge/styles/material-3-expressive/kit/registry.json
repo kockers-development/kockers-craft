@@ -1,10 +1,34 @@
 {
   "style": "material-3-expressive",
   "core": {
-    "files": [],
-    "html": [],
-    "react": [],
-    "tailwind": [],
+    "files": [
+      "tokens.css",
+      "shapes.css",
+      "kockers.css",
+      "kockers.js",
+      "tailwind.css",
+      "fonts/GoogleSans.woff2",
+      "fonts/GoogleSans-OFL.txt",
+      "fonts/RobotoFlex.woff2",
+      "fonts/RobotoFlex-OFL.txt",
+      "fonts/MaterialSymbols.woff2",
+      "fonts/MaterialSymbols-APACHE.txt"
+    ],
+    "html": [
+      "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
+      "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
+      "<script src=\"{dir}/kockers.js\"></script>"
+    ],
+    "react": [
+      "import \"{dir}/tokens.css\";",
+      "import \"{dir}/kockers.css\";",
+      "import \"{dir}/kockers.js\";"
+    ],
+    "tailwind": [
+      "@import \"tailwindcss\";",
+      "@import \"{dir}/tailwind.css\";",
+      "@import \"{dir}/kockers.css\";"
+    ],
     "compose": {
       "files": [
         "android-compose/Tokens.kt",
@@ -24,6 +48,8 @@
     {
       "name": "button",
       "title": "Button",
+      "docs": "docs/components/Button.md",
+      "html": "html/button.html",
       "compose": {
         "files": [
           "android-compose/KButton.kt"
@@ -31,23 +57,48 @@
         "registryDeps": [],
         "usage": "KButton(text = \"Сохранить\", onClick = { save() })\nKButton(text = \"Отмена\", onClick = { close() }, kind = KButtonKind.Secondary)"
       },
-      "usage": "KButton(text = \"Сохранить\", onClick = { save() })\nKButton(text = \"Отмена\", onClick = { close() }, kind = KButtonKind.Secondary)"
+      "usage": "<button type=\"button\" class=\"m3-btn tonal\">Поделиться</button>"
     },
     {
-      "name": "card",
-      "title": "Card",
-      "compose": {
-        "files": [
-          "android-compose/KCard.kt"
-        ],
-        "registryDeps": [],
-        "usage": "KCard(onClick = { open(item) }) {\n    Text(item.title, style = KockersTheme.type.cardTitle)\n}"
-      },
-      "usage": "KCard(onClick = { open(item) }) {\n    Text(item.title, style = KockersTheme.type.cardTitle)\n}"
+      "name": "group",
+      "title": "Group",
+      "docs": "docs/components/Group.md",
+      "html": "html/group.html",
+      "usage": "<div class=\"m3-group connected\" data-pick role=\"group\" aria-label=\"Период\">…</div>"
+    },
+    {
+      "name": "split",
+      "title": "Split",
+      "docs": "docs/components/Split.md",
+      "html": "html/split.html",
+      "usage": "<div class=\"m3-split\">…</div>"
+    },
+    {
+      "name": "fab",
+      "title": "FAB",
+      "docs": "docs/components/FAB.md",
+      "html": "html/fab.html",
+      "usage": "<button type=\"button\" class=\"m3-fab wide\">…Написать</button>"
+    },
+    {
+      "name": "toolbar",
+      "title": "Toolbar",
+      "docs": "docs/components/Toolbar.md",
+      "html": "html/toolbar.html",
+      "usage": "<div class=\"m3-toolbar\" role=\"toolbar\" aria-label=\"Правка\">…</div>"
+    },
+    {
+      "name": "progress",
+      "title": "Progress",
+      "docs": "docs/components/Progress.md",
+      "html": "html/progress.html",
+      "usage": "<kockers-progress value=\".6\" label=\"Скачано\"></kockers-progress>"
     },
     {
       "name": "field",
       "title": "Field",
+      "docs": "docs/components/Field.md",
+      "html": "html/field.html",
       "compose": {
         "files": [
           "android-compose/KField.kt"
@@ -55,11 +106,48 @@
         "registryDeps": [],
         "usage": "KField(value = name, onValueChange = { name = it }, label = \"Название\", placeholder = \"Например, наушники\")"
       },
-      "usage": "KField(value = name, onValueChange = { name = it }, label = \"Название\", placeholder = \"Например, наушники\")"
+      "usage": "<label class=\"m3-field\"><input placeholder=\" \"><span class=\"m3-label\">Имя</span></label>"
+    },
+    {
+      "name": "select",
+      "title": "Select",
+      "docs": "docs/components/Select.md",
+      "html": "html/select.html",
+      "usage": "<button type=\"button\" class=\"m3-field m3-select\" popovertarget=\"zone\">…</button>"
+    },
+    {
+      "name": "search",
+      "title": "Search",
+      "docs": "docs/components/Search.md",
+      "html": "html/search.html",
+      "usage": "<label class=\"m3-search\">…</label>"
+    },
+    {
+      "name": "list",
+      "title": "List",
+      "docs": "docs/components/List.md",
+      "html": "html/list.html",
+      "usage": "<div class=\"m3-list\"><button type=\"button\" class=\"m3-item\">…</button></div>"
+    },
+    {
+      "name": "nav",
+      "title": "Nav",
+      "docs": "docs/components/Nav.md",
+      "html": "html/nav.html",
+      "usage": "<nav class=\"m3-nav\" aria-label=\"Разделы\">…</nav>"
+    },
+    {
+      "name": "bar",
+      "title": "Bar",
+      "docs": "docs/components/Bar.md",
+      "html": "html/bar.html",
+      "usage": "<header class=\"m3-bar\">…</header>"
     },
     {
       "name": "chip",
       "title": "Chip",
+      "docs": "docs/components/Chip.md",
+      "html": "html/chip.html",
       "compose": {
         "files": [
           "android-compose/KChip.kt"
@@ -67,11 +155,34 @@
         "registryDeps": [],
         "usage": "KChip(text = \"Все\", selected = filter == null, onClick = { filter = null })"
       },
-      "usage": "KChip(text = \"Все\", selected = filter == null, onClick = { filter = null })"
+      "usage": "<button type=\"button\" class=\"m3-chip\" aria-pressed=\"false\">Рядом</button>"
+    },
+    {
+      "name": "toggle",
+      "title": "Toggle",
+      "docs": "docs/components/Toggle.md",
+      "html": "html/toggle.html",
+      "usage": "<label class=\"m3-option\"><input type=\"checkbox\" role=\"switch\" class=\"m3-switch\">Уведомления</label>"
+    },
+    {
+      "name": "slider",
+      "title": "Slider",
+      "docs": "docs/components/Slider.md",
+      "html": "html/slider.html",
+      "usage": "<label class=\"m3-slider\" style=\"--v: .4\"><span class=\"m3-sr\">Громкость</span><input type=\"range\" value=\"40\"><i></i></label>"
+    },
+    {
+      "name": "menu",
+      "title": "Menu",
+      "docs": "docs/components/Menu.md",
+      "html": "html/menu.html",
+      "usage": "<div class=\"m3-menu\" id=\"more\" popover role=\"menu\">…</div>"
     },
     {
       "name": "dialog",
       "title": "Dialog",
+      "docs": "docs/components/Dialog.md",
+      "html": "html/dialog.html",
       "compose": {
         "files": [
           "android-compose/KDialog.kt"
@@ -81,11 +192,62 @@
         ],
         "usage": "KDialog(\n    title = \"Удалить список?\",\n    confirmText = \"Удалить\",\n    onConfirm = { delete() },\n    onDismiss = { open = false },\n    dismissText = \"Отмена\",\n    danger = true,\n)"
       },
-      "usage": "KDialog(\n    title = \"Удалить список?\",\n    confirmText = \"Удалить\",\n    onConfirm = { delete() },\n    onDismiss = { open = false },\n    dismissText = \"Отмена\",\n    danger = true,\n)"
+      "usage": "<dialog class=\"m3-dialog\" id=\"remove\">…</dialog>"
+    },
+    {
+      "name": "sheet",
+      "title": "Sheet",
+      "docs": "docs/components/Sheet.md",
+      "html": "html/sheet.html",
+      "usage": "<dialog class=\"m3-sheet\" id=\"share\">…</dialog>"
+    },
+    {
+      "name": "snackbar",
+      "title": "Snackbar",
+      "docs": "docs/components/Snackbar.md",
+      "html": "html/snackbar.html",
+      "usage": "Kockers.snack(\"Письмо в архиве\", { action: \"Вернуть\", run: restore })"
+    },
+    {
+      "name": "tabs",
+      "title": "Tabs",
+      "docs": "docs/components/Tabs.md",
+      "html": "html/tabs.html",
+      "usage": "<div class=\"m3-tabs\" role=\"tablist\" aria-label=\"Поездка\">…</div>"
+    },
+    {
+      "name": "card",
+      "title": "Card",
+      "docs": "docs/components/Card.md",
+      "html": "html/card.html",
+      "compose": {
+        "files": [
+          "android-compose/KCard.kt"
+        ],
+        "registryDeps": [],
+        "usage": "KCard(onClick = { open(item) }) {\n    Text(item.title, style = KockersTheme.type.cardTitle)\n}"
+      },
+      "usage": "<button type=\"button\" class=\"m3-card\">…</button>"
+    },
+    {
+      "name": "shape",
+      "title": "Shape",
+      "docs": "docs/components/Shape.md",
+      "html": "html/shape.html",
+      "usage": "<span class=\"m3-shape\" data-shape=\"cookie-9\" aria-hidden=\"true\">В</span>"
+    },
+    {
+      "name": "icon",
+      "title": "Icon",
+      "docs": "docs/components/Icon.md",
+      "html": "html/icon.html",
+      "usage": "<i class=\"m3-i\" data-i=\"mail\"></i>"
     },
     {
       "name": "empty-state",
       "title": "EmptyState",
+      "docs": "docs/components/EmptyState.md",
+      "html": "html/empty-state.html",
       "compose": {
         "files": [
           "android-compose/KEmptyState.kt"
@@ -93,7 +255,7 @@
         "registryDeps": [],
         "usage": "KEmptyState(\n    title = \"Пока пусто\",\n    description = \"Добавь первую запись\",\n    action = { KButton(text = \"Добавить\", onClick = { add() }) },\n)"
       },
-      "usage": "KEmptyState(\n    title = \"Пока пусто\",\n    description = \"Добавь первую запись\",\n    action = { KButton(text = \"Добавить\", onClick = { add() }) },\n)"
+      "usage": "<div class=\"m3-empty\">…</div>"
     }
   ]
 }
