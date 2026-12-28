@@ -1,6 +1,6 @@
 {
   "version": "2.6.0",
-  "builtAt": "2026-12-28T11:52:59.686Z",
+  "builtAt": "2026-12-28T19:33:49.958Z",
   "counts": {
     "total": 66,
     "byKind": {
@@ -2504,7 +2504,7 @@
       "id": "kockers-premium-street",
       "name": "Kockers Premium Street",
       "tagline": "Каталог напечатан ровно, а твоя оценка, фильтр и сообщение лежат сверху лаймовой наклейкой. Своё видно с первого взгляда.",
-      "status": "draft",
+      "status": "stable",
       "author": "kockers-development",
       "bestFor": [
         "Каталоги, рейтинги и коллекции с обложками, где есть средняя и своя оценка",
