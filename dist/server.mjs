@@ -17074,8 +17074,10 @@ function skippedChecks(m) {
     ...names.filter(([k]) => !m[k].sizes.length).map(([, name]) => `\u0432\u044B\u0441\u043E\u0442\u0430 ${name}`),
     ...names.filter(([k]) => k !== "chip" && !m[k].radii.length).map(([, name]) => `\u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435 ${name}`),
     "\u043D\u0430\u0447\u0435\u0440\u0442\u0430\u043D\u0438\u0435 \u0447\u0438\u043F\u043E\u0432",
+    "\u0440\u0430\u0437\u043C\u0435\u0440 \u0438\u043A\u043E\u043D\u043E\u043A",
     "\u0440\u0430\u043C\u043A\u0438 \u043F\u043E\u043B\u0435\u0439",
-    "\u0440\u0430\u043C\u043A\u0438 \u0438 \u0442\u0435\u043D\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A"
+    "\u0440\u0430\u043C\u043A\u0438 \u0438 \u0442\u0435\u043D\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A",
+    "\u043A\u043E\u043D\u0442\u0440\u0430\u0441\u0442 \u043D\u0430\u0434 \u0441\u043D\u0438\u043C\u043A\u0430\u043C\u0438, \u0445\u043E\u043B\u0441\u0442\u043E\u043C \u0438 \u0433\u0440\u0430\u0434\u0438\u0435\u043D\u0442\u043E\u043C"
   ];
 }
 var AUDIT_VIEWPORTS = [
@@ -17170,27 +17172,34 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     return rects;
   };
   const bare = (s) => rgba(s.backgroundColor)[3] < 0.05 && s.backgroundImage === "none" && s.boxShadow === "none" && !(px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0.05);
+  const opacityOf = (n, el) => {
+    let value = 1;
+    for (; n && !(el && n.contains(el)); n = n.parentElement) value *= Number(cs(n).opacity);
+    return value;
+  };
   let movedAt = -Infinity;
   const layerUnder = (el) => {
+    if (opacityOf(el) < 0.1) return null;
     const stackAt = () => {
       const [line] = lineRects(el, true);
       const stack = line ? document.elementsFromPoint(line.x, (line.top + line.bottom) / 2) : [];
       return stack.includes(el) ? stack.slice(stack.indexOf(el)) : [];
     };
     let stack = stackAt();
-    if (!stack.length) {
+    if (!stack.length && M.roam) {
       el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
       movedAt = performance.now();
       stack = stackAt();
     }
     for (const n of stack) {
-      if (!n.checkVisibility({ opacityProperty: true })) continue;
+      const seen = opacityOf(n, el);
+      if (seen < 0.1) continue;
       if (n.matches("img, video, canvas, iframe, svg, svg *") || n.shadowRoot?.querySelector("img, video, canvas")) return null;
       const c = rgba(cs(n).backgroundColor);
-      if (c[3] > 0.5) return c;
+      if (c[3] * seen > 0.5) return c;
       if (cs(n).backgroundImage !== "none") return null;
     }
-    return stack.length ? bgOf(document.documentElement) : null;
+    return stack.length ? bgOf(document.body) : null;
   };
 
   const doc = document.documentElement;
@@ -17240,7 +17249,7 @@ var PAGE_AUDIT = String.raw`(async (M) => {
   const shape = (radii) => radii.map((t) => t >= 999 ? "капсулы" : t + " px").join(" / ");
   const notBtn = ".t-field, .t-dropzone, .t-tg, .t-chip, .t-seg button, th button, summary, [role=switch], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio]";
   for (const el of all("button, [role=button], a.t-btn")) {
-    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover] > button, .t-chip button"))) continue;
+    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover]:has(> button ~ button) > button, .t-chip button"))) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
     if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && el.querySelector("img, video, canvas")))) continue;
@@ -17338,10 +17347,10 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     });
     if (second && a.top + scrollY < 160) add("dom-double-header", "error", second, "двойная шапка: заголовок «" + second.textContent.trim().slice(0, 40) + "» сразу под «" + title.textContent.trim().slice(0, 40) + "»", "Оставь один h1 экрана, действия из шапки перенеси в его строку — anti-patterns/double-header");
   }
-  for (const el of all("button, a.t-btn")) {
+  if (!styled) for (const el of all("button, a.t-btn")) {
     const r = el.getBoundingClientRect();
     const svg = el.querySelector("svg");
-    if (ignored(el) || !svg || (styled && r.height >= 64 && el.querySelector("img, video, canvas")) || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
+    if (ignored(el) || !svg || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
     const size = Math.round(svg.getBoundingClientRect().width);
     if (size < 18) add("dom-style-icons", "warning", el, "иконка " + size + " px в кнопке " + Math.round(r.width) + " px — теряется", "Иконка 20 в кнопке 40/48, 16 только в 32");
   }
@@ -17394,7 +17403,8 @@ var PAGE_AUDIT = String.raw`(async (M) => {
       return { color, bg, ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) };
     };
     let got = measure();
-    while (got && got.ratio < need && performance.now() - movedAt < 1000) {
+    const until = movedAt + 1000;
+    while (got && got.ratio < need && performance.now() < until) {
       await new Promise((r) => setTimeout(r, 100));
       got = measure();
     }
@@ -17638,7 +17648,7 @@ async function runAudit(options) {
           await open2();
         }
         await s("Runtime.evaluate", {
-          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; ${measures.styleId ? "dispatchEvent(new Event('resize')); " : ""}new Promise((r) => setTimeout(r, 400))`,
+          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; ${measures.styleId ? "dispatchEvent(new Event('resize')); document.fonts.ready.then(() => " : "("}new Promise((r) => setTimeout(r, 400)))`,
           awaitPromise: true
         });
         const record2 = (found, where) => {
@@ -17649,20 +17659,24 @@ async function runAudit(options) {
             else merged.set(key, { ...f, contexts: [where] });
           }
         };
-        const check = async (where, shotName) => {
-          const res = await s("Runtime.evaluate", { expression: `${PAGE_AUDIT}(${JSON.stringify(measures)})`, awaitPromise: true, returnByValue: true });
+        const shoot = async (name) => {
+          const shot = await s("Page.captureScreenshot", { format: "png" });
+          const file = path.join(outDir, `${name}.png`);
+          fs.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
+          screenshots.push(file);
+        };
+        const check = async (where, shotName, roam) => {
+          if (measures.styleId) await shoot(shotName);
+          const res = await s("Runtime.evaluate", { expression: `${PAGE_AUDIT}(${JSON.stringify({ ...measures, roam })})`, awaitPromise: true, returnByValue: true });
           if (res.exceptionDetails) throw new Error(`\u0410\u0443\u0434\u0438\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u043F\u0430\u043B: ${JSON.stringify(res.exceptionDetails).slice(0, 300)}`);
           const found = res.result.value ?? [];
           for (const line of healthLog) found.push({ ruleId: "dom-health", severity: "error", selector: "page", fact: line, fix: "\u0418\u0441\u043F\u0440\u0430\u0432\u044C \u043E\u0448\u0438\u0431\u043A\u0443 \u0432 \u043A\u043E\u043D\u0441\u043E\u043B\u0438" });
           healthLog = [];
           record2(found, where);
-          const shot = await s("Page.captureScreenshot", { format: "png" });
-          const file = path.join(outDir, `${shotName}.png`);
-          fs.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
-          screenshots.push(file);
+          if (!measures.styleId) await shoot(shotName);
         };
         const base = vp === viewports[0] ? theme : `${theme}-${vp.width}`;
-        await check(ctx, base);
+        await check(ctx, base, true);
         for (const [i, selector] of (options.clicks ?? []).entries()) {
           const where = `${ctx} \u2192 ${selector}`;
           const step = await s("Runtime.evaluate", { expression: clickStep(selector), awaitPromise: true, returnByValue: true });
@@ -17674,7 +17688,7 @@ async function runAudit(options) {
           if (r.over > 1) {
             record2([{ ruleId: "dom-step-overflow", severity: "error", selector, fact: `\u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430 \u043F\u043E\u0441\u043B\u0435 \u043A\u043B\u0438\u043A\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0448\u0438\u0440\u0435 \u043E\u043A\u043D\u0430 \u043D\u0430 ${r.over} px`, fix: "\u0423\u043A\u043E\u0440\u043E\u0442\u0438 \u0438\u043B\u0438 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u044C \u043F\u0435\u0440\u0435\u0445\u043E\u0434 (view transition, \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u044F), \u0443\u0431\u0435\u0440\u0438 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u043E\u0433\u043E \u043F\u0435\u0440\u0435\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u044F" }], where);
           }
-          await check(where, `${base}-${i + 1}`);
+          await check(where, `${base}-${i + 1}`, i + 1 === options.clicks?.length);
         }
       }
     }
@@ -17702,7 +17716,7 @@ function formatAuditReport(result) {
     (i) => `${i.severity === "error" ? "FAIL" : "WARN"} [${i.ruleId}] ${i.selector} \u2014 ${i.fact} \u2192 ${i.fix} (${i.contexts.join(", ")})`
   );
   lines.push("", `\u0418\u0442\u043E\u0433\u043E: \u043E\u0448\u0438\u0431\u043E\u043A ${result.summary.errors}, \u043F\u0440\u0435\u0434\u0443\u043F\u0440\u0435\u0436\u0434\u0435\u043D\u0438\u0439 ${result.summary.warnings}.`);
-  if (result.style) lines.push(`\u041C\u0435\u0440\u043A\u0438 \u0432\u0437\u044F\u0442\u044B \u0438\u0437 \u0441\u0442\u0438\u043B\u044F ${result.style.id}. \u041D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u043E, \u043C\u0435\u0440\u043E\u043A \u043D\u0435\u0442: ${result.style.skipped.join(", ")}.`);
+  if (result.style) lines.push(`\u041C\u0435\u0440\u043A\u0438 \u0432\u0437\u044F\u0442\u044B \u0438\u0437 \u0441\u0442\u0438\u043B\u044F ${result.style.id}. \u041D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u043E: ${result.style.skipped.join(", ")}.`);
   if (result.screenshots.length) lines.push(`\u0421\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u044B: ${result.screenshots.join(", ")}`);
   return lines.join("\n");
 }

@@ -79,8 +79,10 @@ function skippedChecks(m: AuditMeasures): string[] {
     ...names.filter(([k]) => !m[k].sizes.length).map(([, name]) => `высота ${name}`),
     ...names.filter(([k]) => k !== "chip" && !m[k].radii.length).map(([, name]) => `скругление ${name}`),
     "начертание чипов",
+    "размер иконок",
     "рамки полей",
     "рамки и тени карточек",
+    "контраст над снимками, холстом и градиентом",
   ];
 }
 
@@ -178,27 +180,34 @@ const PAGE_AUDIT = String.raw`(async (M) => {
     return rects;
   };
   const bare = (s) => rgba(s.backgroundColor)[3] < 0.05 && s.backgroundImage === "none" && s.boxShadow === "none" && !(px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0.05);
+  const opacityOf = (n, el) => {
+    let value = 1;
+    for (; n && !(el && n.contains(el)); n = n.parentElement) value *= Number(cs(n).opacity);
+    return value;
+  };
   let movedAt = -Infinity;
   const layerUnder = (el) => {
+    if (opacityOf(el) < 0.1) return null;
     const stackAt = () => {
       const [line] = lineRects(el, true);
       const stack = line ? document.elementsFromPoint(line.x, (line.top + line.bottom) / 2) : [];
       return stack.includes(el) ? stack.slice(stack.indexOf(el)) : [];
     };
     let stack = stackAt();
-    if (!stack.length) {
+    if (!stack.length && M.roam) {
       el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
       movedAt = performance.now();
       stack = stackAt();
     }
     for (const n of stack) {
-      if (!n.checkVisibility({ opacityProperty: true })) continue;
+      const seen = opacityOf(n, el);
+      if (seen < 0.1) continue;
       if (n.matches("img, video, canvas, iframe, svg, svg *") || n.shadowRoot?.querySelector("img, video, canvas")) return null;
       const c = rgba(cs(n).backgroundColor);
-      if (c[3] > 0.5) return c;
+      if (c[3] * seen > 0.5) return c;
       if (cs(n).backgroundImage !== "none") return null;
     }
-    return stack.length ? bgOf(document.documentElement) : null;
+    return stack.length ? bgOf(document.body) : null;
   };
 
   const doc = document.documentElement;
@@ -248,7 +257,7 @@ const PAGE_AUDIT = String.raw`(async (M) => {
   const shape = (radii) => radii.map((t) => t >= 999 ? "капсулы" : t + " px").join(" / ");
   const notBtn = ".t-field, .t-dropzone, .t-tg, .t-chip, .t-seg button, th button, summary, [role=switch], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio]";
   for (const el of all("button, [role=button], a.t-btn")) {
-    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover] > button, .t-chip button"))) continue;
+    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover]:has(> button ~ button) > button, .t-chip button"))) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
     if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && el.querySelector("img, video, canvas")))) continue;
@@ -346,10 +355,10 @@ const PAGE_AUDIT = String.raw`(async (M) => {
     });
     if (second && a.top + scrollY < 160) add("dom-double-header", "error", second, "двойная шапка: заголовок «" + second.textContent.trim().slice(0, 40) + "» сразу под «" + title.textContent.trim().slice(0, 40) + "»", "Оставь один h1 экрана, действия из шапки перенеси в его строку — anti-patterns/double-header");
   }
-  for (const el of all("button, a.t-btn")) {
+  if (!styled) for (const el of all("button, a.t-btn")) {
     const r = el.getBoundingClientRect();
     const svg = el.querySelector("svg");
-    if (ignored(el) || !svg || (styled && r.height >= 64 && el.querySelector("img, video, canvas")) || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
+    if (ignored(el) || !svg || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
     const size = Math.round(svg.getBoundingClientRect().width);
     if (size < 18) add("dom-style-icons", "warning", el, "иконка " + size + " px в кнопке " + Math.round(r.width) + " px — теряется", "Иконка 20 в кнопке 40/48, 16 только в 32");
   }
@@ -402,7 +411,8 @@ const PAGE_AUDIT = String.raw`(async (M) => {
       return { color, bg, ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) };
     };
     let got = measure();
-    while (got && got.ratio < need && performance.now() - movedAt < 1000) {
+    const until = movedAt + 1000;
+    while (got && got.ratio < need && performance.now() < until) {
       await new Promise((r) => setTimeout(r, 100));
       got = measure();
     }
@@ -666,7 +676,7 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
           await open();
         }
         await s("Runtime.evaluate", {
-          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; ${measures.styleId ? "dispatchEvent(new Event('resize')); " : ""}new Promise((r) => setTimeout(r, 400))`,
+          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; ${measures.styleId ? "dispatchEvent(new Event('resize')); document.fonts.ready.then(() => " : "("}new Promise((r) => setTimeout(r, 400)))`,
           awaitPromise: true,
         });
         const record = (found: Omit<AuditIssue, "contexts">[], where: string) => {
@@ -677,20 +687,24 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
             else merged.set(key, { ...f, contexts: [where] });
           }
         };
-        const check = async (where: string, shotName: string) => {
-          const res = await s("Runtime.evaluate", { expression: `${PAGE_AUDIT}(${JSON.stringify(measures)})`, awaitPromise: true, returnByValue: true });
+        const shoot = async (name: string) => {
+          const shot = await s("Page.captureScreenshot", { format: "png" });
+          const file = path.join(outDir, `${name}.png`);
+          fs.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
+          screenshots.push(file);
+        };
+        const check = async (where: string, shotName: string, roam: boolean) => {
+          if (measures.styleId) await shoot(shotName);
+          const res = await s("Runtime.evaluate", { expression: `${PAGE_AUDIT}(${JSON.stringify({ ...measures, roam })})`, awaitPromise: true, returnByValue: true });
           if (res.exceptionDetails) throw new Error(`Аудит страницы упал: ${JSON.stringify(res.exceptionDetails).slice(0, 300)}`);
           const found = ((res.result as { value?: unknown }).value ?? []) as Omit<AuditIssue, "contexts">[];
           for (const line of healthLog) found.push({ ruleId: "dom-health", severity: "error", selector: "page", fact: line, fix: "Исправь ошибку в консоли" });
           healthLog = [];
           record(found, where);
-          const shot = await s("Page.captureScreenshot", { format: "png" });
-          const file = path.join(outDir, `${shotName}.png`);
-          fs.writeFileSync(file, Buffer.from(String(shot.data), "base64"));
-          screenshots.push(file);
+          if (!measures.styleId) await shoot(shotName);
         };
         const base = vp === viewports[0] ? theme : `${theme}-${vp.width}`;
-        await check(ctx, base);
+        await check(ctx, base, true);
         for (const [i, selector] of (options.clicks ?? []).entries()) {
           const where = `${ctx} → ${selector}`;
           const step = await s("Runtime.evaluate", { expression: clickStep(selector), awaitPromise: true, returnByValue: true });
@@ -702,7 +716,7 @@ export async function runAudit(options: AuditOptions): Promise<AuditResult> {
           if (r.over > 1) {
             record([{ ruleId: "dom-step-overflow", severity: "error", selector, fact: `во время перехода после клика страница шире окна на ${r.over} px`, fix: "Укороти или ограничь переход (view transition, анимация), убери источник горизонтального переполнения" }], where);
           }
-          await check(where, `${base}-${i + 1}`);
+          await check(where, `${base}-${i + 1}`, i + 1 === options.clicks?.length);
         }
       }
     }
@@ -732,7 +746,7 @@ export function formatAuditReport(result: AuditResult): string {
     (i) => `${i.severity === "error" ? "FAIL" : "WARN"} [${i.ruleId}] ${i.selector} — ${i.fact} → ${i.fix} (${i.contexts.join(", ")})`,
   );
   lines.push("", `Итого: ошибок ${result.summary.errors}, предупреждений ${result.summary.warnings}.`);
-  if (result.style) lines.push(`Мерки взяты из стиля ${result.style.id}. Не проверено, мерок нет: ${result.style.skipped.join(", ")}.`);
+  if (result.style) lines.push(`Мерки взяты из стиля ${result.style.id}. Не проверено: ${result.style.skipped.join(", ")}.`);
   if (result.screenshots.length) lines.push(`Скриншоты: ${result.screenshots.join(", ")}`);
   return lines.join("\n");
 }

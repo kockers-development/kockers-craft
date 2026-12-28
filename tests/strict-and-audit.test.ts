@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { execFile } from "node:child_process";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -206,13 +207,52 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
     assert.ok(!fs.readdirSync(os.tmpdir()).some((d) => d.startsWith("kockers-audit-profile-")));
   });
 
+  const one = { viewports: [{ width: 1440, height: 900 }], themes: ["dark" as const] };
+
+  it("держит границы мерок Soft Minimal", async () => {
+    const url = `${base}/bounds.html`;
+    const [bare, soft] = await Promise.all([undefined, styleOf("kockers-soft-minimal")].map((style, i) => runAudit({ url, outDir: path.join(outRoot, `bounds-${i}`), ...one, style })));
+    assert.deepEqual(bare.issues.filter((i) => /^dom-style-(?:buttons|inputs)$/.test(i.ruleId)).map((i) => i.selector).sort(), ["#b18", "#f19", "#f47", "#h37", "#h51"]);
+    assert.deepEqual(soft.issues, bare.issues);
+  });
+
+  it("находит слой под текстом и возвращает страницу на место", async () => {
+    const res = await runAudit({ url: `${base}/layers.html`, outDir: path.join(outRoot, "layers"), ...one, style: { id: "own", tokensJson: {} }, clicks: ["#open", "#item"] });
+    const contrast = res.issues.filter((i) => /контраст/.test(i.fact));
+    assert.deepEqual(contrast.map((i) => i.selector), ["#chat > p:nth-of-type(1)", "#lost > span"], JSON.stringify(contrast));
+    assert.ok(!res.issues.some((i) => i.ruleId === "dom-step"));
+    assert.ok(res.issues.some((i) => /меню=открыто страница=0 список=0/.test(i.fact)), JSON.stringify(res.issues));
+  });
+
+  it("берёт стиль проекта и флаг --style в CLI", async () => {
+    const work = fs.mkdtempSync(path.join(outRoot, "cli-"));
+    const localDir = path.join(work, "local");
+    const app = path.join(work, "app");
+    fs.mkdirSync(app);
+    const env = { ...process.env, KOCKERS_CRAFT_LOCAL_DIR: localDir };
+    const saved = process.env.KOCKERS_CRAFT_LOCAL_DIR;
+    process.env.KOCKERS_CRAFT_LOCAL_DIR = localDir;
+    try {
+      upsertProject(REPO_ROOT, { id: "audit-app", name: "Audit App", scope: "local", designMode: "adopt-style", designStatus: "approved", styleId: "kockers-lacuna", platforms: ["web"], match: { dirName: "app" }, updated: "2026-12-28" });
+    } finally {
+      if (saved === undefined) delete process.env.KOCKERS_CRAFT_LOCAL_DIR;
+      else process.env.KOCKERS_CRAFT_LOCAL_DIR = saved;
+    }
+    const cli = (...args: string[]) =>
+      new Promise<{ out: string; err: string }>((resolve) => execFile(process.execPath, [path.join(REPO_ROOT, "dist", "cli.mjs"), "audit", `${base}/lacuna.html`, "--out", path.join(work, "shots"), ...args], { cwd: app, env }, (_, out, err) => resolve({ out, err })));
+    const project = JSON.parse((await cli("--json")).out) as AuditResult;
+    assert.equal(project.style?.id, "kockers-lacuna");
+    assert.deepEqual(project.issues, []);
+    assert.match((await cli("--style", "nope")).err, /Стиль "nope" не найден/);
+  });
+
   const lacuna = (name: string, options: Partial<AuditOptions> = {}): Promise<AuditResult> =>
-    runAudit({ url: `${base}/${name}.html`, outDir: path.join(outRoot, name), viewports: [{ width: 1440, height: 900 }], themes: ["dark"], ...options });
+    runAudit({ url: `${base}/${name}.html`, outDir: path.join(outRoot, name), ...one, ...options });
 
   it("мерит страницу по её стилю и видит клавишу под текстом", async () => {
     const [own, soft] = await Promise.all([lacuna("lacuna", { style: styleOf("kockers-lacuna") }), lacuna("lacuna")]);
     assert.deepEqual(own.issues.map((i) => `${i.ruleId} ${i.selector} ${i.fact}`), []);
-    assert.match(formatAuditReport(own), /Мерки взяты из стиля kockers-lacuna\. Не проверено, мерок нет: высота чипов/);
+    assert.match(formatAuditReport(own), /Мерки взяты из стиля kockers-lacuna\. Не проверено: высота чипов/);
     for (const [ruleId, fact] of [["dom-fonts", /Kockers не подключён/], ["dom-native-controls", /<select>/], ["dom-style-buttons", /не капсула/], ["dom-style-inputs", /вместо капсулы/], ["dom-health", /контраст 1\.04/]] as const) {
       assert.ok(soft.issues.some((i) => i.ruleId === ruleId && fact.test(i.fact)), `без стиля: ${ruleId}`);
     }
