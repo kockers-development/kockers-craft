@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findBrowser, runAudit, type AuditResult } from "../src/core/auditor.js";
+import { AUDIT_CONTROLS, auditMeasures, findBrowser, formatAuditReport, runAudit, type AuditOptions, type AuditResult, type AuditStyle } from "../src/core/auditor.js";
 import { checkContent, checkFiles, type CheckOptions } from "../src/core/checker.js";
 import { upsertProject } from "../src/core/projects.js";
 import { evaluateHookPayload } from "../src/hook.js";
@@ -102,6 +102,45 @@ describe("craft_check --style", () => {
   });
 });
 
+const styleOf = (id: string): AuditStyle => ({ id, tokensJson: JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "knowledge", "styles", id, "tokens.json"), "utf8")) });
+
+describe("мерки аудита из tokens.json", () => {
+  const stylesDir = path.join(REPO_ROOT, "knowledge", "styles");
+  const webStyles = fs.readdirSync(stylesDir).filter((id) => fs.existsSync(path.join(stylesDir, id, "kit", "html")));
+
+  it("берёт размеры, скругления и шрифт из токенов с пометкой audit", () => {
+    assert.deepEqual(auditMeasures(styleOf("kockers-lacuna")), {
+      styleId: "kockers-lacuna",
+      font: "Rubik",
+      button: { sizes: [34, 40, 44, 48], radii: [8] },
+      field: { sizes: [40, 48], radii: [8] },
+      chip: { sizes: [], radii: [] },
+    });
+    assert.deepEqual(auditMeasures(styleOf("kockers-decant")).button, { sizes: [52], radii: [26] });
+  });
+
+  it("у каждого веб-стиля есть мерки кнопки и поля, а пометки без опечаток", () => {
+    assert.ok(webStyles.includes("kockers-lacuna"));
+    for (const id of webStyles.filter((x) => x !== "kockers-soft-minimal")) {
+      const style = styleOf(id);
+      const m = auditMeasures(style);
+      assert.ok(m.font, id);
+      for (const control of ["button", "field"] as const) assert.ok(m[control].sizes.length && m[control].radii.length, `${id}: ${control}`);
+      for (const family of ["size", "radius"]) {
+        for (const t of (style.tokensJson[family] as { tokens: { name: string; audit?: string[] }[] }).tokens) {
+          for (const control of t.audit ?? []) assert.ok(control in AUDIT_CONTROLS, `${id}: ${t.name} — ${control}`);
+        }
+      }
+    }
+  });
+
+  it("Soft Minimal меряется как вызов без стиля, стиль без пометок ничего не придумывает", () => {
+    assert.equal(auditMeasures(styleOf("kockers-soft-minimal")), auditMeasures());
+    const empty = { sizes: [], radii: [] };
+    assert.deepEqual(auditMeasures({ id: "own", tokensJson: {} }), { styleId: "own", button: empty, field: empty, chip: empty });
+  });
+});
+
 const browser = findBrowser();
 
 describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" }, () => {
@@ -165,6 +204,36 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
     for (const [ruleId, fact] of expected) assert.ok(has(ruleId, fact), `${ruleId} ${fact}`);
     assert.ok(res.issues.every((i) => i.contexts.length === 4));
     assert.ok(!fs.readdirSync(os.tmpdir()).some((d) => d.startsWith("kockers-audit-profile-")));
+  });
+
+  const lacuna = (name: string, options: Partial<AuditOptions> = {}): Promise<AuditResult> =>
+    runAudit({ url: `${base}/${name}.html`, outDir: path.join(outRoot, name), viewports: [{ width: 1440, height: 900 }], themes: ["dark"], ...options });
+
+  it("мерит страницу по её стилю и видит клавишу под текстом", async () => {
+    const [own, soft] = await Promise.all([lacuna("lacuna", { style: styleOf("kockers-lacuna") }), lacuna("lacuna")]);
+    assert.deepEqual(own.issues.map((i) => `${i.ruleId} ${i.selector} ${i.fact}`), []);
+    assert.match(formatAuditReport(own), /Мерки взяты из стиля kockers-lacuna\. Не проверено, мерок нет: высота чипов/);
+    for (const [ruleId, fact] of [["dom-fonts", /Kockers не подключён/], ["dom-native-controls", /<select>/], ["dom-style-buttons", /не капсула/], ["dom-style-inputs", /вместо капсулы/], ["dom-health", /контраст 1\.04/]] as const) {
+      assert.ok(soft.issues.some((i) => i.ruleId === ruleId && fact.test(i.fact)), `без стиля: ${ruleId}`);
+    }
+    assert.equal(soft.style, undefined);
+  });
+
+  it("ловит отступления от мерок стиля", async () => {
+    const res = await lacuna("lacuna-broken", { style: styleOf("kockers-lacuna") });
+    const facts = res.issues.map((i) => `${i.ruleId} ${i.selector} ${i.fact}`);
+    const expected = [
+      /^dom-fonts html шрифт Rubik объявлен, но не загрузился/,
+      /^dom-health #format .*контраст 1\.\d+:1/,
+      /^dom-native-controls #native нативный <select>/,
+      /^dom-overflow-y #cramped текст вылезает/,
+      /^dom-style-buttons #pill радиус 999px вместо 8 px/,
+      /^dom-style-buttons #tall высота 58 px/,
+      /^dom-style-inputs #field высота поля 44 px вне 40\/48/,
+      /^dom-style-inputs #field радиус 22px вместо 8 px/,
+    ];
+    for (const re of expected) assert.ok(facts.some((f) => re.test(f)), `${re}\n${facts.join("\n")}`);
+    assert.equal(facts.length, expected.length, facts.join("\n"));
   });
 
   it("catches a stacked header, an outline favicon, a lost icon and a misaligned checkbox", async () => {

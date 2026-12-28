@@ -17050,6 +17050,34 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+var AUDIT_CONTROLS = { button: "\u043A\u043D\u043E\u043F\u043E\u043A", field: "\u043F\u043E\u043B\u0435\u0439", chip: "\u0447\u0438\u043F\u043E\u0432" };
+var SOFT_MINIMAL = {
+  font: "Kockers",
+  button: { sizes: [32, 40, 48], radii: [999] },
+  field: { sizes: [44], radii: [999] },
+  chip: { sizes: [22, 28], radii: [] }
+};
+function auditMeasures(style) {
+  if (!style || style.id === "kockers-soft-minimal") return SOFT_MINIMAL;
+  const { size, radius, type } = style.tokensJson;
+  const pick2 = (control) => {
+    const values = (family) => (family?.tokens ?? []).filter((t) => t.audit?.includes(control)).map((t) => parseFloat(t.value)).sort((a, b) => a - b);
+    return { sizes: values(size), radii: values(radius) };
+  };
+  const font = type?.families?.sans?.split(",")[0].replace(/["']/g, "").trim();
+  return { styleId: style.id, ...font ? { font } : {}, button: pick2("button"), field: pick2("field"), chip: pick2("chip") };
+}
+function skippedChecks(m) {
+  const names = Object.entries(AUDIT_CONTROLS);
+  return [
+    ...m.font ? [] : ["\u0448\u0440\u0438\u0444\u0442"],
+    ...names.filter(([k]) => !m[k].sizes.length).map(([, name]) => `\u0432\u044B\u0441\u043E\u0442\u0430 ${name}`),
+    ...names.filter(([k]) => k !== "chip" && !m[k].radii.length).map(([, name]) => `\u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u0435 ${name}`),
+    "\u043D\u0430\u0447\u0435\u0440\u0442\u0430\u043D\u0438\u0435 \u0447\u0438\u043F\u043E\u0432",
+    "\u0440\u0430\u043C\u043A\u0438 \u043F\u043E\u043B\u0435\u0439",
+    "\u0440\u0430\u043C\u043A\u0438 \u0438 \u0442\u0435\u043D\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A"
+  ];
+}
 var AUDIT_VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 }
@@ -17069,7 +17097,9 @@ var clickStep = (selector) => `(async () => {
   await new Promise((r) => setTimeout(r, 200));
   return { missing: false, over };
 })()`;
-var PAGE_AUDIT = String.raw`(async () => {
+var PAGE_AUDIT = String.raw`(async (M) => {
+  const styled = Boolean(M.styleId);
+  const fix = (soft, other) => styled ? other : soft;
   const out = [];
   const add = (ruleId, severity, el, fact, fix) => out.push({ ruleId, severity, selector: typeof el === "string" ? el : sel(el), fact, fix });
   const sel = (el) => {
@@ -17123,6 +17153,45 @@ var PAGE_AUDIT = String.raw`(async () => {
     return rgba(cs(document.documentElement).backgroundColor)[3] > 0.5 ? rgba(cs(document.documentElement).backgroundColor) : [255, 255, 255, 1];
   };
   const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  const lineRects = (el, own) => {
+    const rects = [];
+    const range = document.createRange();
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const host = w.currentNode.parentElement;
+      if (!w.currentNode.textContent.trim() || !visible(host) || (own && host !== el)) continue;
+      range.selectNodeContents(w.currentNode);
+      const line = px(cs(host).lineHeight);
+      for (const r of range.getClientRects()) {
+        const trim = line ? Math.max(0, (r.height - line) / 2) : 0;
+        rects.push({ x: r.left + Math.min(r.width / 2, 6), top: r.top + trim, bottom: r.bottom - trim });
+      }
+    }
+    return rects;
+  };
+  const bare = (s) => rgba(s.backgroundColor)[3] < 0.05 && s.backgroundImage === "none" && s.boxShadow === "none" && !(px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0.05);
+  let movedAt = -Infinity;
+  const layerUnder = (el) => {
+    const stackAt = () => {
+      const [line] = lineRects(el, true);
+      const stack = line ? document.elementsFromPoint(line.x, (line.top + line.bottom) / 2) : [];
+      return stack.includes(el) ? stack.slice(stack.indexOf(el)) : [];
+    };
+    let stack = stackAt();
+    if (!stack.length) {
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      movedAt = performance.now();
+      stack = stackAt();
+    }
+    for (const n of stack) {
+      if (!n.checkVisibility({ opacityProperty: true })) continue;
+      if (n.matches("img, video, canvas, iframe, svg, svg *") || n.shadowRoot?.querySelector("img, video, canvas")) return null;
+      const c = rgba(cs(n).backgroundColor);
+      if (c[3] > 0.5) return c;
+      if (cs(n).backgroundImage !== "none") return null;
+    }
+    return stack.length ? bgOf(document.documentElement) : null;
+  };
 
   const doc = document.documentElement;
   if (doc.scrollWidth > innerWidth + 1) {
@@ -17141,12 +17210,13 @@ var PAGE_AUDIT = String.raw`(async () => {
     if (ignored(el) || !ownText(el) || el.closest(".t-scroll, .t-scrollbox, input, textarea, select, option")) continue;
     const s = cs(el);
     if (s.display === "inline" || s.overflowY !== "visible" || el.clientHeight === 0 || !/^(none)?$/.test(s.getPropertyValue("text-box-trim"))) continue;
-    if (el.scrollHeight > el.clientHeight + 2) add("dom-overflow-y", "error", el, "текст вылезает за блок по высоте (" + el.scrollHeight + " > " + el.clientHeight + " px)", "Запрети перенос (white-space: nowrap + многоточие) или убери фиксированную высоту");
+    if (el.scrollHeight <= el.clientHeight + 2) continue;
+    if (!styled || lineRects(el).some((r) => r.bottom > el.getBoundingClientRect().bottom + 2)) add("dom-overflow-y", "error", el, "текст вылезает за блок по высоте (" + el.scrollHeight + " > " + el.clientHeight + " px)", "Запрети перенос (white-space: nowrap + многоточие) или убери фиксированную высоту");
   }
 
-  for (const el of all("select")) add("dom-native-controls", "error", el, "нативный <select>", "Замени на .t-select / <Select> из набора");
+  for (const el of all("select")) if (!styled || cs(el).appearance !== "base-select") add("dom-native-controls", "error", el, "нативный <select>", fix("Замени на .t-select / <Select> из набора", "Возьми список с выбором из набора стиля или оформи select через appearance: base-select"));
   for (const el of all("input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week]")) add("dom-native-controls", "error", el, "нативный пикер " + el.type, "Используй свой пикер или текстовое поле с маской");
-  for (const el of all("button[title], [role=button][title]")) add("dom-native-controls", "error", el, "title на кнопке вызывает системный тултип", "Замени на aria-label и data-tip / <Tooltip>");
+  for (const el of all("button[title], [role=button][title]")) add("dom-native-controls", "error", el, "title на кнопке вызывает системный тултип", fix("Замени на aria-label и data-tip / <Tooltip>", "Замени на aria-label и подсказку из набора стиля"));
 
   let webkitBar = false;
   const walk = (rules) => { for (const r of rules) { if (r.selectorText && r.selectorText.includes("::-webkit-scrollbar")) webkitBar = true; if (r.cssRules) walk(r.cssRules); } };
@@ -17161,20 +17231,25 @@ var PAGE_AUDIT = String.raw`(async () => {
   }
 
   await document.fonts.ready;
-  const faces = [...document.fonts].filter((f) => /kockers/i.test(f.family));
-  if (!faces.length) add("dom-fonts", "error", "html", "шрифт Kockers не подключён", "Подключи fonts из набора (craft init)");
-  else if (!faces.some((f) => f.status === "loaded")) add("dom-fonts", "error", "html", "шрифт Kockers объявлен, но не загрузился", "Проверь пути к woff2 в @font-face");
+  const faces = M.font ? [...document.fonts].filter((f) => f.family.toLowerCase().includes(M.font.toLowerCase())) : [];
+  if (M.font && !faces.length) add("dom-fonts", "error", "html", "шрифт " + M.font + " не подключён", "Подключи fonts из набора (craft init)");
+  else if (M.font && !faces.some((f) => f.status === "loaded")) add("dom-fonts", "error", "html", "шрифт " + M.font + " объявлен, но не загрузился", "Проверь пути к woff2 в @font-face");
 
+  const corner = (s, r) => styled && s.borderTopLeftRadius.endsWith("%") ? px(s.borderTopLeftRadius) / 100 * Math.min(r.height, r.width) : px(s.borderTopLeftRadius);
+  const fits = (v, radii, half) => radii.some((t) => v >= Math.min(t, half) - 1 && Math.min(v, half) <= Math.min(t, half) + 1);
+  const shape = (radii) => radii.map((t) => t >= 999 ? "капсулы" : t + " px").join(" / ");
   const notBtn = ".t-field, .t-dropzone, .t-tg, .t-chip, .t-seg button, th button, summary, [role=switch], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio]";
   for (const el of all("button, [role=button], a.t-btn")) {
-    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu")) continue;
+    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover] > button, .t-chip button"))) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
+    if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && el.querySelector("img, video, canvas")))) continue;
     if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || (s.flexDirection.startsWith("column") && el.children.length >= 2))) continue;
-    if (r.height > 50) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка 32/40/48 с white-space: nowrap; длинную подпись сократи");
-    else if (!near(r.height, [32, 40, 48], 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне 32/40/48", "Используй .t-btn и модификаторы s32 / s48");
-    if (px(s.borderTopLeftRadius) < Math.min(r.height, r.width) / 2 - 1) add("dom-style-buttons", "error", el, "радиус " + s.borderTopLeftRadius + " — не капсула", "border-radius: 999px (капсула) или круг");
-    if (s.whiteSpace !== "nowrap" && ownText(el)) add("dom-style-buttons", "warning", el, "white-space: " + s.whiteSpace, "Добавь white-space: nowrap");
+    const { sizes, radii } = M.button;
+    if (sizes.length && r.height > Math.max(...sizes) + 2) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка " + sizes.join("/") + " с white-space: nowrap; длинную подпись сократи");
+    else if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне " + sizes.join("/"), fix("Используй .t-btn и модификаторы s32 / s48", "Возьми кнопку из набора стиля"));
+    if (radii.length && !(styled && bare(s)) && !fits(corner(s, r), radii, Math.min(r.height, r.width) / 2)) add("dom-style-buttons", "error", el, "радиус " + s.borderTopLeftRadius + fix(" — не капсула", " вместо " + shape(radii)), fix("border-radius: 999px (капсула) или круг", "Возьми токен радиуса кнопки из tokens.css"));
+    if (s.whiteSpace !== "nowrap" && ownText(el) && (!styled || new Set(lineRects(el).map((x) => Math.round(x.top))).size > 1)) add("dom-style-buttons", "warning", el, "white-space: " + s.whiteSpace, "Добавь white-space: nowrap");
   }
 
   for (const input of all("input:not([type]), input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=tel], input[type=url]")) {
@@ -17182,21 +17257,23 @@ var PAGE_AUDIT = String.raw`(async () => {
     const el = input.closest(".t-field") || input;
     const r = el.getBoundingClientRect();
     const s = cs(el);
-    if (!near(r.height, [44], 2)) add("dom-style-inputs", "error", el, "высота поля " + Math.round(r.height) + " px", "Поле ввода — .t-field высотой 44");
-    if (px(s.borderTopLeftRadius) < 20) add("dom-style-inputs", "error", el, "радиус " + s.borderTopLeftRadius + " вместо капсулы", "border-radius: 999px");
-    if (px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0) add("dom-style-inputs", "error", el, "рамка " + s.borderTopWidth + " " + s.borderTopColor, "Убери рамку, фон var(--raised)");
+    const { sizes, radii } = M.field;
+    if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-inputs", "error", el, "высота поля " + Math.round(r.height) + " px" + fix("", " вне " + sizes.join("/")), fix("Поле ввода — .t-field высотой 44", "Возьми поле из набора стиля"));
+    if (radii.length && !(styled && bare(s)) && !fits(corner(s, r), radii, fix(21, Math.min(r.height, r.width) / 2))) add("dom-style-inputs", "error", el, "радиус " + s.borderTopLeftRadius + " вместо " + shape(radii), fix("border-radius: 999px", "Возьми токен радиуса поля из tokens.css"));
+    if (!styled && px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgba(s.borderTopColor)[3] > 0) add("dom-style-inputs", "error", el, "рамка " + s.borderTopWidth + " " + s.borderTopColor, "Убери рамку, фон var(--raised)");
   }
 
   for (const el of all(".t-chip, [class*=chip], [class*=badge]")) {
     if (ignored(el) || el.closest(".t-chip, [class*=chip], [class*=badge]") !== el || el.querySelector(".t-chip, [class*=chip]")) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
-    if (!near(r.height, [22, 28], 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(r.height) + " px", "Чип 28 (или 22 в плотных местах): .t-chip");
-    if (Number(s.fontWeight) < 500) add("dom-style-chips", "error", el, "font-weight " + s.fontWeight, "Чипы — 500 или 700");
+    const { sizes } = M.chip;
+    if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(r.height) + " px" + fix("", " вне " + sizes.join("/")), fix("Чип 28 (или 22 в плотных местах): .t-chip", "Возьми чип из набора стиля"));
+    if (!styled && Number(s.fontWeight) < 500) add("dom-style-chips", "error", el, "font-weight " + s.fontWeight, "Чипы — 500 или 700");
   }
 
   const cards = all(".t-card, [class*=card]").filter((el) => !ignored(el) && !el.parentElement.closest(".t-card, [class*=card]") && px(cs(el).borderTopLeftRadius) >= 12);
-  for (const el of cards) {
+  if (!styled) for (const el of cards) {
     const s = cs(el);
     const colored = ["Top", "Right", "Bottom", "Left"].some((side) => px(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none" && rgba(s["border" + side + "Color"])[3] > 0.15);
     if (colored) add("dom-style-cards", "error", el, "рамка на карточке: " + s.borderTopWidth + " " + s.borderTopStyle + " " + s.borderTopColor, "Убери рамку, отдели карточку тоном поверхности");
@@ -17264,7 +17341,7 @@ var PAGE_AUDIT = String.raw`(async () => {
   for (const el of all("button, a.t-btn")) {
     const r = el.getBoundingClientRect();
     const svg = el.querySelector("svg");
-    if (ignored(el) || !svg || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
+    if (ignored(el) || !svg || (styled && r.height >= 64 && el.querySelector("img, video, canvas")) || el.textContent.trim() || r.width < 38 || Math.abs(r.width - r.height) > 2) continue;
     const size = Math.round(svg.getBoundingClientRect().width);
     if (size < 18) add("dom-style-icons", "warning", el, "иконка " + size + " px в кнопке " + Math.round(r.width) + " px — теряется", "Иконка 20 в кнопке 40/48, 16 только в 32");
   }
@@ -17298,20 +17375,37 @@ var PAGE_AUDIT = String.raw`(async () => {
 
   for (const img of document.images) if (img.complete && img.getAttribute("src") && img.naturalWidth === 0) add("dom-health", "error", img, "картинка не загрузилась: " + img.getAttribute("src").slice(0, 80), "Проверь путь или покажи заглушку");
   let low = 0;
+  const scrolls = styled ? [doc, ...document.querySelectorAll("body, body *")].map((n) => [n, n.scrollLeft, n.scrollTop]) : [];
+  const reach = new CSSStyleSheet();
+  reach.replaceSync("* { pointer-events: auto !important }");
+  if (styled) document.adoptedStyleSheets.push(reach);
   for (const el of all("body *")) {
     if (!ownText(el) || ignored(el) || el.closest("[disabled], [aria-disabled=true]") || low >= 15) continue;
     const s = cs(el);
-    const fg = rgba(s.color);
-    const bg = bgOf(el);
-    if (!bg || fg[3] < 0.1) continue;
-    const mix = fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
-    const l1 = lum(mix), l2 = lum(bg);
-    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     const large = px(s.fontSize) >= 24 || (px(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700);
-    if (ratio < (large ? 3 : 4.5)) { low++; add("dom-health", "error", el, "контраст " + ratio.toFixed(2) + ":1 (" + s.color + " на rgb(" + bg.slice(0, 3).join(", ") + "))", "Возьми fg / dim из палитры стиля"); }
+    const need = large ? 3 : 4.5;
+    const measure = () => {
+      const color = cs(el).color;
+      const fg = rgba(color);
+      const bg = styled ? layerUnder(el) : bgOf(el);
+      if (!bg || fg[3] < 0.1) return null;
+      const mix = fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
+      const l1 = lum(mix), l2 = lum(bg);
+      return { color, bg, ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) };
+    };
+    let got = measure();
+    while (got && got.ratio < need && performance.now() - movedAt < 1000) {
+      await new Promise((r) => setTimeout(r, 100));
+      got = measure();
+    }
+    if (got && got.ratio < need) { low++; add("dom-health", "error", el, "контраст " + got.ratio.toFixed(2) + ":1 (" + got.color + " на rgb(" + got.bg.slice(0, 3).join(", ") + "))", "Возьми fg / dim из палитры стиля"); }
+  }
+  if (styled) {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== reach);
+    for (const [n, left, top] of scrolls) if (n.scrollLeft !== left || n.scrollTop !== top) n.scrollTo({ left, top, behavior: "instant" });
   }
   return out;
-})()`;
+})`;
 var MAC_BROWSERS = [
   "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -17487,6 +17581,7 @@ async function runAudit(options) {
   if (!/^(?:https?|file):\/\//i.test(options.url)) throw new Error(`\u0410\u0434\u0440\u0435\u0441 \u0434\u043E\u043B\u0436\u0435\u043D \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C\u0441\u044F \u0441 http://, https:// \u0438\u043B\u0438 file:// (\u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043E: ${options.url})`);
   const browser = options.browserPath ?? findBrowser();
   if (!browser) throw new Error("\u041D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D Edge, Chrome \u0438\u043B\u0438 Chromium. \u0423\u043A\u0430\u0436\u0438 \u043F\u0443\u0442\u044C \u0432 KOCKERS_BROWSER");
+  const measures = auditMeasures(options.style);
   const viewports = options.viewports ?? AUDIT_VIEWPORTS;
   const themes = options.themes ?? ["dark", "light"];
   const timeoutMs = options.timeoutMs ?? 2e4;
@@ -17543,7 +17638,7 @@ async function runAudit(options) {
           await open2();
         }
         await s("Runtime.evaluate", {
-          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; new Promise((r) => setTimeout(r, 400))`,
+          expression: `document.documentElement.dataset.theme = ${JSON.stringify(theme)}; ${measures.styleId ? "dispatchEvent(new Event('resize')); " : ""}new Promise((r) => setTimeout(r, 400))`,
           awaitPromise: true
         });
         const record2 = (found, where) => {
@@ -17555,7 +17650,7 @@ async function runAudit(options) {
           }
         };
         const check = async (where, shotName) => {
-          const res = await s("Runtime.evaluate", { expression: PAGE_AUDIT, awaitPromise: true, returnByValue: true });
+          const res = await s("Runtime.evaluate", { expression: `${PAGE_AUDIT}(${JSON.stringify(measures)})`, awaitPromise: true, returnByValue: true });
           if (res.exceptionDetails) throw new Error(`\u0410\u0443\u0434\u0438\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u043F\u0430\u043B: ${JSON.stringify(res.exceptionDetails).slice(0, 300)}`);
           const found = res.result.value ?? [];
           for (const line of healthLog) found.push({ ruleId: "dom-health", severity: "error", selector: "page", fact: line, fix: "\u0418\u0441\u043F\u0440\u0430\u0432\u044C \u043E\u0448\u0438\u0431\u043A\u0443 \u0432 \u043A\u043E\u043D\u0441\u043E\u043B\u0438" });
@@ -17598,7 +17693,8 @@ async function runAudit(options) {
       errors: issues.filter((i) => i.severity === "error").length,
       warnings: issues.filter((i) => i.severity === "warning").length
     },
-    screenshots
+    screenshots,
+    ...measures.styleId ? { style: { id: measures.styleId, skipped: skippedChecks(measures) } } : {}
   };
 }
 function formatAuditReport(result) {
@@ -17606,6 +17702,7 @@ function formatAuditReport(result) {
     (i) => `${i.severity === "error" ? "FAIL" : "WARN"} [${i.ruleId}] ${i.selector} \u2014 ${i.fact} \u2192 ${i.fix} (${i.contexts.join(", ")})`
   );
   lines.push("", `\u0418\u0442\u043E\u0433\u043E: \u043E\u0448\u0438\u0431\u043E\u043A ${result.summary.errors}, \u043F\u0440\u0435\u0434\u0443\u043F\u0440\u0435\u0436\u0434\u0435\u043D\u0438\u0439 ${result.summary.warnings}.`);
+  if (result.style) lines.push(`\u041C\u0435\u0440\u043A\u0438 \u0432\u0437\u044F\u0442\u044B \u0438\u0437 \u0441\u0442\u0438\u043B\u044F ${result.style.id}. \u041D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D\u043E, \u043C\u0435\u0440\u043E\u043A \u043D\u0435\u0442: ${result.style.skipped.join(", ")}.`);
   if (result.screenshots.length) lines.push(`\u0421\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u044B: ${result.screenshots.join(", ")}`);
   return lines.join("\n");
 }
@@ -19709,7 +19806,7 @@ function buildBrief(index, options = {}) {
   ] : [
     selectedStyle?.kit && kitInit ? `\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u043D\u0430\u0431\u043E\u0440: \`${kitInit}\` (MCP: \`craft_kit\` action init), \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B \u2014 \`${kitAdd}\`.` : selectedStyle ? `\u0412\u043E\u0437\u044C\u043C\u0438 \u0442\u043E\u043A\u0435\u043D\u044B \u0438 \u0433\u0430\u0439\u0434: \`craft_styles({ styleId: "${selectedStyle.id}" })\`.` : "\u0421\u043E\u0433\u043B\u0430\u0441\u0443\u0439 \u0441\u0442\u0438\u043B\u044C \u0441 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0435\u043C (\u0432\u044B\u0431\u043E\u0440 \u0432\u044B\u0448\u0435), \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0438 \u0435\u0433\u043E \u043D\u0430\u0431\u043E\u0440 \u0447\u0435\u0440\u0435\u0437 `craft init`.",
     "\u0421\u043E\u0431\u0438\u0440\u0430\u0439 \u044D\u043A\u0440\u0430\u043D \u043F\u043E \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0435\u043C\u0443 \u0440\u0435\u0446\u0435\u043F\u0442\u0443 \u0442\u043E\u043B\u044C\u043A\u043E \u0438\u0437 \u043A\u043B\u0430\u0441\u0441\u043E\u0432 \u0438 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432 \u043D\u0430\u0431\u043E\u0440\u0430: \u043D\u0438\u043A\u0430\u043A\u0438\u0445 \u0441\u0432\u043E\u0438\u0445 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043E\u0432, \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0445 select \u0438 \u0434\u0430\u0442, \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0445 \u043E\u0442\u0441\u0442\u0443\u043F\u043E\u0432 \u0438 \u0446\u0432\u0435\u0442\u043E\u0432.",
-    "\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 `craft_check` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0438 `craft_audit` \u043F\u043E \u0436\u0438\u0432\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u043E\u0431\u0430 \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A."
+    `\u041F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 \u2014 \`craft_check\` \u043F\u043E \u0438\u0437\u043C\u0435\u043D\u0451\u043D\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u0430\u043C \u0438 \`craft_audit\` \u043F\u043E \u0436\u0438\u0432\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u043E\u0431\u0430 ${selectedStyle ? `\u0441\u043E \`styleId: "${selectedStyle.id}"\` ` : ""}\u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A.`
   ];
   const iconDir = options.cwd?.trim();
   const folderIconHint = iconDir && process.platform === "win32" && resolvedProject?.folderIcon !== "declined" && !hasFolderIcon(iconDir) ? `\u0423 \u043F\u0430\u043F\u043A\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u0430 \u043D\u0435\u0442 \u0438\u043A\u043E\u043D\u043A\u0438. \u041E\u0434\u0438\u043D \u0440\u0430\u0437 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044E \u0441\u0433\u0435\u043D\u0435\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0435\u0451 (\u0441\u043A\u0438\u043B\u043B \`folder-icon\`). \u041E\u0442\u043A\u0430\u0436\u0435\u0442\u0441\u044F \u2014 \`craft projects set --id ${resolvedProject?.id ?? "<id>"} --folder-icon declined\`, \u0438 \u0431\u0440\u0438\u0444 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043D\u0430\u043F\u043E\u043C\u043D\u0438\u0442.` : void 0;
@@ -21626,11 +21723,12 @@ function createKockersCraftServer(customRootDir) {
         {
           name: "craft_audit",
           title: "\u0416\u0438\u0432\u043E\u0439 \u0430\u0443\u0434\u0438\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435",
-          description: "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u043D\u043E\u043C Edge/Chrome (headless) \u043D\u0430 1440 \u0438 390 px \u0432 \u0442\u0451\u043C\u043D\u043E\u0439 \u0438 \u0441\u0432\u0435\u0442\u043B\u043E\u0439 \u0442\u0435\u043C\u0435 \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442 \u0436\u0438\u0432\u043E\u0439 DOM: \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u043A\u0440\u043E\u043B\u043B \u0438 \u043E\u0431\u0440\u0435\u0437\u043A\u0443 \u0442\u0435\u043A\u0441\u0442\u0430 (\u0441 seed \u0438 clicks \u2014 \u0435\u0449\u0451 \u0438 \u0432 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F\u0445 \u0441 \u0434\u0430\u043D\u043D\u044B\u043C\u0438 \u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u043C\u0438 \u0434\u0438\u0430\u043B\u043E\u0433\u0430\u043C\u0438), \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0435 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044B, \u0441\u043A\u0440\u043E\u043B\u043B\u0431\u0430\u0440, \u0448\u0440\u0438\u0444\u0442, \u0440\u0430\u0437\u043C\u0435\u0440\u044B \u043A\u043D\u043E\u043F\u043E\u043A, \u043F\u043E\u043B\u0435\u0439 \u0438 \u0447\u0438\u043F\u043E\u0432, \u0440\u0430\u043C\u043A\u0438 \u0438 \u0432\u044B\u0441\u043E\u0442\u0443 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A, \u043A\u043E\u043D\u0446\u0435\u043D\u0442\u0440\u0438\u0447\u043D\u043E\u0441\u0442\u044C \u0440\u0430\u0434\u0438\u0443\u0441\u043E\u0432, \u043E\u0448\u0438\u0431\u043A\u0438 \u043A\u043E\u043D\u0441\u043E\u043B\u0438, \u0431\u0438\u0442\u044B\u0435 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438 \u043A\u043E\u043D\u0442\u0440\u0430\u0441\u0442. \u0412\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 FAIL \u0441 \u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440\u043E\u043C \u0438 \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C \u0438\u0441\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0443\u0442\u0438 \u043A \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u0430\u043C. \u0417\u0430\u043F\u0443\u0441\u0442\u0438 \u043F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 UI \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A.",
+          description: "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u043D\u043E\u043C Edge/Chrome (headless) \u043D\u0430 1440 \u0438 390 px \u0432 \u0442\u0451\u043C\u043D\u043E\u0439 \u0438 \u0441\u0432\u0435\u0442\u043B\u043E\u0439 \u0442\u0435\u043C\u0435 \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442 \u0436\u0438\u0432\u043E\u0439 DOM: \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u043A\u0440\u043E\u043B\u043B \u0438 \u043E\u0431\u0440\u0435\u0437\u043A\u0443 \u0442\u0435\u043A\u0441\u0442\u0430 (\u0441 seed \u0438 clicks \u2014 \u0435\u0449\u0451 \u0438 \u0432 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u044F\u0445 \u0441 \u0434\u0430\u043D\u043D\u044B\u043C\u0438 \u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u043C\u0438 \u0434\u0438\u0430\u043B\u043E\u0433\u0430\u043C\u0438), \u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0435 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044B, \u0441\u043A\u0440\u043E\u043B\u043B\u0431\u0430\u0440, \u0448\u0440\u0438\u0444\u0442, \u0440\u0430\u0437\u043C\u0435\u0440\u044B \u043A\u043D\u043E\u043F\u043E\u043A, \u043F\u043E\u043B\u0435\u0439 \u0438 \u0447\u0438\u043F\u043E\u0432, \u0440\u0430\u043C\u043A\u0438 \u0438 \u0432\u044B\u0441\u043E\u0442\u0443 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A, \u043A\u043E\u043D\u0446\u0435\u043D\u0442\u0440\u0438\u0447\u043D\u043E\u0441\u0442\u044C \u0440\u0430\u0434\u0438\u0443\u0441\u043E\u0432, \u043E\u0448\u0438\u0431\u043A\u0438 \u043A\u043E\u043D\u0441\u043E\u043B\u0438, \u0431\u0438\u0442\u044B\u0435 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438 \u043A\u043E\u043D\u0442\u0440\u0430\u0441\u0442. \u041C\u0435\u0440\u043A\u0438 \u0431\u0435\u0440\u0451\u0442 \u0438\u0437 \u0441\u0442\u0438\u043B\u044F styleId, \u0431\u0435\u0437 \u043D\u0435\u0433\u043E \u2014 \u0438\u0437 Kockers Soft Minimal. \u0412\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 FAIL \u0441 \u0441\u0435\u043B\u0435\u043A\u0442\u043E\u0440\u043E\u043C \u0438 \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C \u0438\u0441\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0443\u0442\u0438 \u043A \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u0430\u043C. \u0417\u0430\u043F\u0443\u0441\u0442\u0438 \u043F\u0435\u0440\u0435\u0434 \u0441\u0434\u0430\u0447\u0435\u0439 UI \u0434\u043E 0 \u043E\u0448\u0438\u0431\u043E\u043A.",
           inputSchema: {
             type: "object",
             properties: {
               url: { type: "string", description: "\u0410\u0434\u0440\u0435\u0441 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B (http://localhost:5173) \u0438\u043B\u0438 \u0430\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u043A .html (\u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0432\u0438\u0434\u043D\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0435\u0451 \u043F\u0430\u043F\u043A\u0430, \u0434\u043B\u044F \u0444\u0430\u0439\u043B\u043E\u0432 \u0432\u044B\u0448\u0435 \u043F\u043E\u0434\u043D\u0438\u043C\u0438 \u0441\u0432\u043E\u0439 \u0441\u0435\u0440\u0432\u0435\u0440)." },
+              styleId: { type: "string", description: "\u0421\u0442\u0438\u043B\u044C \u043F\u0440\u043E\u0435\u043A\u0442\u0430: \u0440\u0430\u0437\u043C\u0435\u0440\u044B, \u0441\u043A\u0440\u0443\u0433\u043B\u0435\u043D\u0438\u044F \u0438 \u0448\u0440\u0438\u0444\u0442 \u0431\u0435\u0440\u0443\u0442\u0441\u044F \u0438\u0437 \u0435\u0433\u043E \u0442\u043E\u043A\u0435\u043D\u043E\u0432 (\u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E kockers-soft-minimal)." },
               outDir: { type: "string", description: "\u041F\u0430\u043F\u043A\u0430 \u0434\u043B\u044F \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u043E\u0432 (\u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u0430\u044F)." },
               seed: { type: "string", description: "\u0410\u0431\u0441\u043E\u043B\u044E\u0442\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u043A .js, \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0434\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0437\u0430\u043F\u043E\u043B\u043D\u044F\u0435\u0442 localStorage), \u043F\u043E\u0441\u043B\u0435 \u0447\u0435\u0433\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044F." },
               clicks: { type: "array", items: { type: "string" }, description: "\u0421\u0435\u043B\u0435\u043A\u0442\u043E\u0440\u044B, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u043D\u0430\u0436\u0438\u043C\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u043E\u0447\u0435\u0440\u0435\u0434\u0438; \u043F\u043E\u0441\u043B\u0435 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043A\u043B\u0438\u043A\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u043E\u0432\u043E\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 (\u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438, \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435 \u0434\u0438\u0430\u043B\u043E\u0433\u0438), \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0430 \u043B\u043E\u0432\u0438\u0442\u0441\u044F \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u043A\u0440\u043E\u043B\u043B." }
@@ -21967,8 +22065,12 @@ function createKockersCraftServer(customRootDir) {
         if (!raw) throw new Error("\u0423\u043A\u0430\u0436\u0438 url \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B");
         const url = /^[a-z]+:\/\//i.test(raw) ? raw : pathToFileURL(path8.resolve(raw)).href;
         const clicks = Array.isArray(args.clicks) ? args.clicks.filter((c) => typeof c === "string" && c.trim() !== "") : [];
+        const styleId = typeof args.styleId === "string" ? args.styleId.trim() : "";
+        const style = styleId ? loadIndexFromDiskOrDist(rootDir).styles.find((s) => s.id === styleId) : void 0;
+        if (styleId && !style) throw new Error(`\u0421\u0442\u0438\u043B\u044C "${styleId}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D`);
         const result = await runAudit({
           url,
+          ...style ? { style } : {},
           outDir: typeof args.outDir === "string" ? args.outDir : void 0,
           ...typeof args.seed === "string" && args.seed.trim() ? { seed: fs8.readFileSync(path8.resolve(args.seed.trim()), "utf8") } : {},
           ...clicks.length ? { clicks } : {}

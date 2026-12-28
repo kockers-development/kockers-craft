@@ -35,7 +35,7 @@ export function agentsSnippet(styleId = "kockers-soft-minimal"): string {
     "## Kockers Craft",
     "- Перед UI-задачей: `craft brief --platform web --task <тип> --cwd .` и рецепт экрана из брифа.",
     "- Кнопки, поля, селекты, чипы, карточки и скроллбары — только из kit (`craft component add ...`), не с нуля.",
-    `- Перед сдачей: \`craft check <файлы> --style ${styleId}\` и \`craft audit <url>\` до 0 ошибок (максимум 3 круга).`,
+    `- Перед сдачей: \`craft check <файлы> --style ${styleId}\` и \`craft audit <url> --style ${styleId}\` до 0 ошибок (максимум 3 круга).`,
     "- В отчёте — итог обеих проверок и что не проверено.",
   ].join("\n");
 }

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Загрузки</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="/knowledge/styles/kockers-lacuna/kit/tokens.css">
+<link rel="stylesheet" href="/knowledge/styles/kockers-lacuna/kit/kockers.css">
+<style>
+main { display: grid; gap: 16px; max-width: 560px; margin: 0 auto; padding: 24px; justify-items: start; }
+h1 { margin: 0; font-size: 40px; font-weight: 600; line-height: 1; }
+.scroller { height: 120px; overflow: auto; width: 100%; }
+.scroller p { margin: 0 0 160px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Загрузки</h1>
+  <button type="button" class="l-btn main">Скачать</button>
+  <button type="button" class="l-btn small">Папка</button>
+  <div class="l-field"><label for="url">Ссылка</label><input class="l-input" id="url" type="text"></div>
+  <select class="l-select" aria-label="Качество"><option>Лучшее</option><option>Среднее</option></select>
+  <fieldset class="l-seg" style="--n:2"><legend class="l-sr">Формат</legend>
+    <label><input type="radio" name="format" checked><span>Видео</span></label><label><input type="radio" name="format"><span>Звук</span></label><i></i>
+  </fieldset>
+  <div class="scroller"><p>Готово</p>
+    <fieldset class="l-seg" style="--n:2"><legend class="l-sr">Порядок</legend>
+      <label><input type="radio" name="order" checked><span>Новые</span></label><label><input type="radio" name="order"><span>Старые</span></label><i></i>
+    </fieldset>
+  </div>
+</main>
+</body>
+</html>

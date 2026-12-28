@@ -96,7 +96,7 @@ test("вставка для AGENTS.md — 5 строк с командами п�
   const lines = agentsSnippet("kockers-soft-minimal").split("\n");
   assert.equal(lines.length, 5);
   assert.match(lines.join("\n"), /craft check .* --style kockers-soft-minimal/);
-  assert.match(lines.join("\n"), /craft audit/);
+  assert.match(lines.join("\n"), /craft audit <url> --style kockers-soft-minimal/);
 });
 
 test("шим craft.cmd остаётся ASCII для кириллической домашней папки", () => {

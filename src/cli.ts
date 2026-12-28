@@ -36,6 +36,7 @@ import type {
   ProjectDesignMode,
   ProjectDesignStatus,
   ProjectScope,
+  StyleDefinition,
 } from "./core/types.js";
 import { upsertEntry } from "./core/writer.js";
 import { startUiServer } from "./ui-server.js";
@@ -98,6 +99,14 @@ function getStringFlag(flags: Record<string, string | boolean>, ...names: string
   return undefined;
 }
 
+function findStrictStyle(rootDir: string, flags: Record<string, string | boolean>): StyleDefinition | undefined {
+  const styleId = getStringFlag(flags, "style") ?? strictStyleOf(resolveProject(rootDir, { cwd: process.cwd() }));
+  if (!styleId) return undefined;
+  const style = loadIndexFromDiskOrDist(rootDir).styles.find((st) => st.id === styleId);
+  if (!style) throw new Error(`Стиль "${styleId}" не найден`);
+  return style;
+}
+
 const PRIMARY_HINT = 'Акцент красит фокус, выбор и метки; главная кнопка остаётся нейтральной. Акцентная главная — <html data-primary="accent">.';
 
 function printJson(payload: unknown): void {
@@ -122,7 +131,7 @@ function printHelp(): void {
     "  craft component list --style <id> [--json]",
     "  craft component add <имена...> --style <id> [--stack react|html|android-compose] [--package com.example.ui] [--dir ./src/components/ui] [--force] [--json]",
     "  craft check <files...> [--style <id>] [--commit-msg \"...\"] [--json]",
-    "  craft audit <url|file.html> [--out <dir>] [--seed data.js] [--click \"<селектор> | <селектор>\"] [--json]",
+    "  craft audit <url|file.html> [--style <id>] [--out <dir>] [--seed data.js] [--click \"<селектор> | <селектор>\"] [--json]",
     "    file.html открывается через временный сервер на 127.0.0.1: странице видна только её папка, без имён с точки",
     "    --seed — скрипт в странице до проверки (например, заполнить localStorage), после него страница перезагружается",
     "    --click — по очереди нажать элементы и проверить каждое состояние: карточки, открытые диалоги, переходы",
@@ -495,8 +504,10 @@ async function run(): Promise<void> {
     const url = /^[a-z]+:\/\//i.test(target) ? target : pathToFileURL(path.resolve(target)).href;
     const seedFile = getStringFlag(flags, "seed");
     const clicks = getStringFlag(flags, "click")?.split(" | ").map((x) => x.trim()).filter(Boolean);
+    const style = findStrictStyle(rootDir, flags);
     const result = await runAudit({
       url,
+      ...(style ? { style } : {}),
       outDir: getStringFlag(flags, "out"),
       ...(seedFile ? { seed: fs.readFileSync(path.resolve(seedFile), "utf8") } : {}),
       ...(clicks?.length ? { clicks } : {}),
@@ -510,10 +521,7 @@ async function run(): Promise<void> {
   if (command === "check") {
     const targets = positionals.slice(1);
     const commitMsg = getStringFlag(flags, "commit-msg", "commitMsg");
-    const styleId = getStringFlag(flags, "style") ?? strictStyleOf(resolveProject(rootDir, { cwd: process.cwd() }));
-    if (styleId && !loadIndexFromDiskOrDist(rootDir).styles.some((st) => st.id === styleId)) {
-      throw new Error(`Стиль "${styleId}" не найден`);
-    }
+    const styleId = findStrictStyle(rootDir, flags)?.id;
     const issues: CheckIssue[] = [];
     let filesChecked = 0;
 

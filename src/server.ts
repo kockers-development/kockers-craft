@@ -291,11 +291,12 @@ export function createKockersCraftServer(customRootDir?: string): Server {
           name: "craft_audit",
           title: "Живой аудит страницы в браузере",
           description:
-            "Открывает страницу в системном Edge/Chrome (headless) на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: горизонтальный скролл и обрезку текста (с seed и clicks — ещё и в состояниях с данными и открытыми диалогами), нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, рамки и высоту карточек, концентричность радиусов, ошибки консоли, битые картинки и контраст. Возвращает FAIL с селектором и способом исправления и пути к скриншотам. Запусти перед сдачей UI до 0 ошибок.",
+            "Открывает страницу в системном Edge/Chrome (headless) на 1440 и 390 px в тёмной и светлой теме и проверяет живой DOM: горизонтальный скролл и обрезку текста (с seed и clicks — ещё и в состояниях с данными и открытыми диалогами), нативные контролы, скроллбар, шрифт, размеры кнопок, полей и чипов, рамки и высоту карточек, концентричность радиусов, ошибки консоли, битые картинки и контраст. Мерки берёт из стиля styleId, без него — из Kockers Soft Minimal. Возвращает FAIL с селектором и способом исправления и пути к скриншотам. Запусти перед сдачей UI до 0 ошибок.",
           inputSchema: {
             type: "object",
             properties: {
               url: { type: "string", description: "Адрес страницы (http://localhost:5173) или абсолютный путь к .html (странице видна только её папка, для файлов выше подними свой сервер)." },
+              styleId: { type: "string", description: "Стиль проекта: размеры, скругления и шрифт берутся из его токенов (по умолчанию kockers-soft-minimal)." },
               outDir: { type: "string", description: "Папка для скриншотов (по умолчанию временная)." },
               seed: { type: "string", description: "Абсолютный путь к .js, который выполняется в странице до проверки (например, заполняет localStorage), после чего страница перезагружается." },
               clicks: { type: "array", items: { type: "string" }, description: "Селекторы, которые нажимаются по очереди; после каждого клика проверяется новое состояние (карточки, открытые диалоги), во время перехода ловится горизонтальный скролл." },
@@ -676,8 +677,12 @@ export function createKockersCraftServer(customRootDir?: string): Server {
         if (!raw) throw new Error("Укажи url страницы");
         const url = /^[a-z]+:\/\//i.test(raw) ? raw : pathToFileURL(path.resolve(raw)).href;
         const clicks = Array.isArray(args.clicks) ? args.clicks.filter((c): c is string => typeof c === "string" && c.trim() !== "") : [];
+        const styleId = typeof args.styleId === "string" ? args.styleId.trim() : "";
+        const style = styleId ? loadIndexFromDiskOrDist(rootDir).styles.find((s) => s.id === styleId) : undefined;
+        if (styleId && !style) throw new Error(`Стиль "${styleId}" не найден`);
         const result = await runAudit({
           url,
+          ...(style ? { style } : {}),
           outDir: typeof args.outDir === "string" ? args.outDir : undefined,
           ...(typeof args.seed === "string" && args.seed.trim() ? { seed: fs.readFileSync(path.resolve(args.seed.trim()), "utf8") } : {}),
           ...(clicks.length ? { clicks } : {}),
