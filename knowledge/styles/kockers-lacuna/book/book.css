@@ -33,7 +33,7 @@ h2 { font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -.01em
 .p-end { margin-top: auto; }
 .phone .l-seg label { padding: 0 6px; }
 .deg { display: grid; justify-items: center; gap: 6px; padding: 22px 0 6px; } .deg output { font-weight: 500; font-size: 88px; line-height: 1; letter-spacing: -.04em; margin-right: -.2em; }
-.turn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .turn .l-btn { height: 64px; } .turn .l-ic { width: 26px; height: 26px; }
+.turn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .turn .l-ic { width: 26px; height: 26px; }
 #climate[data-off] :is(.deg output) { color: var(--dim); }
 .who { margin-top: -14px; color: var(--dim); }
 .days label { height: 60px; flex-direction: column; gap: 0; line-height: 1.25; } .days small { font-size: 13px; font-weight: 400; } .phone .days > i { height: 54px; }

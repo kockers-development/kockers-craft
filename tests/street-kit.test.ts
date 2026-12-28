@@ -77,6 +77,23 @@ describe("kit стиля kockers-premium-street", () => {
     assert.doesNotMatch(guide, /`300`(?!\s*не)/);
   });
 
+  it("текст малинового чипа читается в каждой теме и ранге", () => {
+    assert.match(kitCss, /\.t-chip\.crimson \{ background: var\(--crimson\); color: var\(--tier-contrast-ink, var\(--accent-ink\)\); \}/);
+    const luminance = (hex: string) =>
+      [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const inks = new Set([...tokensCss.matchAll(/--(?:tier-contrast-ink|accent-ink): (#\w{6})/g)].map((m) => m[1]));
+    assert.ok(inks.size > 2);
+    for (const theme of ["light", "dark"]) {
+      const crimson = resolveColor("crimson", theme);
+      for (const ink of inks) {
+        const got = (luminance(crimson) + 0.05) / (luminance(ink) + 0.05);
+        assert.ok(got >= 4.5, `${ink} на ${crimson}: ${got.toFixed(2)}`);
+      }
+    }
+  });
+
   it("tokens.css синхронизирован с tokens.json включая все 7 тем рангов", () => {
     for (const tok of tokens.color.tokens as Tok[]) {
       for (const theme of ["light", "dark"]) {

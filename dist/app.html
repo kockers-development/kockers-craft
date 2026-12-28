@@ -6556,6 +6556,13 @@ body { background: var(--ground); color: var(--fg); font: 400 16px/1.5 var(--fon
 .d-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body { background: var(--ground); color: var(--fg); font: 400 16px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
 :where(button, input, textarea, select) { font: inherit; color: inherit; letter-spacing: inherit; }
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+:is(html, body)::-webkit-scrollbar-track, :is(html, body)::-webkit-scrollbar-corner { background: var(--ground); }
+.d-input::-webkit-scrollbar-track { margin-block: 16px; }
+::-webkit-scrollbar-thumb { min-height: 36px; border: 4px solid transparent; border-radius: 999px; background: var(--line) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--dim); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--line) transparent; } }
 :where(button) { border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
 
@@ -9516,10 +9523,11 @@ html::-webkit-scrollbar-track { border-radius: 0; margin: 0; }
 }
 .t-chip.ac { background: var(--tier-accent, var(--accent)); color: var(--tier-contrast-ink, var(--accent-ink)); }
 .t-chip.soft { background: var(--tier-accent-soft, var(--accent-soft)); color: var(--tier-ink, var(--fg)); }
-.t-chip.crimson { background: var(--crimson); color: #FFFFFF; }
+.t-chip.crimson { background: var(--crimson); color: var(--tier-contrast-ink, var(--accent-ink)); }
 .t-chip.s22 { height: var(--size-kbd); padding: 0 var(--space-8); font-size: 11px; }
 button.t-chip { cursor: pointer; font-family: inherit; }
-button.t-chip:hover { transform: translate(-1px, -1px); box-shadow: var(--sh-input); background: var(--tier-accent-soft, var(--accent-soft)); }
+button.t-chip:hover { transform: translate(-1px, -1px); box-shadow: var(--sh-input); }
+button.t-chip:not(.ac, .crimson):hover { background: var(--tier-accent-soft, var(--accent-soft)); }
 .t-chip .x {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 20px; height: 20px; padding: 0; margin-right: -4px;
@@ -9529,6 +9537,7 @@ button.t-chip:hover { transform: translate(-1px, -1px); box-shadow: var(--sh-inp
 }
 .t-chip .x .t-ic { width: var(--size-icon-xs); height: var(--size-icon-xs); }
 .t-chip .x:hover { background: var(--tier-surface-soft, var(--raised)); transform: scale(1.06); }
+.t-chip:is(.ac, .crimson) .x:hover { background: color-mix(in srgb, currentColor, transparent 80%); }
 .t-chip .x:active { transform: scale(0.94); }
 
 .t-sticker, .sticker-diecut {
