@@ -564,7 +564,7 @@ function showVolume(id: string, options: { push: boolean; animate: boolean }): v
   morphVolume(id, true, options.animate, () => {
     elAppShell.inert = true;
     elVolume.hidden = false;
-    syncVolume = mountVolume(elVolume, style, state, actions);
+    syncVolume = mountVolume(elVolume, style, state, actions, volumeMorph?.finished ?? Promise.resolve());
     elVolume.focus({ preventScroll: true });
   });
 }

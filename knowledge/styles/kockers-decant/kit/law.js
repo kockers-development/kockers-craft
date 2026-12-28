@@ -21,20 +21,21 @@
   const weight = (s, ink = "loud") => Math.round(along(INK[ink], clamp(s, 50, 200)));
 
   const tables = new Map(); let ruler;
-  const widths = (texts, ink) => {
-    const fresh = [...new Set(texts)].filter((t) => !tables.has(ink + t));
+  const widths = (texts, ink, stops = STOPS) => {
+    const key = `${ink}${stops.length} `, fresh = [...new Set(texts)].filter((t) => !tables.has(key + t));
     if (fresh.length) {
       ruler ??= document.body.appendChild(Object.assign(document.createElement("div"), { className: "d-ruler", ariaHidden: "true" }));
-      ruler.replaceChildren(...fresh.flatMap((t) => STOPS.map((s, i) => { const e = document.createElement("span"); e.textContent = t; e.style.cssText = `font-stretch:${s}%;font-weight:${INK[ink][i]}`; return e; })));
+      ruler.replaceChildren(...fresh.flatMap((t) => stops.map((s) => { const e = document.createElement("span"); e.textContent = t; e.style.cssText = `font-stretch:${s}%;font-weight:${INK[ink][STOPS.indexOf(s)]}`; return e; })));
       const all = [...ruler.children].map((e) => e.getBoundingClientRect().width / 100);
-      fresh.forEach((t, i) => tables.set(ink + t, all.slice(i * STOPS.length, (i + 1) * STOPS.length)));
+      fresh.forEach((t, i) => tables.set(key + t, all.slice(i * stops.length, (i + 1) * stops.length)));
       ruler.replaceChildren();
     }
-    return texts.map((t) => tables.get(ink + t));
+    return texts.map((t) => tables.get(key + t));
   };
+  const pairs = (list) => list.slice(1).map((t, i) => list[i] + t);
   const kerns = (list, ink) => {
-    const pair = list.map((t, i) => t + (list[i + 1] ?? "")), one = widths(list, ink), two = widths(pair, ink), at = STOPS.indexOf(100);
-    return pair.map((_, i) => (i + 1 < list.length ? two[i][at] - one[i][at] - one[i + 1][at] : 0));
+    const one = widths(list, ink), two = widths(pairs(list), ink, [100]), at = STOPS.indexOf(100);
+    return list.map((_, i) => (i + 1 < list.length ? two[i][0] - one[i][at] - one[i + 1][at] : 0));
   };
   const ready = () => document.fonts.load('400 100px "Science Gothic"', "Яg8").catch(() => {}).then(() => document.fonts.ready);
 
@@ -53,6 +54,14 @@
     return true;
   };
 
+  const queue = new Set();
+  const survey = () => {
+    if (!queue.size) return;
+    const all = [...queue]; queue.clear();
+    for (const kind of new Set(all.map((l) => l.kind))) { const mine = all.filter((l) => l.kind === kind).map((l) => l.glyphs.map((g) => g.t)); widths(mine.flat(), kind); widths(mine.flatMap(pairs), kind, [100]); }
+    all.forEach((l) => (l.style.fontSize = "0")); const wide = all.map((l) => l.clientWidth); all.forEach((l) => (l.style.fontSize = ""));
+    all.forEach((l, i) => (l.room = [wide[i], parseFloat(getComputedStyle(l).fontSize)]));
+  };
   const lines = new Set(); let hand = null;
   const lead = () => { for (const l of lines) l.feel(hand); };
   const listen = () => {
@@ -69,8 +78,9 @@
       this.glyphs = [...text].map((t) => ({ t: t === " " ? "\u00a0" : t, el: Object.assign(document.createElement("span"), { textContent: t }) }));
       row.append(...this.glyphs.map((g) => g.el)); this.replaceChildren(Object.assign(document.createElement("span"), { className: "d-sr", textContent: text }), row);
       this.step = (dt) => { const a = pull(this, "x", this.to.x, dt, 130, 21, .0008), b = pull(this, "s", this.to.s, dt, 80, 16, .0008); this.pour(); return a || b; };
+      queue.add(this);
       ready().then(() => {
-        this.fits = () => { this.plan(); this.pour(); return false; }; this.ro = new ResizeObserver(() => loop(this.fits)); this.ro.observe(this);
+        survey(); this.fits = () => { this.plan(); this.pour(); return false; }; this.ro = new ResizeObserver(() => loop(this.fits)); this.ro.observe(this);
         this.setAttribute("data-set", ""); this.fits();
         this.io = new IntersectionObserver(([e]) => { const live = this.dataset.still === undefined && !still.matches; if (e.isIntersecting && !this.met) { this.met = true; loop(this.step); } if (e.isIntersecting && live) { lines.add(this); listen(); } else lines.delete(this); }, { threshold: .3 });
         this.io.observe(this);
@@ -82,9 +92,10 @@
       if (s === this.to.s && !s) return; this.to.s = s * s * (3 - 2 * s); loop(this.step);
     }
     plan() {
-      this.style.fontSize = "0"; const W = this.clientWidth; this.style.fontSize = ""; this.even = null; if (!W) return;
+      if (!this.room) { queue.add(this); survey(); }
+      const [W, full] = this.room; this.room = this.even = null; if (!W) return;
       const rows = widths(this.glyphs.map((g) => g.t), this.kind), kern = kerns(this.glyphs.map((g) => g.t), this.kind), tight = kern.reduce((a, b) => a + b, 0), sum = (f) => rows.reduce((s, r, i) => s + f(r, i), 0);
-      let size = parseFloat(getComputedStyle(this).fontSize); const free = () => W / size - tight - .01, least = sum((r) => r[0]);
+      let size = full; const free = () => W / size - tight - .01, least = sum((r) => r[0]);
       if (least > free()) { size = W / (least + tight + .02); this.style.fontSize = `${size}px`; }
       let a = 50, b = 200; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; sum((r) => along(r, m)) < free() ? (a = m) : (b = m); }
       const base = rows.map((r) => along(r, a)), goal = Math.min(free(), sum((r) => r.at(-1))); let x = 0;

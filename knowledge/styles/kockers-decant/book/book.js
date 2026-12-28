@@ -4,6 +4,7 @@
 
   for (const img of $$("[data-shot] img")) img.addEventListener("error", () => { img.hidden = true; });
 
+  window.bookReady = Decant.ready;
   let shown = -1, busy = false;
   const asked = new URLSearchParams(location.search).get("theme");
   const theme = (t) => { root.dataset.theme = t; $("#theme").textContent = t === "dark" ? "День" : "Ночь"; for (const e of $$(".mast, .mast > *, .clock, .clock > *")) e.removeAttribute("data-theme"); if (shown >= 0) pass(); };

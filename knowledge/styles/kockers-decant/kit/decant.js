@@ -82,16 +82,25 @@ void main() {
   o = vec4(c, 1.) * cover * uFade;
 }`;
 
-  let gl = null, prog, loc = {}, sheet, raf = 0, last = 0;
+  let gl = null, prog, loc = {}, sheet, raf = 0, last = 0, dry = true, told; const ready = new Promise((r) => (told = r));
   const pools = new Set(), jobs = new Set(), calm = matchMedia("(prefers-reduced-motion: reduce)"), plain = matchMedia("(forced-colors: active)");
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t);
 
   const build = () => {
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-    prog = gl.createProgram();
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
-    gl.linkProgram(prog); gl.useProgram(prog);
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); return s; }, async = gl.getExtension("KHR_parallel_shader_compile");
+    dry = true; prog = gl.createProgram();
+    const made = prog, parts = [sh(gl.VERTEX_SHADER, VERT), sh(gl.FRAGMENT_SHADER, FRAG)]; gl.linkProgram(prog);
+    const wait = () => {
+      if (made !== prog || gl.isContextLost()) return;
+      if (async && !gl.getProgramParameter(prog, async.COMPLETION_STATUS_KHR)) { setTimeout(wait, 16); return; }
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error("kockers-pool:", gl.getProgramInfoLog(prog), ...parts.map((s) => gl.getShaderInfoLog(s))); gl = false; pools.forEach((p) => p.drain()); told(); return; }
+      wire(); dry = false; pools.forEach((p) => p.wet()); requestAnimationFrame(() => requestAnimationFrame(told));
+    };
+    setTimeout(wait);
+  };
+  const wire = () => {
+    gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
@@ -105,7 +114,7 @@ void main() {
     if (!gl) return gl;
     build();
     sheet.addEventListener("webglcontextlost", (e) => { e.preventDefault(); pools.forEach((p) => p.dim()); });
-    sheet.addEventListener("webglcontextrestored", () => { build(); pools.forEach((p) => p.wet()); });
+    sheet.addEventListener("webglcontextrestored", build);
     return gl;
   };
 
@@ -116,7 +125,7 @@ void main() {
     const drift = Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > .004;
     for (const f of [...jobs]) if (!f(dt)) jobs.delete(f);
     let live = jobs.size > 0;
-    for (const p of [...pools]) if (p.seen) { if (p.dirty || p.moving) live = p.frame(dt) || p.dirty || live; else if (p.lit || (drift && p.live)) p.paint(); live = live || (drift && p.live); }
+    for (const p of dry ? [] : [...pools]) if (p.seen) { if (p.dirty || p.moving) live = p.frame(dt) || p.dirty || live; else if (p.lit || (drift && p.live)) p.paint(); live = live || (drift && p.live); }
     if (live && !raf) raf = requestAnimationFrame(tick);
   };
 
@@ -295,7 +304,7 @@ void main() {
     disconnectedCallback() { queueMicrotask(() => { if (!this.isConnected) this.drain(); }); }
     fill() {
       if (this.off) return;
-      try { if (!boot()) return; } catch (e) { console.error("kockers-pool:", e); gl = false; return; }
+      if (!boot()) { told(); return; }
       this.off = new AbortController(); const at = { signal: this.off.signal, passive: true };
       this.canvas ??= Object.assign(document.createElement("canvas"), { className: "d-pool__sheet" });
       this.canvas.setAttribute("aria-hidden", "true"); this.prepend(this.canvas); this.ctx = this.canvas.getContext("2d");
@@ -421,5 +430,6 @@ void main() {
   new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver((list) => pools.forEach((p) => { if (list.some((m) => m.target.contains(p))) p.wet(); })).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["data-theme"] });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", all); addEventListener("resize", all);
-  window.Decant = { pools, active: () => raf !== 0, wake: () => pools.forEach((p) => p.wet()), loop: (f) => { jobs.add(f); wake(); }, halt: (f) => jobs.delete(f) };
+  if (plain.matches || !document.querySelector("kockers-pool")) told();
+  window.Decant = { pools, ready, active: () => raf !== 0, wake: () => pools.forEach((p) => p.wet()), loop: (f) => { jobs.add(f); wake(); }, halt: (f) => jobs.delete(f) };
 })();

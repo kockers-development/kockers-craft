@@ -378,26 +378,35 @@ function renderReference(
   };
 }
 
+const BOOK_WAIT_MS = 1500;
+
 function renderBook(
   style: StyleDefinition,
   state: UiState,
   actions: AppActions,
   theme: "dark" | "light",
+  settled: Promise<unknown>,
 ): { el: HTMLElement; setTheme: (theme: "dark" | "light") => void } {
-  const frame = h("iframe", {
-    className: "volume__book",
-    attrs: { title: `Книга стиля ${style.name}`, src: `/books/${style.id}/?theme=${theme}` },
-  });
-  const el = h("div", { className: "volume__pane" }, coverImage(style, state), frame);
+  const frame = h("iframe", { className: "volume__book", attrs: { title: `Книга стиля ${style.name}` } });
+  const el = h("div", { className: "volume__pane" }, coverImage(style, state));
   paintCover(el, style);
   let current = theme;
+  let asked = theme;
   const send = (): void =>
     frame.contentWindow?.postMessage({ type: "craft:theme", theme: current }, window.location.origin);
   frame.addEventListener("load", () => {
-    el.classList.add("is-loaded");
     closeOnEscape(frame, actions);
-    if (current !== theme) send();
+    if (current !== asked) send();
+    const ready = (frame.contentWindow as (Window & { bookReady?: Promise<void> }) | null)?.bookReady;
+    void Promise.race([ready, new Promise((done) => window.setTimeout(done, BOOK_WAIT_MS))]).then(() => el.classList.add("is-loaded"));
   });
+  const open = (): void => {
+    if (!el.isConnected) return;
+    asked = current;
+    frame.src = `/books/${style.id}/?theme=${asked}`;
+    el.append(frame);
+  };
+  void settled.then(open, open);
   return {
     el,
     setTheme: (next) => {
@@ -413,6 +422,7 @@ export function mountVolume(
   style: StyleDefinition,
   state: UiState,
   actions: AppActions,
+  settled: Promise<unknown>,
 ): (style: StyleDefinition) => void {
   const hasBook = state.mode === "local" && Boolean(style.book);
   const views = renderSegment("Вид стиля", VIEW_LABELS, (view) => actions.onStyleViewChange(style.id, view));
@@ -466,7 +476,7 @@ export function mountVolume(
     views.set(view);
 
     if (view === "book" && !book) {
-      book = renderBook(nextStyle, state, actions, theme);
+      book = renderBook(nextStyle, state, actions, theme, settled);
       body.appendChild(book.el);
     }
     if (view === "reference" && !reference) {
