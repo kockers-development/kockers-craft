@@ -19,6 +19,7 @@ body { background: #121314; color: #f4f3ee; font: 400 16px/1.5 Arial, sans-serif
 .under { position: relative; background: #f4f3ee; color: #121314; } .under::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #121314; }
 .sweep::before { transform: scaleX(0); transform-origin: left; }
 .half::before { transform: scaleX(.5); transform-origin: right; }
+.fill { background: linear-gradient(#f4f3ee, #f4f3ee) no-repeat; color: #121314; } .fill.off { background-size: 0 100%; background-color: #121314; color: #f4f3ee; }
 .menu { position: fixed; right: 0; bottom: 0; background: #121314; }
 .far { margin-top: 1600px; }
 </style>
@@ -36,6 +37,10 @@ body { background: #121314; color: #f4f3ee; font: 400 16px/1.5 Arial, sans-serif
 <p class="under" id="hid" style="color: #f4f3ee"><span>Светлое на своём фоне</span></p>
 <p class="pick sweep"><span>Заливка до наведения</span></p>
 <p class="pick half"><span>Заливка справа</span></p>
+<p class="fill"><span>Ровный градиент</span></p>
+<p class="fill" id="flat" style="color: #f4f3ee"><span>Светлое на градиенте</span></p>
+<p class="fill off"><span>Градиент убран</span></p>
+<p class="fill off" id="bare" style="background-color: transparent; color: #2a2b2c"><span>Прозрачная кнопка</span></p>
 <p class="far">Текст ниже первого экрана</p>
 <div class="menu"><button type="button" id="open">Меню</button><div id="menu" hidden><button type="button" id="item">Пункт</button></div></div>
 <script>
