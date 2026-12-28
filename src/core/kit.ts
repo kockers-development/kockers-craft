@@ -173,6 +173,8 @@ export function initKit(rootDir: string, opts: KitInitOptions) {
   if (registry.core.files.length === 0) {
     throw new Error(`У стиля "${opts.style}" нет веб-набора, возьми --stack android-compose.`);
   }
+  const iconsDir = path.join(base, "icons");
+  if (opts.icons && !fs.existsSync(iconsDir)) throw new Error(`У стиля "${opts.style}" нет отдельных файлов иконок, убери --icons.`);
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results: KitFileResult[] = [];
   for (const rel of registry.core.files) {
@@ -185,7 +187,6 @@ export function initKit(rootDir: string, opts: KitInitOptions) {
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);
   }
   if (opts.icons) {
-    const iconsDir = path.join(base, "icons");
     for (const f of fs.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
       writeFile(insideOf(target, `icons/${f}`), fs.readFileSync(path.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
     }

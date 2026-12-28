@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import vm from "node:vm";
 import { checkContent, checkFiles } from "../src/core/checker.js";
 import { renderKitCss } from "../src/core/kit-tokens.js";
-import { loadKitRegistry } from "../src/core/kit.js";
+import { initKit, loadKitRegistry } from "../src/core/kit.js";
 
 const ROOT = process.cwd();
 const STYLE = "kockers-lacuna";
@@ -112,6 +113,19 @@ describe("kit стиля kockers-lacuna", () => {
     const alien = rules(".card { border: 1px solid #ff3300; border-radius: 12px; box-shadow: 6px 6px 0 #000; }", "a.css");
     assert.ok(alien.includes("card-colored-border") && alien.includes("no-hard-offset-shadow"));
     assert.deepEqual(rules(".pane { border: 3px solid var(--wall); border-radius: 12px; box-shadow: inset 3px 5px 0 var(--wall); }", "a.css"), []);
+  });
+
+  it("init ставит набор, чужой акцент отклоняется", () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "kc-lacuna-"));
+    try {
+      initKit(ROOT, { style: STYLE, stack: "html", cwd });
+      for (const rel of loadKitRegistry(ROOT, STYLE).core.files) assert.ok(fs.existsSync(path.join(cwd, "kockers", rel)), rel);
+      assert.throws(() => initKit(ROOT, { style: STYLE, stack: "html", cwd, dir: "other", accent: "amber" }), /один акцент/);
+      assert.throws(() => initKit(ROOT, { style: STYLE, stack: "html", cwd, dir: "icons", icons: true }), /убери --icons/);
+      assert.ok(!fs.existsSync(path.join(cwd, "icons")));
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   it("книга ссылается только на свои файлы", () => {
