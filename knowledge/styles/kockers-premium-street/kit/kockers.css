@@ -12,6 +12,7 @@ h1, h2, h3, h4, p, li, dd, dt, blockquote, figcaption { overflow-wrap: anywhere;
 
 ::-webkit-scrollbar { width: var(--size-scrollbar); height: var(--size-scrollbar); }
 ::-webkit-scrollbar-track { background: transparent; }
+body::-webkit-scrollbar-track { background: var(--ground); }
 ::-webkit-scrollbar-thumb { background: var(--fg); border: 3px solid transparent; border-radius: var(--radius-full); background-clip: padding-box; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--fg) transparent; scrollbar-width: thin; } .t-strip { scrollbar-width: none; } }
 

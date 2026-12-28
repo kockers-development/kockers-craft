@@ -62,7 +62,7 @@ function frameDoc(
   const tierAttr = tier ? ` data-tier="${tier}"` : "";
   return [
     `<!doctype html><html lang="ru" data-theme="${theme}"${tierAttr}><head><meta charset="utf-8">`,
-    `<style>${gallery.css}\nhtml{min-height:100%;background:var(--tier-bg,var(--ground))}\nbody{margin:0;padding:20px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;min-height:100%}</style>`,
+    `<style>${gallery.css}\nhtml{min-height:100%;background:var(--ground)}\nbody{margin:0;padding:20px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;min-height:100%}</style>`,
     `<script>${gallery.js}</script></head><body>`,
     extra?.before ?? "",
     html,
