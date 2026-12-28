@@ -211,7 +211,7 @@ describe("UI HTTP server API and security", () => {
 
   it("serves the style cover, the book and the kit next to it", async () => {
     assert.ok(started);
-    const styleDir = path.join(tempRoot, "knowledge", "styles", "kockers-stardust");
+    const styleDir = path.join(tempRoot, "knowledge", "styles", "kockers-lacuna");
     fs.writeFileSync(path.join(styleDir, "cover.webp"), "cover");
     fs.rmSync(path.join(styleDir, "book"), { recursive: true, force: true });
     fs.mkdirSync(path.join(styleDir, "book", "img"), { recursive: true });
@@ -220,37 +220,37 @@ describe("UI HTTP server API and security", () => {
     fs.writeFileSync(path.join(styleDir, "book", "notes.txt"), "черновик");
 
     const get = (p: string) => fetch(`${started?.url}${p}`, { redirect: "manual" });
-    const cover = await get("/styles/kockers-stardust/cover.webp");
+    const cover = await get("/styles/kockers-lacuna/cover.webp");
     assert.equal(cover.status, 200);
     assert.equal(cover.headers.get("content-type"), "image/webp");
     assert.equal(await cover.text(), "cover");
 
-    const book = await get("/books/kockers-stardust/?theme=light");
+    const book = await get("/books/kockers-lacuna/?theme=light");
     assert.equal(book.status, 200);
     assert.match(book.headers.get("content-type") ?? "", /^text\/html/);
     assert.equal(book.headers.get("content-security-policy"), "frame-ancestors 'self'");
     assert.match(await book.text(), /Книга/);
 
-    const bare = await get("/books/kockers-stardust?theme=light");
+    const bare = await get("/books/kockers-lacuna?theme=light");
     assert.equal(bare.status, 302);
-    assert.equal(bare.headers.get("location"), "/books/kockers-stardust/?theme=light");
+    assert.equal(bare.headers.get("location"), "/books/kockers-lacuna/?theme=light");
 
-    assert.match((await get("/books/kockers-stardust/img/a.svg")).headers.get("content-type") ?? "", /^image\/svg/);
-    assert.match((await get("/books/kockers-stardust/kit/tokens.css")).headers.get("content-type") ?? "", /^text\/css/);
+    assert.match((await get("/books/kockers-lacuna/img/a.svg")).headers.get("content-type") ?? "", /^image\/svg/);
+    assert.match((await get("/books/kockers-lacuna/kit/tokens.css")).headers.get("content-type") ?? "", /^text\/css/);
 
     const data = (await (await get("/api/data")).json()) as { styles: Array<{ id: string; cover?: boolean; book?: boolean }> };
-    const stardust = data.styles.find((s) => s.id === "kockers-stardust");
-    assert.equal(stardust?.cover, true);
-    assert.equal(stardust?.book, true);
+    const lacuna = data.styles.find((s) => s.id === "kockers-lacuna");
+    assert.equal(lacuna?.cover, true);
+    assert.equal(lacuna?.book, true);
 
     for (const missing of [
-      "/books/kockers-stardust/none.html",
-      "/books/kockers-stardust/img/",
-      "/books/kockers-stardust/img",
-      "/books/kockers-stardust/notes.txt",
+      "/books/kockers-lacuna/none.html",
+      "/books/kockers-lacuna/img/",
+      "/books/kockers-lacuna/img",
+      "/books/kockers-lacuna/notes.txt",
       "/books/no-such-style/",
       "/styles/no-such-style/cover.webp",
-      "/styles/kockers-stardust/style.json",
+      "/styles/kockers-lacuna/style.json",
     ]) {
       assert.equal((await get(missing)).status, 404, missing);
     }
@@ -265,13 +265,13 @@ describe("UI HTTP server API and security", () => {
     };
     write("dist/app.html", "<body><script>const t = '</body>';</script></body></html>");
     write(".tmp/agentation-overlay.js", "1");
-    write("knowledge/styles/kockers-stardust/book/index.html", "<body>Книга</body>");
+    write("knowledge/styles/kockers-lacuna/book/index.html", "<body>Книга</body>");
     const dev = await startUiServer({ rootDir: tempRoot, port: 0, strictPort: true, agentation: true });
     try {
       const get = async (url: string) => (await fetch(url)).text();
       assert.equal(await get(`${dev.url}/`), `<body><script>const t = '</body>';</script>${tag}</html>`);
-      assert.equal(await get(`${dev.url}/books/kockers-stardust/`), `<body>Книга${tag}`);
-      assert.doesNotMatch(await get(`${started?.url}/books/kockers-stardust/`), /agentation/);
+      assert.equal(await get(`${dev.url}/books/kockers-lacuna/`), `<body>Книга${tag}`);
+      assert.doesNotMatch(await get(`${started?.url}/books/kockers-lacuna/`), /agentation/);
     } finally {
       await dev.close();
     }
@@ -294,26 +294,26 @@ describe("UI HTTP server API and security", () => {
       });
 
     for (const escape of [
-      "/books/kockers-stardust/../style.json",
-      "/books/kockers-stardust/%2e%2e/style.json",
-      "/books/kockers-stardust/..%2Fstyle.json",
-      "/books/kockers-stardust/%2e%2e%2fstyle.json",
-      "/books/kockers-stardust/..%5Cstyle.json",
-      "/books/kockers-stardust/kit/..%2Fstyle.json",
-      "/books/kockers-stardust/kit%2F..%2F..%2Fkockers-soft-minimal%2Fstyle.json",
-      "/books/..%2Fstyles%2Fkockers-stardust/style.json",
+      "/books/kockers-lacuna/../style.json",
+      "/books/kockers-lacuna/%2e%2e/style.json",
+      "/books/kockers-lacuna/..%2Fstyle.json",
+      "/books/kockers-lacuna/%2e%2e%2fstyle.json",
+      "/books/kockers-lacuna/..%5Cstyle.json",
+      "/books/kockers-lacuna/kit/..%2Fstyle.json",
+      "/books/kockers-lacuna/kit%2F..%2F..%2Fkockers-soft-minimal%2Fstyle.json",
+      "/books/..%2Fstyles%2Fkockers-lacuna/style.json",
       "/books/%2e%2e/%2e%2e/package.json",
-      "/books/kockers-stardust/%00index.html",
-      "/books/kockers-stardust/%E0%A4%A",
-      "/styles/..%2F..%2Fstyles%2Fkockers-stardust/cover.webp",
+      "/books/kockers-lacuna/%00index.html",
+      "/books/kockers-lacuna/%E0%A4%A",
+      "/styles/..%2F..%2Fstyles%2Fkockers-lacuna/cover.webp",
     ]) {
       const res = await rawGet(escape);
       assert.ok([400, 404].includes(res.status), `${escape}: ${res.status}`);
       assert.doesNotMatch(res.body, /tagline|"version"/, escape);
     }
 
-    assert.equal((await rawGet("/books/kockers-stardust/", "evil.example")).status, 403);
-    assert.equal((await rawGet("/styles/kockers-stardust/cover.webp", "evil.example")).status, 403);
+    assert.equal((await rawGet("/books/kockers-lacuna/", "evil.example")).status, 403);
+    assert.equal((await rawGet("/styles/kockers-lacuna/cover.webp", "evil.example")).status, 403);
   });
 
   it("POST /api/entries and DELETE /api/entries create and remove an entry in temp copy", async () => {

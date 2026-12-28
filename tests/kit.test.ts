@@ -24,10 +24,8 @@ after(() => {
 
 describe("kit registry", () => {
   it("диалог закреплён в окне, иначе showModal прокручивает страницу", () => {
-    for (const id of [STYLE, "kockers-stardust"]) {
-      const css = fs.readFileSync(path.join(REPO_ROOT, "knowledge", "styles", id, "kit", "kockers.css"), "utf8");
-      assert.match(css, /^dialog\.t-dlg \{ position: fixed;/m, id);
-    }
+    const css = fs.readFileSync(path.join(KIT, "kockers.css"), "utf8");
+    assert.match(css, /^dialog\.t-dlg \{ position: fixed;/m);
   });
 
   it("каждый файл реестра существует, зависимости ссылаются на компоненты", () => {

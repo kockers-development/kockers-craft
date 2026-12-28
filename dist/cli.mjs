@@ -3108,6 +3108,8 @@ function initKit(rootDir, opts) {
   if (registry.core.files.length === 0) {
     throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${opts.style}" \u043D\u0435\u0442 \u0432\u0435\u0431-\u043D\u0430\u0431\u043E\u0440\u0430, \u0432\u043E\u0437\u044C\u043C\u0438 --stack android-compose.`);
   }
+  const iconsDir = path6.join(base, "icons");
+  if (opts.icons && !fs6.existsSync(iconsDir)) throw new Error(`\u0423 \u0441\u0442\u0438\u043B\u044F "${opts.style}" \u043D\u0435\u0442 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0445 \u0444\u0430\u0439\u043B\u043E\u0432 \u0438\u043A\u043E\u043D\u043E\u043A, \u0443\u0431\u0435\u0440\u0438 --icons.`);
   const target = insideOf(opts.cwd, opts.dir ?? (opts.stack === "react" ? "src/kockers" : "kockers"));
   const results = [];
   for (const rel of registry.core.files) {
@@ -3120,7 +3122,6 @@ function initKit(rootDir, opts) {
     writeFile(insideOf(target, rel), content, Boolean(opts.force), results, opts.cwd);
   }
   if (opts.icons) {
-    const iconsDir = path6.join(base, "icons");
     for (const f of fs6.readdirSync(iconsDir).filter((n) => n.endsWith(".svg"))) {
       writeFile(insideOf(target, `icons/${f}`), fs6.readFileSync(path6.join(iconsDir, f)), Boolean(opts.force), results, opts.cwd);
     }
