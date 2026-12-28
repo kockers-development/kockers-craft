@@ -7,7 +7,7 @@ platforms: [web, desktop, windows-tauri, browser-ext]
 severity: high
 tags: [recipe, table, sort, tabular-nums, empty-state, scrollbox, kockers-soft-minimal]
 summary: "Таблица .t-table внутри .t-scrollbox: липкая шапка, сортировка кнопкой в th с aria-sort, числа справа и tabular-nums, длинный текст обрезается .trunc, пустое состояние .t-empty вместо пустой таблицы."
-updated: 2026-12-13
+updated: 2026-12-28
 ---
 
 ## Каркас
@@ -34,6 +34,7 @@ React: `craft component add table` → `<Table columns rows rowKey sort onSort e
 
 - Таблица всегда в `.t-scrollbox`, высота ограничена; шапка липкая на `cosmic`.
 - Сортировка — кнопка внутри `th`, состояние в `aria-sort`, шеврон только у активной колонки.
+- Запись, которая без человека не сдвинется, — `<tr data-wait>`: слово состояния `.t-state` жирное, кнопка в `<td class="t-act">` с `data-wait` цветная. Такие строки сверху, цвет получают первые три.
 - Числа и суммы — колонка `num`: по правому краю, `tabular-nums`, единицы в каждой ячейке.
 - Длинный текст — `.trunc` с многоточием в одну строку; полный текст — в деталях строки.
 - Выбранная строка — `aria-selected="true"`; клик по строке открывает детали (шторку), а не переходит.

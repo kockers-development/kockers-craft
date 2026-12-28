@@ -2742,13 +2742,6 @@ svg {
     color 240ms var(--ease);
 }
 
-.scene-ksm-grid {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 16px;
-  min-width: 0;
-}
-
 .scene-ksm-card {
   display: flex;
   flex-direction: column;
@@ -2757,37 +2750,6 @@ svg {
   padding: 20px;
   border-radius: 28px;
   background: var(--scene-surface);
-}
-
-.scene-ksm-title {
-  font-family: var(--scene-display-font);
-  font-size: 24px;
-  line-height: 1.06;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.scene-ksm-pocket {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px;
-  border-radius: 20px;
-  background: var(--scene-raised);
-}
-
-.scene-ksm-input {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding-inline: 16px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--scene-surface);
-  color: var(--scene-fg);
-  outline: none;
 }
 
 .scene-ksm-btn-primary {
@@ -4254,7 +4216,6 @@ svg {
   }
 
   .anti-grid,
-  .scene-ksm-grid,
   .scene-m3-grid {
     grid-template-columns: minmax(0, 1fr);
   }

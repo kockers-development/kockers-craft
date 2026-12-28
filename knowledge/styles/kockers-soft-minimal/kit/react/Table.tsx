@@ -10,6 +10,7 @@ export interface TableColumn<Row> {
   numeric?: boolean;
   truncate?: boolean;
   sortable?: boolean;
+  action?: boolean;
 }
 
 export interface TableProps<Row> {
@@ -17,6 +18,7 @@ export interface TableProps<Row> {
   rows: Row[];
   rowKey: (row: Row) => string;
   selectedKey?: string;
+  rowWaits?: (row: Row) => boolean;
   onRowClick?: (row: Row) => void;
   sort?: { key: string; dir: "ascending" | "descending" };
   onSort?: (key: string) => void;
@@ -24,7 +26,7 @@ export interface TableProps<Row> {
   maxHeight?: number | string;
 }
 
-export function Table<Row>({ columns, rows, rowKey, selectedKey, onRowClick, sort, onSort, empty, maxHeight }: TableProps<Row>) {
+export function Table<Row>({ columns, rows, rowKey, selectedKey, rowWaits, onRowClick, sort, onSort, empty, maxHeight }: TableProps<Row>) {
   if (rows.length === 0 && empty) {
     return <EmptyState icon="inbox" title={empty.title} hint={empty.hint} />;
   }
@@ -51,9 +53,9 @@ export function Table<Row>({ columns, rows, rowKey, selectedKey, onRowClick, sor
           {rows.map((row) => {
             const key = rowKey(row);
             return (
-              <tr key={key} aria-selected={selectedKey === key ? true : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
+              <tr key={key} aria-selected={selectedKey === key ? true : undefined} data-wait={rowWaits?.(row) ? "" : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
                 {columns.map((c) => (
-                  <td key={c.key} className={[c.numeric ? "num" : "", c.truncate ? "trunc" : ""].filter(Boolean).join(" ") || undefined}>
+                  <td key={c.key} className={[c.numeric ? "num" : "", c.truncate ? "trunc" : "", c.action ? "t-act" : ""].filter(Boolean).join(" ") || undefined}>
                     {c.cell(row)}
                   </td>
                 ))}

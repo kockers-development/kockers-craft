@@ -1,0 +1,12 @@
+<div class="t-slider" style="width: 320px; max-width: 100%">
+  <div class="hd"><label class="t-field-label" for="discount">Скидка</label><output for="discount">10 %</output></div>
+  <div class="bar">
+    <button type="button" class="t-btn g ib s32" data-step="-1" aria-label="Скидка: меньше"><i data-icon="minus"></i></button>
+    <span class="rail"><input id="discount" type="range" min="0" max="30" value="10"></span>
+    <button type="button" class="t-btn g ib s32" data-step="1" aria-label="Скидка: больше"><i data-icon="plus"></i></button>
+  </div>
+</div>
+<script>
+  document.getElementById("discount").addEventListener("input", (e) => { document.querySelector('output[for="discount"]').textContent = `${e.target.value} %`; });
+  Kockers.hand();
+</script>

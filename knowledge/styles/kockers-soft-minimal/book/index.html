@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-acc="amber" data-quiet>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kockers Soft Minimal</title><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="kit/fonts/KockersSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/kockers.css">
+<link rel="stylesheet" href="book.css">
+<script>if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<noscript><style>.live, .snd, #theme { display: none !important; }</style></noscript>
+</head>
+<body>
+
+<header class="top">
+  <b>Kockers Soft Minimal</b>
+  <label class="snd"><span>Звук</span><button type="button" class="t-tg" id="sound" role="switch" aria-checked="false" aria-label="Звук"></button></label>
+  <div class="t-seg" id="theme" role="group" aria-label="Тема"><button type="button" data-value="dark" aria-pressed="true"><span class="lbl" data-text="Тёмная">Тёмная</span></button><button type="button" data-value="light" aria-pressed="false"><span class="lbl" data-text="Светлая">Светлая</span></button></div>
+</header>
+
+<main>
+<section class="lead">
+  <h1 class="section-28">Громко только то, что ждёт тебя</h1>
+  <p>Цвет получает дело, которое без тебя не сдвинется: просроченный заказ, вопрос клиента, начатое сообщение. Решишь его, и цвет погаснет. Всё остальное серое, потому что в порядке.</p>
+</section>
+
+<section class="t-card app live" aria-label="Заказы">
+  <div class="work">
+    <div class="head">
+      <h2 class="dialog-22">Заказы</h2>
+      <p class="t-state" id="calm" role="status"></p>
+      <label class="t-field find"><i data-icon="search"></i><span class="sr">Поиск</span><input id="find" type="search" placeholder="Заказ или клиент"></label>
+      <button type="button" class="t-btn" data-open="add"><i data-icon="plus"></i>Новый заказ</button>
+    </div>
+    <div class="t-seg" id="filter" role="group" aria-label="Состояние"></div>
+    <div class="t-scroll" id="scroll" tabindex="-1">
+      <table class="t-table">
+        <thead><tr><th>Заказ</th><th class="who">Клиент</th><th class="due">Срок</th><th class="st">Состояние</th><th class="num sum">Сумма</th><th class="t-act"><span class="sr">Действие</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="t-empty" id="nothing" hidden><b></b><button type="button" class="t-btn" id="clear">Сбросить поиск</button></div>
+    </div>
+  </div>
+  <aside class="talk" aria-label="Выбранный заказ">
+    <div><h3 class="card-18" id="o-what"></h3><p class="dim" id="o-by"></p></div>
+    <div class="t-chat" id="chat" role="log" aria-label="Переписка" tabindex="0"></div>
+    <form class="t-field" id="say"><label class="sr" for="say-text">Сообщение</label><input id="say-text" placeholder="Сообщение" autocomplete="off"><button class="t-btn ib s32" id="send" aria-label="Отправить"><i data-icon="up"></i></button></form>
+  </aside>
+</section>
+
+<div class="panels live">
+  <section class="t-card" aria-labelledby="h-set">
+    <h2 class="dialog-22" id="h-set">Настройки</h2>
+    <div class="t-list">
+      <label class="t-setrow"><span class="tx"><b>Напоминать о сроках</b><span>За день, в 10:00</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Напоминать о сроках"></button></label>
+      <label class="t-setrow"><span class="tx"><b>Писать клиенту</b><span>Когда заказ готов</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Писать клиенту"></button></label>
+      <div class="t-setrow" id="noise"><span class="tx"><b>Звук сообщений</b><span>Короткий сигнал</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Звук сообщений"></button><div class="t-note" data-wait><span>Windows заглушила программу</span><button type="button" class="t-btn s32" data-wait>Включить</button></div></div>
+      <label class="t-setrow"><span class="tx"><b>Не беспокоить ночью</b><span>С 22:00 до 8:00</span></span><button type="button" class="t-tg" role="switch" aria-checked="false" aria-label="Не беспокоить ночью"></button></label>
+    </div>
+    <div class="t-slider end"><div class="hd"><label class="t-field-label" for="loud">Громкость сигнала</label><output for="loud">60 %</output></div><div class="bar"><button type="button" class="t-btn g ib s32" data-step="-1" aria-label="Тише"><i data-icon="minus"></i></button><span class="rail" style="--t-at: .6"><input id="loud" type="range" min="0" max="100" step="5" value="60"></span><button type="button" class="t-btn g ib s32" data-step="1" aria-label="Громче"><i data-icon="plus"></i></button></div></div>
+  </section>
+
+  <section class="t-card" aria-labelledby="h-parts-wait">
+    <h2 class="dialog-22" id="h-parts-wait">Ждут деталей</h2>
+    <div class="t-list" id="parts"></div>
+    <div class="t-empty" id="parts-none"><b>Ничего не ждём</b><span>Здесь появятся заказы, которым не хватает деталей</span></div>
+    <button type="button" class="t-btn" id="parts-add"><i data-icon="plus"></i>Выбрать заказ</button>
+  </section>
+
+  <section class="t-card" aria-labelledby="h-client">
+    <h2 class="dialog-22" id="h-client">Новый клиент</h2>
+    <form class="col" id="client" novalidate>
+      <div class="t-field-wrap"><label class="t-field-label" for="c-name">Имя</label><span class="t-field"><input id="c-name" value="Света Климова" autocomplete="off" aria-describedby="c-name-e"></span><span class="t-field-msg err" id="c-name-e" role="alert"></span></div>
+      <div class="t-field-wrap"><label class="t-field-label" for="c-tel">Телефон</label><span class="t-field err"><input id="c-tel" type="tel" value="+7 916 204-11" autocomplete="off" aria-invalid="true" aria-describedby="c-tel-e"></span><span class="t-field-msg err" id="c-tel-e" role="alert">Не хватает 2 цифр</span></div>
+      <fieldset><legend class="t-field-label">Как сказать, что заказ готов</legend>
+        <label class="t-choice"><input type="radio" name="how" checked><span class="t-rd"></span>Сообщением</label>
+        <label class="t-choice"><input type="radio" name="how"><span class="t-rd"></span>Звонком</label>
+        <label class="t-choice"><input type="radio" name="how"><span class="t-rd"></span>Никак</label>
+      </fieldset>
+      <button class="t-btn s48 end" id="c-save">Сохранить</button>
+    </form>
+  </section>
+
+  <section class="t-card phone" aria-labelledby="h-day">
+    <h2 class="dialog-22" id="h-day">Сегодня</h2>
+    <div class="t-list" id="feed" tabindex="-1"></div>
+    <div class="dock"><div class="t-seg" id="span" role="group" aria-label="Срок"></div><button type="button" class="t-btn ib" data-open="add" aria-label="Новый заказ"><i data-icon="plus"></i></button></div>
+  </section>
+</div>
+
+<section class="t-card live" aria-labelledby="h-stock">
+  <div class="head"><h2 class="dialog-22" id="h-stock">Склад</h2><p class="t-state">Всё в наличии</p></div>
+  <div class="stock" id="stock"></div>
+</section>
+
+<section class="t-card" aria-labelledby="h-hand">
+  <div class="head"><h2 class="dialog-22" id="h-hand">Едет за рукой</h2><label class="only live"><span>Показать медленно</span><button type="button" class="t-tg" id="slow" role="switch" aria-checked="false" aria-label="Показать медленно"></button></label></div>
+  <div class="hands">
+    <div><h3>Ползунок</h3><div class="t-slider"><div class="hd"><label class="t-field-label" for="off">Скидка</label><output for="off">10 %</output></div><div class="bar"><button type="button" class="t-btn g ib s32" data-step="-1" aria-label="Скидка: меньше"><i data-icon="minus"></i></button><span class="rail" style="--t-at: .3333"><input id="off" type="range" min="0" max="30" value="10"></span><button type="button" class="t-btn g ib s32" data-step="1" aria-label="Скидка: больше"><i data-icon="plus"></i></button></div></div><p>Зажатая ручка не прыгает к курсору: растёт на месте и едет за рукой. За краем дорожка тянется и пружинит обратно.</p></div>
+    <div><h3>Переключатель</h3><div class="line"><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Первый"></button><button type="button" class="t-tg" role="switch" aria-checked="false" aria-label="Второй"></button></div><p>Нажми или перетащи. Под пальцем ручка вытягивается в ту сторону, куда поедет.</p></div>
+    <div><h3>Сегмент</h3><div class="t-seg" id="period" role="group" aria-label="Период"><button type="button" data-value="d" aria-pressed="true"><span class="lbl" data-text="День">День</span></button><button type="button" data-value="w" aria-pressed="false"><span class="lbl" data-text="Неделя">Неделя</span></button><button type="button" data-value="m" aria-pressed="false"><span class="lbl" data-text="Месяц">Месяц</span></button></div><p>Плашку можно взять и вести. Выбор меняется, когда её отпустишь.</p></div>
+    <div><h3>Кнопка</h3><div class="line"><button type="button" class="t-btn s48">Зажми меня</button><button type="button" class="t-btn ib s48" aria-label="Позвонить в звонок"><i data-icon="bell"></i></button></div><p>Сжимается за 120 мс, распрямляется за полсекунды с одним перелётом.</p></div>
+  </div>
+</section>
+
+<section class="t-card" aria-labelledby="h-kit">
+  <h2 class="dialog-22" id="h-kit">Компоненты</h2>
+  <div class="set">
+    <div class="w2"><h3>Кнопки</h3><div class="line"><button type="button" class="t-btn" data-wait id="k-save">Сохранить</button><button type="button" class="t-btn">Поделиться</button><button type="button" class="t-btn g">Позже</button><button type="button" class="t-btn" data-open="drop">Удалить</button><button type="button" class="t-btn" disabled>Недоступна</button><button type="button" class="t-btn ib" aria-label="Скопировать" data-tip="Скопировать" data-kbd="Ctrl C"><i data-icon="copy"></i></button></div></div>
+    <div><h3>Размеры</h3><div class="line"><button type="button" class="t-btn s32">32</button><button type="button" class="t-btn">40</button><button type="button" class="t-btn s48">48</button></div></div>
+    <div class="keys"><h3>Клавиши</h3><div class="line"><span class="t-kbds"><kbd class="t-kbd">Ctrl</kbd><kbd class="t-kbd">K</kbd></span><kbd class="t-kbd">Enter</kbd><kbd class="t-kbd">Esc</kbd></div></div>
+    <div><h3>Поле</h3><div class="t-field-wrap"><label class="t-field-label" for="f-mail">Почта</label><span class="t-field"><input id="f-mail" type="email" placeholder="name@example.com" autocomplete="off"></span><span class="t-field-msg">Сюда придёт код для входа</span></div></div>
+    <div><h3>Список с выбором</h3><div class="t-field-wrap"><span class="t-field-label">Порядок</span><div class="t-select" id="sort"><button type="button" class="t-field" aria-label="Порядок"><span class="val">Сначала срочные</span><i data-icon="chevron"></i></button><div class="t-menu" role="listbox" aria-label="Порядок" hidden><div role="option" data-value="due" aria-selected="true">Сначала срочные</div><div role="option" data-value="new" aria-selected="false">Сначала новые</div><div role="option" data-value="sum" aria-selected="false">Сначала дорогие</div></div></div></div></div>
+    <div><h3>Большое поле</h3><div class="t-field area"><textarea aria-label="Заметка" placeholder="Что сказал клиент"></textarea></div></div>
+    <div><h3>Файл</h3><label class="t-dropzone" id="drop-zone"><input type="file" accept="image/*" aria-label="Фото детали"><span class="circ"><i data-icon="image"></i></span><b>Перетащи фото сюда</b><span>или нажми, чтобы выбрать: JPG, PNG до 10 МБ</span></label></div>
+    <div><h3>Флажки</h3><div class="line"><label class="t-choice"><input type="checkbox" checked><span class="t-ck"><i data-icon="check"></i></span>Чек</label><label class="t-choice"><input type="checkbox"><span class="t-ck"><i data-icon="check"></i></span>Гарантия</label></div></div>
+    <div><h3>Метки</h3><div class="line"><span class="t-chip">Вилка</span><span class="t-chip">Колесо <b>2</b></span><span class="t-chip x" id="tag">Срочно<button type="button" aria-label="Убрать метку «Срочно»"><i data-icon="x"></i></button></span></div></div>
+    <div><h3>Состояние</h3><div class="line"><span class="t-status"><i class="t-dot"></i>Сохранено</span><span class="t-status"><i class="t-dot err"></i>Папка пропала</span></div></div>
+    <div><h3>Поверх страницы</h3><div class="line"><button type="button" class="t-btn" data-open="drop">Диалог</button><button type="button" class="t-btn" id="ping">Тост</button></div></div>
+    <div class="w2"><h3>Вкладки</h3><div><div class="t-seg" role="tablist" aria-label="Заказ" id="tabs"><button type="button" role="tab" aria-selected="true" aria-controls="tab-1">Работы</button><button type="button" role="tab" aria-selected="false" aria-controls="tab-2">Детали</button><button type="button" role="tab" aria-selected="false" aria-controls="tab-3">История</button></div><div role="tabpanel" id="tab-1">Разобрать втулку, заменить подшипник, собрать и проверить люфт</div><div role="tabpanel" id="tab-2" hidden>Подшипник 6805, смазка, сальник</div><div role="tabpanel" id="tab-3" hidden>Принят 24 декабря, в работе с 26 декабря</div></div></div>
+    <div class="w2"><h3>Вопросы</h3><div class="t-accordion"><details open><summary>Когда придёт напоминание<i data-icon="chevron"></i></summary><div class="body">За день до срока, в десять утра</div></details><details><summary>Кто видит переписку<i data-icon="chevron"></i></summary><div class="body">Только мастерская и сам клиент</div></details></div></div>
+    <div><h3>Меню</h3><div class="t-menu" role="menu" aria-label="Заказ"><button type="button" role="menuitem"><i data-icon="copy" data-size="14"></i>Скопировать<span class="kb">Ctrl C</span></button><button type="button" role="menuitem"><i data-icon="folder" data-size="14"></i>Убрать в архив</button><hr><button type="button" role="menuitem" class="dg" data-open="drop"><i data-icon="trash" data-size="14"></i>Удалить</button></div></div>
+    <div><h3>Ход работы</h3><div class="col tight"><div class="t-progress" role="progressbar" aria-label="Выгрузка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog"><i style="width: 0"></i></div><div class="between"><span class="dim num" id="prog-t">Выгрузка заказов</span><button type="button" class="t-btn s32" id="run">Начать</button></div></div></div>
+    <div class="w2"><h3>Не вышло</h3><div class="t-note" role="status" data-wait id="fail" tabindex="-1"><span>Копия не создана: пропала связь</span><button type="button" class="t-btn s32" data-wait>Повторить</button></div></div>
+  </div>
+</section>
+
+<section class="t-card" aria-labelledby="h-rules">
+  <h2 class="dialog-22" id="h-rules">Правила</h2>
+  <div class="rules">
+    <div class="pair"><p>Новый заказ никого не задерживает, поэтому его кнопка серая</p>
+      <figure><figcaption>Так</figcaption><div class="line"><span class="t-btn fake" data-wait>Сдвинуть</span><span class="t-btn fake">Новый заказ</span></div></figure>
+      <figure data-no><figcaption>Не так</figcaption><div class="line"><span class="t-btn fake">Сдвинуть</span><span class="t-btn fake" data-wait>Новый заказ</span></div></figure></div>
+    <div class="pair"><p>Включено — значит в порядке. Цвета у переключателей нет</p>
+      <figure><figcaption>Так</figcaption><div class="line"><span class="t-tg fake" aria-checked="true"></span><span class="t-tg fake" aria-checked="true"></span><span class="t-tg fake"></span></div></figure>
+      <figure data-no><figcaption>Не так</figcaption><div class="line"><span class="t-tg fake lit" aria-checked="true"></span><span class="t-tg fake lit" aria-checked="true"></span><span class="t-tg fake"></span></div></figure></div>
+    <div class="pair"><p>Ждут пять заказов, цвет получают первые три. Остальные видно по жирному слову</p>
+      <figure><figcaption>Так</figcaption><ul class="mini"><li data-wait><span class="t-state">Просрочен</span><span class="t-btn s32 fake" data-wait>Сдвинуть</span></li><li data-wait><span class="t-state">Просрочен</span><span class="t-btn s32 fake" data-wait>Сдвинуть</span></li><li data-wait><span class="t-state">Ждёт ответа</span><span class="t-btn s32 fake" data-wait>Ответить</span></li><li data-wait><span class="t-state">Ждёт ответа</span><span class="t-btn s32 fake" data-wait>Ответить</span></li><li data-wait><span class="t-state">Ждёт ответа</span><span class="t-btn s32 fake" data-wait>Ответить</span></li></ul></figure>
+      <figure data-no><figcaption>Не так</figcaption><ul class="mini all"><li><span class="t-state">Просрочен</span><span class="t-btn s32 fake" data-wait>Сдвинуть</span></li><li><span class="t-state">Просрочен</span><span class="t-btn s32 fake" data-wait>Сдвинуть</span></li><li><span class="t-state">Ждёт ответа</span><span class="t-btn s32 fake" data-wait>Ответить</span></li><li><span class="t-state">Ждёт ответа</span><span class="t-btn s32 fake" data-wait>Ответить</span></li><li><span class="t-state">Ждёт ответа</span><span class="t-btn s32 fake" data-wait>Ответить</span></li></ul></figure></div>
+    <div class="pair"><p>На складе никто не ждёт, поэтому там серо. Цвет туда приносят только фотографии</p>
+      <figure><figcaption>Так</figcaption><div class="goods"><div class="t-tile"><b>Камера 29″</b><span class="t-btn s32 fake">В заказ</span></div><div class="t-tile"><b>Педали</b><span class="t-btn s32 fake">В заказ</span></div></div></figure>
+      <figure data-no><figcaption>Не так</figcaption><div class="goods"><div class="t-tile"><b>Камера 29″</b><span class="t-btn s32 fake" data-wait>В заказ</span></div><div class="t-tile"><b>Педали</b><span class="t-btn s32 fake" data-wait>В заказ</span></div></div></figure></div>
+    <div class="pair"><p>Сделанное не празднуют: цвет погас, внизу осталась кнопка «Вернуть»</p>
+      <figure><figcaption>Так</figcaption><div class="t-toast fake">Срок сдвинут<span class="act">Вернуть</span></div></figure>
+      <figure data-no><figcaption>Не так</figcaption><div class="t-toast fake yay">Отлично! Срок успешно сдвинут</div></figure></div>
+  </div>
+</section>
+
+<div class="two">
+<section class="t-card" aria-labelledby="h-voice">
+  <h2 class="dialog-22" id="h-voice">Голос</h2>
+  <div class="voice">
+    <h3>Было</h3><h3>Стало</h3>
+    <p class="dim">Требуется действие</p><p>Света ждёт ответа</p>
+    <p class="dim">Внимание! Срок истёк</p><p>Просрочен на 2 дня</p>
+    <p class="dim">Операция выполнена успешно</p><p>Срок сдвинут на 31 декабря</p>
+    <p class="dim">Уведомлений: 0</p><p>Всё в порядке</p>
+    <p class="dim">Ошибка отправки. Попробуйте позже</p><p>Сообщение не ушло</p>
+  </div>
+</section>
+<section class="t-card" aria-labelledby="h-edge">
+  <h2 class="dialog-22" id="h-edge">Граница</h2>
+  <dl class="edge">
+    <div><dt>Каталог, вишлист, склад</dt><dd>Никто не ждёт, экран серый. Цвет приносят фотографии</dd></div>
+    <div><dt>Чтение и заметки</dt><dd>Цвета нет совсем, пока ты не начнёшь писать</dd></div>
+    <div><dt>Пустой список</dt><dd>Говорит, откуда что возьмётся, и никуда не зовёт</dd></div>
+    <div><dt>Ошибка в поле, удаление</dt><dd>Тоже ждут тебя, но красным: это предупреждение</dd></div>
+    <div><dt>Игра, реклама, афиша</dt><dd>Им нужен другой стиль</dd></div>
+  </dl>
+</section>
+</div>
+
+<section class="t-card" aria-labelledby="h-base">
+  <div class="head"><h2 class="dialog-22" id="h-base">Основа</h2><div class="t-select live" id="acc"><button type="button" class="t-field" aria-label="Цвет ожидания"><span class="val">Янтарь</span><i data-icon="chevron"></i></button><div class="t-menu" role="listbox" aria-label="Цвет ожидания" hidden><div role="option" data-value="amber" aria-selected="true">Янтарь</div><div role="option" data-value="sand" aria-selected="false">Песок</div><div role="option" data-value="cobalt" aria-selected="false">Кобальт</div><div role="option" data-value="gold" aria-selected="false">Золото</div><div role="option" data-value="none" aria-selected="false">Без цвета</div></div></div></div>
+  <div class="base">
+    <div><h3>Цвет</h3><ul class="tones">
+      <li><i style="background: var(--accent)"></i>Ждёт тебя: один цвет на продукт</li>
+      <li><i style="background: var(--fg)"></i>Текст и жирное слово состояния</li>
+      <li><i style="background: var(--on)"></i>Включено</li>
+      <li><i style="background: var(--dim)"></i>Второстепенный текст</li>
+      <li><i style="background: var(--raised)"></i>Поле, карман, обычная кнопка</li>
+      <li><i style="background: var(--cosmic)"></i>Карточка</li>
+      <li><i style="background: var(--ground)"></i>Окно</li></ul></div>
+    <div class="face"><h3>Шрифт</h3><div class="col"><p class="section-28">Заголовок страницы</p><p class="dialog-22">Заголовок экрана</p><p class="card-18">Название заказа</p><p class="body-14">Обычный текст, 14</p><p class="caption-12 dim">Подпись, 12</p><p class="tile-15 num">2 400 ₽, 31 декабря</p></div></div>
+    <div><h3>Размер</h3><dl class="nums"><div><dt>Кнопка</dt><dd>40</dd></div><div><dt>Поле</dt><dd>44</dd></div><div><dt>Под пальцем не меньше</dt><dd>48</dd></div><div><dt>Карточка скруглена на</dt><dd>28</dd></div><div><dt>Блок внутри неё</dt><dd>20</dd></div><div><dt>Между карточками</dt><dd>8</dd></div></dl></div>
+    <div class="code"><h3>Подключение</h3><pre class="mono-code t-selectable" tabindex="0" id="code">&lt;div class="t-setrow" data-wait&gt;
+  &lt;span class="tx"&gt;&lt;b&gt;Замена цепи&lt;/b&gt;
+    &lt;span class="t-state"&gt;Просрочен&lt;/span&gt;&lt;/span&gt;
+  &lt;button class="t-btn s32"
+    data-wait&gt;Сдвинуть&lt;/button&gt;
+&lt;/div&gt;</pre><button type="button" class="t-btn s32 live" id="copy"><i data-icon="copy"></i><span>Скопировать</span></button></div>
+  </div>
+</section>
+</main>
+
+<dialog class="t-dlg" id="drop" aria-labelledby="drop-h"><h2 id="drop-h">Удалить заказ?</h2><p>Переписка с клиентом останется в архиве</p><div class="btns"><button type="button" class="t-btn" data-close autofocus>Оставить</button><button type="button" class="t-btn d" data-close="gone">Удалить</button></div></dialog>
+<dialog class="t-dlg" id="add" aria-labelledby="add-h"><h2 id="add-h">Новый заказ</h2><form class="col" id="add-f" novalidate><div class="t-field-wrap"><label class="t-field-label" for="a-what">Что сделать</label><span class="t-field"><input id="a-what" placeholder="Замена цепи" autocomplete="off"></span></div><div class="t-field-wrap"><label class="t-field-label" for="a-who">Клиент</label><span class="t-field"><input id="a-who" placeholder="Анна Лебедева" autocomplete="off"></span></div><div class="btns"><button type="button" class="t-btn" data-close>Отменить</button><button class="t-btn" id="a-ok">Добавить</button></div></form></dialog>
+<script src="kit/kockers.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<div class="t-seg" role="group" aria-label="Период" data-k-segment>
+  <button type="button" aria-pressed="true" data-value="day"><span class="lbl" data-text="День">День</span></button>
+  <button type="button" aria-pressed="false" data-value="week"><span class="lbl" data-text="Неделя">Неделя</span></button>
+  <button type="button" aria-pressed="false" data-value="month"><span class="lbl" data-text="Месяц">Месяц</span></button>
+</div>
+<script>document.querySelectorAll("[data-k-segment]").forEach((el) => Kockers.segment(el, { onChange: (v) => console.log(v) }));</script>

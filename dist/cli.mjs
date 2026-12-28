@@ -2438,11 +2438,16 @@ var PAGE_AUDIT = String.raw`(async (M) => {
     const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
   };
+  const image = (s) => /^0(px|%)?( |$)/.test(s.backgroundSize) ? "none" : s.backgroundImage;
+  const solid = (s) => {
+    const flat = /^(auto|100%( 100%)?)$/.test(s.backgroundSize) && s.backgroundImage.match(/^linear-gradient\((\w+\([^()]*\)), \1\)$/);
+    return rgba(flat ? flat[1] : s.backgroundColor);
+  };
   const bgOf = (el) => {
     for (let n = el; n; n = n.parentElement) {
-      const c = rgba(cs(n).backgroundColor);
+      const c = solid(cs(n));
       if (c[3] > 0.5) return c;
-      if (cs(n).backgroundImage !== "none") return null;
+      if (image(cs(n)) !== "none") return null;
     }
     return rgba(cs(document.documentElement).backgroundColor)[3] > 0.5 ? rgba(cs(document.documentElement).backgroundColor) : [255, 255, 255, 1];
   };
@@ -2524,9 +2529,9 @@ var PAGE_AUDIT = String.raw`(async (M) => {
       if (n.matches("img, video, canvas, iframe, svg, svg *") || n.shadowRoot?.querySelector("img, video, canvas")) return null;
       const layer = n.contains(el) && painted(n, el, line.x, (line.top + line.bottom) / 2);
       if (layer) return layer;
-      const c = rgba(cs(n).backgroundColor);
+      const c = solid(cs(n));
       if (c[3] * seen > 0.5) return c;
-      if (cs(n).backgroundImage !== "none") return null;
+      if (image(cs(n)) !== "none") return null;
     }
     return stack.length ? bgOf(document.body) : null;
   };
@@ -2576,9 +2581,9 @@ var PAGE_AUDIT = String.raw`(async (M) => {
   const corner = (s, r) => styled && s.borderTopLeftRadius.endsWith("%") ? px(s.borderTopLeftRadius) / 100 * Math.min(r.height, r.width) : px(s.borderTopLeftRadius);
   const fits = (v, radii, half) => radii.some((t) => v >= Math.min(t, half) - 1 && Math.min(v, half) <= Math.min(t, half) + 1);
   const shape = (radii) => radii.map((t) => t >= 999 ? "капсулы" : t + " px").join(" / ");
-  const notBtn = ".t-field, .t-dropzone, .t-tg, .t-chip, .t-seg button, th button, summary, [role=switch], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio]";
+  const notBtn = ".t-field, .t-dropzone, .t-tg, .t-chip, .t-chip button, .t-seg button, th button, summary, [role=switch], [role=tab], [role=option], [role=menuitem], [role=checkbox], [role=radio]";
   for (const el of all("button, [role=button], a.t-btn")) {
-    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover]:has(> button ~ button) > button, .t-chip button"))) continue;
+    if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover]:has(> button ~ button) > button"))) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
     if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && [...el.querySelectorAll("img, video, canvas, svg")].some((n) => n.tagName !== "svg" || n.getBoundingClientRect().height >= 64)))) continue;
@@ -5591,7 +5596,7 @@ function findStrictStyle(rootDir, flags) {
   if (!style) throw new Error(`\u0421\u0442\u0438\u043B\u044C "${styleId}" \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D`);
   return style;
 }
-var PRIMARY_HINT = '\u0410\u043A\u0446\u0435\u043D\u0442 \u043A\u0440\u0430\u0441\u0438\u0442 \u0444\u043E\u043A\u0443\u0441, \u0432\u044B\u0431\u043E\u0440 \u0438 \u043C\u0435\u0442\u043A\u0438; \u0433\u043B\u0430\u0432\u043D\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u043D\u0435\u0439\u0442\u0440\u0430\u043B\u044C\u043D\u043E\u0439. \u0410\u043A\u0446\u0435\u043D\u0442\u043D\u0430\u044F \u0433\u043B\u0430\u0432\u043D\u0430\u044F \u2014 <html data-primary="accent">.';
+var PRIMARY_HINT = '\u0410\u043A\u0446\u0435\u043D\u0442 \u043A\u0440\u0430\u0441\u0438\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u043E, \u0447\u0442\u043E \u0436\u0434\u0451\u0442 \u0447\u0435\u043B\u043E\u0432\u0435\u043A\u0430: \u0441\u0442\u0430\u0432\u044C data-wait \u043D\u0430 \u0437\u0430\u043F\u0438\u0441\u044C \u0438 \u0435\u0451 \u043A\u043D\u043E\u043F\u043A\u0443. \u041D\u0430 \u043F\u0440\u0435\u0436\u043D\u0438\u0445 \u044D\u043A\u0440\u0430\u043D\u0430\u0445 \u0441 t-btn p \u2014 <html data-primary="accent">.';
 function printJson(payload) {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}
 `);

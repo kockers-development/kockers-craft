@@ -7,7 +7,7 @@ platforms: [web, desktop, windows-tauri, browser-ext]
 severity: critical
 tags: [recipe, dialog, form, select, dropzone, buttons, kockers-soft-minimal]
 summary: "Модальное окно .t-dlg.wide: поля .t-field в сетке .form на две колонки, свой .t-select вместо нативного, аккуратный .t-dropzone и строго один ряд кнопок 40 — опасная слева, «Отмена» и главная справа."
-updated: 2026-12-13
+updated: 2026-12-28
 ---
 
 ## Каркас
@@ -25,7 +25,7 @@ updated: 2026-12-13
     <div class="btns">
       <button type="button" class="t-btn d">Удалить</button>
       <button type="button" class="t-btn" data-close>Отмена</button>
-      <button type="button" class="t-btn p">Сохранить</button>
+      <button type="button" class="t-btn">Сохранить</button>
     </div>
   </div>
 </div>
@@ -37,7 +37,8 @@ React: `craft component add dialog field select dropzone button` → `<Dialog wi
 
 - Ширина `wide` (640) для формы из 3+ полей, иначе обычный диалог 440 в одну колонку.
 - `.form` сама раскладывает поля в две колонки и сворачивает в одну на узком экране.
-- Кнопки — один ряд высотой 40: опасная (`d`) прижата влево, «Отмена» и главная (`p`) — вправо, главная последняя.
+- Кнопки — один ряд высотой 40: опасная (`d`) прижата влево, «Отмена» и «Сохранить» — вправо, «Сохранить» последняя.
+- «Сохранить» серая, пока сохранять нечего. Появилась правка — поставь на кнопку `data-wait`, и она загорится. Сохранилось — сними.
 - `Escape` сначала закрывает раскрытый список, потом диалог; `Enter` в поле — главное действие.
 - Удаление из формы закрывает диалог и показывает тост с «Вернуть», а не второй диалог подтверждения.
 - Ошибка поля — `.t-field.err` и текст под полем; кнопку «Сохранить» не блокировать молча.

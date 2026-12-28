@@ -7,11 +7,13 @@
   <div class="btns">
     <button type="button" class="t-btn d">Удалить</button>
     <button type="button" class="t-btn" data-close>Отмена</button>
-    <button type="submit" class="t-btn p" form="edit-form">Сохранить</button>
+    <button type="submit" class="t-btn" form="edit-form">Сохранить</button>
   </div>
 </dialog>
 <script>
   const editDialog = Kockers.dialog(document.getElementById("edit-dialog"));
   document.querySelector("#edit-dialog [data-close]").addEventListener("click", () => editDialog.close());
-  document.getElementById("edit-form").addEventListener("submit", (e) => { e.preventDefault(); editDialog.close(); });
+  const editForm = document.getElementById("edit-form"), save = document.querySelector("#edit-dialog [type=submit]");
+  editForm.addEventListener("input", () => save.toggleAttribute("data-wait", editForm.checkValidity()));
+  editForm.addEventListener("submit", (e) => { e.preventDefault(); save.removeAttribute("data-wait"); editDialog.close(); });
 </script>

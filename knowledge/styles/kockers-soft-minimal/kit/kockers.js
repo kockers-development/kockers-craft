@@ -318,6 +318,173 @@
       if (opts.onChange) opts.onChange(t, on);
     });
   }
+  function segment(el, opts) {
+    opts = opts || {};
+    var all = Array.prototype.slice.call(el.querySelectorAll("[aria-pressed]"));
+    function set(value, quiet) {
+      all.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.value === String(value) ? "true" : "false"); });
+      if (!quiet && opts.onChange) opts.onChange(value);
+    }
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("[aria-pressed]");
+      if (b && el.contains(b) && b.getAttribute("aria-pressed") !== "true") set(b.dataset.value);
+    });
+    return { set: set };
+  }
+
+  var audio, heard = 0;
+  function tone(from, to, life, gain) {
+    if (!sound.on) return;
+    audio = audio || new AudioContext();
+    audio.resume();
+    var t = audio.currentTime + 0.004, o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + life);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + life);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + life + 0.02);
+  }
+  var sound = {
+    on: false,
+    tick: function () { var now = performance.now(); if (now - heard > 32) { heard = now; tone(1500, 1100, 0.02, 0.03); } },
+    tap: function () { tone(340, 210, 0.07, 0.09); },
+    done: function () { tone(620, 390, 0.26, 0.06); }
+  };
+
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
+  var rawValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  function range(input) {
+    var min = input.min === "" ? 0 : +input.min, max = input.max === "" ? 100 : +input.max;
+    return { min: min, max: max, step: input.step === "any" ? 0 : +input.step || 1, at: max > min ? (input.value - min) / (max - min) : 0 };
+  }
+  function slide(input) { input.parentElement.style.setProperty("--t-at", range(input).at); }
+  function put(input, value) {
+    var was = input.value;
+    rawValue.call(input, value);
+    if (input.value === was) return false;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    sound.tick();
+    return true;
+  }
+
+  var GRIPS = {
+    ".t-slider .rail": function (rail, e, buzz) {
+      var input = rail.querySelector("input"), r = range(input), way = rail.clientWidth - 28, was = input.value, from, edge = 0;
+      if (input.matches(":disabled")) return null;
+      e.preventDefault();
+      input.focus({ preventScroll: true });
+      if (Math.abs(rail.style.getPropertyValue("--t-at") - r.at) < 1e-4) from = parseFloat(getComputedStyle(rail).getPropertyValue("--t-at"));
+      else { from = r.at; slide(input); }
+      rail.style.setProperty("--t-hand", from);
+      rail.setAttribute("data-grab", "");
+      return {
+        slop: 1,
+        move: function (dx) {
+          var raw = from + dx / way, at = clamp(raw), over = (raw - at) * way, pull = 10 * (1 - 1 / (1 + Math.abs(over) / 60)), v = r.min + at * (r.max - r.min);
+          rail.style.setProperty("--t-hand", at);
+          rail.style.setProperty("--t-pull-l", (over < 0 ? pull : 0) + "px");
+          rail.style.setProperty("--t-pull-r", (over > 0 ? pull : 0) + "px");
+          if (over && !edge) buzz();
+          edge = over;
+          put(input, r.step ? +(r.min + Math.round((v - r.min) / r.step) * r.step).toFixed(6) : v);
+        },
+        end: function () {
+          rail.removeAttribute("data-grab");
+          rail.style.setProperty("--t-pull-l", "0px");
+          rail.style.setProperty("--t-pull-r", "0px");
+          if (input.value !== was) input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      };
+    },
+    ".t-tg": function (tg) {
+      var on = tg.getAttribute("aria-checked") === "true", at = on ? 1 : 0, reach = 0;
+      return {
+        slop: 3,
+        move: function (dx) { at = clamp((on ? 1 : 0) + dx / 20); reach = Math.max(reach, Math.abs(dx)); tg.style.setProperty("--t-hand", at); tg.setAttribute("data-grab", ""); },
+        end: function (far, lost) { tg.removeAttribute("data-grab"); if (far && !lost && (reach <= 10 || at > 0.5 !== on)) tg.click(); }
+      };
+    },
+    ".t-seg": function (seg, e) {
+      var all = Array.prototype.slice.call(seg.children), was = all.find(function (b) { return b.matches('[aria-pressed="true"], [aria-selected="true"], .on'); });
+      if (!was || !was.contains(e.target) || all.length < 2 || !CSS.supports("anchor-scope", "all")) return { slop: Infinity };
+      var at = all.map(function (b) { return [b.offsetLeft, b.offsetWidth]; }), i = all.indexOf(was), last = at.length - 1, aim = was;
+      return {
+        slop: 2,
+        move: function (dx) {
+          var l = Math.max(at[0][0], Math.min(at[last][0], at[i][0] + dx)), n = 0;
+          while (n < last - 1 && at[n + 1][0] <= l) n += 1;
+          var t = (l - at[n][0]) / (at[n + 1][0] - at[n][0]), w = at[n][1] + t * (at[n + 1][1] - at[n][1]), next = all[t < 0.5 ? n : n + 1];
+          seg.style.setProperty("--t-l", l + "px");
+          seg.style.setProperty("--t-r", seg.clientWidth - l - w + "px");
+          seg.setAttribute("data-grab", "");
+          if (next !== aim) { aim = next; sound.tick(); }
+          all.forEach(function (b) { b.toggleAttribute("data-near", b === aim); });
+        },
+        end: function (far, lost) {
+          seg.removeAttribute("data-grab");
+          all.forEach(function (b) { b.removeAttribute("data-near"); });
+          if (!far || lost || aim === was) return;
+          aim.click();
+          if (seg.contains(document.activeElement)) aim.focus({ preventScroll: true });
+        }
+      };
+    }
+  };
+  var handOn = false, ate = false;
+  function hand() {
+    document.querySelectorAll(".t-slider input").forEach(slide);
+    if (handOn) return;
+    handOn = true;
+    root.setAttribute("data-hand", "");
+    addEventListener("pointerdown", function () { ate = false; }, true);
+    addEventListener("click", function (e) { if (ate && e.isTrusted && e.detail) { ate = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener("input", function (e) { if (e.target.matches(".t-slider input")) slide(e.target); });
+    document.addEventListener("reset", function (e) { setTimeout(function () { e.target.querySelectorAll(".t-slider input").forEach(slide); }); });
+    document.addEventListener("click", function (e) {
+      var step = e.target.closest(".t-slider [data-step]"), seg = e.target.closest(".t-seg > *"), input;
+      if (step) {
+        input = step.closest(".t-slider").querySelector("input");
+        if (input.matches(":disabled")) return;
+        var r = range(input);
+        if (put(input, +((+input.value) + step.dataset.step * (r.step || (r.max - r.min) / 100)).toFixed(6))) input.dispatchEvent(new Event("change", { bubbles: true }));
+      } else if (e.target.closest(".t-tg, .t-choice")) sound.tap();
+      if (seg) {
+        var on = seg.parentElement.querySelector(':scope > :is([aria-pressed="true"], [aria-selected="true"], .on)');
+        if (on !== seg) { sound.tap(); seg.parentElement.toggleAttribute("data-back", Boolean(on) && seg.offsetLeft < on.offsetLeft); }
+      }
+    }, true);
+    document.addEventListener("pointerdown", function (e) {
+      if (e.button || !e.isPrimary || !e.target.closest) return;
+      var kind = Object.keys(GRIPS).find(function (k) { return e.target.closest(k); });
+      var el = kind && e.target.closest(kind);
+      if (!el || el.matches(":disabled")) return;
+      var touch = e.pointerType !== "mouse", buzz = function () { if (touch && navigator.vibrate) navigator.vibrate(8); };
+      var grip = GRIPS[kind](el, e, buzz);
+      if (!grip) return;
+      var off = new AbortController(), x = e.clientX, fresh = touch, far = false;
+      function on(type, fn) { addEventListener(type, function (m) { if (m.pointerId === e.pointerId) fn(m); }, { signal: off.signal }); }
+      if (touch) el.addEventListener("touchmove", function (m) { if (far && m.cancelable) m.preventDefault(); }, { signal: off.signal, passive: false });
+      on("pointermove", function (m) {
+        if (fresh) { fresh = false; x = m.clientX; }
+        var dx = m.clientX - x;
+        if (!far && Math.abs(dx) < grip.slop) return;
+        if (!far) { far = true; el.setPointerCapture(e.pointerId); }
+        grip.move(dx);
+      });
+      function stop(lost) {
+        off.abort();
+        ate = far;
+        if (grip.end) grip.end(far, lost);
+        if (!lost && kind !== ".t-slider .rail") buzz();
+      }
+      on("pointerup", function () { stop(false); });
+      on("pointercancel", function () { stop(true); });
+    });
+  }
+  function quiet() { root.setAttribute("data-quiet", ""); }
+
   function tabs(list, opts) {
     opts = opts || {};
     var all = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
@@ -454,12 +621,12 @@
   }
 
   window.Kockers = {
-    version: 2,
+    version: 3,
     icon: icon, icons: Object.keys(ICONS), mountIcons: mountIcons,
-    keys: keys, theme: theme,
+    keys: keys, theme: theme, hand: hand, quiet: quiet, slide: slide, sound: sound,
     show: show, hide: hide, presets: PRESETS,
     guardScrim: guardScrim, dialog: dialog, toast: toast,
-    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles, photoTint: photoTint,
+    select: select, tabs: tabs, tips: tips, dropzone: dropzone, toggles: toggles, segment: segment, photoTint: photoTint,
     wait: wait, stagger: stagger,
     num: num, plural: plural, ago: ago
   };

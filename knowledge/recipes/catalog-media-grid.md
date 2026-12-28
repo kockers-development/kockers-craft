@@ -6,8 +6,8 @@ domain: design
 platforms: [web, desktop, windows-tauri, browser-ext]
 severity: high
 tags: [recipe, cards, grid, media, catalog, kockers-soft-minimal]
-summary: "Сетка .t-grid (auto-fill, minmax 260, stretch) из .t-card.media: фото 4:3, заголовок и описание по 2 строки, статус чипом .t-chip.ac, футер с ценой и действием прижат к низу."
-updated: 2026-12-13
+summary: "Сетка .t-grid (auto-fill, minmax 260, stretch) из .t-card.media: фото 4:3, заголовок и описание по 2 строки, статус серым чипом .t-chip, футер с ценой и действием прижат к низу."
+updated: 2026-12-28
 ---
 
 ## Каркас
@@ -19,7 +19,7 @@ updated: 2026-12-13
     <div class="bd">
       <h3>Наушники с шумоподавлением</h3>
       <p>Короткое описание, длиннее двух строк обрежется многоточием.</p>
-      <div class="chips"><span class="t-chip ac">Куплено</span></div>
+      <div class="chips"><span class="t-chip">Куплено</span></div>
     </div>
     <div class="ft"><b class="num">24 900 ₽</b><button type="button" class="t-btn s32">Изменить</button></div>
   </article>
@@ -35,7 +35,7 @@ React: `craft component add card chip button` → `<CardGrid><MediaCard image ti
 - Отступы текста и футера от края карточки одинаковые — 24 (8 карточки + 16 внутри).
 - Фото — `object-fit: cover` в рамке 4:3 с радиусом 20; нет фото — та же рамка на `raised` со значком `image`.
 - Цвет карточки — нейтральный или тон из фото (`Kockers.photoTint(card, img)`, React — `<MediaCard tint>`). Выбранную карточку отмечает чип или кнопка на фото, а не заливка акцентом: янтарь на тёмном превращается в грязно-коричневый.
-- Статус — один чип: `.t-chip.ac` для главного состояния, обычный `.t-chip` для остальных.
+- Статус — один серый `.t-chip`: «Куплено» и «Новинка» никого не ждут, цвет сюда приносят фотографии. `.t-chip.ac` и `data-wait` — только у того, что сорвётся сегодня: «Бронь до вечера».
 - Цена и числа — `tabular-nums` (класс `num`).
 - Пустой каталог — `.t-empty` с действием «Добавить», а не пустая сетка.
 

@@ -107,7 +107,7 @@ function findStrictStyle(rootDir: string, flags: Record<string, string | boolean
   return style;
 }
 
-const PRIMARY_HINT = 'Акцент красит фокус, выбор и метки; главная кнопка остаётся нейтральной. Акцентная главная — <html data-primary="accent">.';
+const PRIMARY_HINT = 'Акцент красит только то, что ждёт человека: ставь data-wait на запись и её кнопку. На прежних экранах с t-btn p — <html data-primary="accent">.';
 
 function printJson(payload: unknown): void {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);

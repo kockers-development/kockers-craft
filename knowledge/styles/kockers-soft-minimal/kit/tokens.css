@@ -133,14 +133,17 @@
   --dur-wait: 300ms;
   --dur-page: 320ms;
   --dur-sheet: 440ms;
+  --dur-spring: 500ms;
   --dur-stagger: 40ms;
   --dur-breathe: 1600ms;
   --dur-toast: 6000ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: linear(0, 0.052, 0.176, 0.337, 0.505, 0.663, 0.797, 0.905, 0.984, 1.037, 1.068, 1.082, 1.083, 1.075, 1.063, 1.05, 1.036, 1.023, 1.013, 1.005, 0.999, 0.996, 0.994, 0.993, 0.993, 0.994, 0.995, 0.996, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-sheet-out: cubic-bezier(0.4, 0, 1, 1);
   --ease-ambient: ease-in-out;
   --scale-press: 0.96;
+  --scale-press-round: 0.9;
   --scale-press-soft: 0.98;
   --scale-pop: 0.94;
   --opacity-disabled: 0.55;

@@ -2,7 +2,7 @@
 
 Карточка с фото — `t-card media`: отступ 8, фото `radius-20` (28 − 8, концентрично), текст и футер под ним.
 
-**Разметка.** `<article class="t-card media">` → `<div class="ph"><img src alt></div>`, `<div class="bd"><h3>Название</h3><p>Описание</p><div class="chips"><span class="t-chip ac">Статус</span></div></div>`, `<div class="ft"><b class="num">12 400 ₽</b><button class="t-btn s32">…</button></div>`.
+**Разметка.** `<article class="t-card media">` → `<div class="ph"><img src alt></div>`, `<div class="bd"><h3>Название</h3><p>Описание</p><div class="chips"><span class="t-chip">Статус</span></div></div>`, `<div class="ft"><b class="num">12 400 ₽</b><button class="t-btn s32">…</button></div>`.
 
 - Фото 4:3, `object-fit: cover` — пропорции не искажаются, пустое место не остаётся.
 - Карточки ставятся в сетку `t-grid`: ряд тянется по самой высокой карточке, футер прижат вниз через `margin-top: auto`.

@@ -1,0 +1,31 @@
+<style>
+  :is(html, body):has(.scene) { background: var(--ground); }
+  .scene { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; width: 100%; align-items: stretch; --accent: var(--acc-amber); --accent-ink: var(--acc-amber-ink); }
+  .scene > .t-card { align-content: start; }
+  .scene .top { display: flex; align-items: baseline; gap: 12px; }
+  .scene h2 { margin: 0; }
+  .scene .t-list { gap: 8px; margin: 0 -12px; }
+  @media (max-width: 760px) { .scene { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<div class="scene">
+  <section class="t-card">
+    <div class="top"><h2 class="dialog-22">Заказы</h2><span class="t-state" data-wait>2 заказа ждут тебя</span></div>
+    <div class="t-list">
+      <div class="t-setrow" data-wait><span class="tx"><b>Втулка заднего колеса</b><span class="t-state">Просрочен на 2 дня</span></span><button type="button" class="t-btn s32" data-wait>Сдвинуть</button></div>
+      <div class="t-setrow" data-wait><span class="tx"><b>Замена цепи</b><span class="t-state">Ждёт ответа</span></span><button type="button" class="t-btn s32" data-wait>Ответить</button></div>
+      <div class="t-setrow"><span class="tx"><b>Сборка колеса</b><span class="t-state">В работе</span></span><button type="button" class="t-btn s32">Готово</button></div>
+    </div>
+  </section>
+  <section class="t-card" id="sc-set">
+    <h2 class="dialog-22">Настройки</h2>
+    <div class="t-list">
+      <label class="t-setrow"><span class="tx"><b>Напоминать о сроках</b><span>За день, в 10:00</span></span><button type="button" class="t-tg" role="switch" aria-checked="true" aria-label="Напоминать о сроках"></button></label>
+      <label class="t-setrow"><span class="tx"><b>Не беспокоить ночью</b><span>С 22:00 до 8:00</span></span><button type="button" class="t-tg" role="switch" aria-checked="false" aria-label="Не беспокоить ночью"></button></label>
+    </div>
+    <div class="t-slider"><div class="hd"><label class="t-field-label" for="sc-loud">Громкость сигнала</label><output for="sc-loud">60 %</output></div><div class="bar"><button type="button" class="t-btn g ib s32" data-step="-1" aria-label="Тише"><i data-icon="minus"></i></button><span class="rail" style="--t-at: .6"><input id="sc-loud" type="range" min="0" max="100" step="5" value="60"></span><button type="button" class="t-btn g ib s32" data-step="1" aria-label="Громче"><i data-icon="plus"></i></button></div></div>
+  </section>
+</div>
+<script>
+  Kockers.toggles(document.getElementById("sc-set"));
+  document.getElementById("sc-loud").addEventListener("input", (e) => { document.querySelector('output[for="sc-loud"]').textContent = `${e.target.value} %`; });
+</script>

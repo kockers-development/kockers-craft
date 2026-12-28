@@ -14,13 +14,13 @@
       "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
       "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
       "<script src=\"{dir}/kockers.js\"></script>",
-      "<script>Kockers.keys(); Kockers.theme.follow(); Kockers.tips(); Kockers.mountIcons();</script>"
+      "<script>Kockers.keys(); Kockers.hand(); Kockers.quiet(); Kockers.theme.follow(); Kockers.tips(); Kockers.mountIcons();</script>"
     ],
     "react": [
       "import \"{dir}/tokens.css\";",
       "import \"{dir}/kockers.css\";",
       "import \"{dir}/kockers.js\";",
-      "window.Kockers.keys(); window.Kockers.theme.follow();"
+      "window.Kockers.keys(); window.Kockers.hand(); window.Kockers.quiet(); window.Kockers.theme.follow();"
     ],
     "tailwind": [
       "@import \"tailwindcss\";",
@@ -104,7 +104,7 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Button variant=\"primary\">Сохранить</Button>\n<Button>Отмена</Button>\n<IconButton icon=\"trash\" label=\"Удалить\" kbd={[\"Del\"]} />",
+      "usage": "<Button wait={draft !== \"\"}>Отправить</Button>\n<Button>Отмена</Button>\n<IconButton icon=\"trash\" label=\"Удалить\" kbd={[\"Del\"]} />",
       "compose": {
         "files": [
           "android-compose/KButton.kt"
@@ -166,7 +166,7 @@
         ],
         "peerDependencies": []
       },
-      "usage": "<Chip>Хочу</Chip>\n<Chip tone=\"accent\">Куплено</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>",
+      "usage": "<Chip>Хочу</Chip>\n<Chip tone=\"accent\">Бронь до вечера</Chip>\n<Chip onRemove={() => remove(tag)}>{tag}</Chip>",
       "compose": {
         "files": [
           "android-compose/KChip.kt"
@@ -187,7 +187,7 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<CardGrid>\n  <Card title=\"Заголовок\" footer={<Button variant=\"primary\">Действие</Button>}>Текст</Card>\n</CardGrid>",
+      "usage": "<CardGrid>\n  <Card title=\"Заголовок\" footer={<Button>Действие</Button>}>Текст</Card>\n</CardGrid>",
       "compose": {
         "files": [
           "android-compose/KCard.kt"
@@ -208,7 +208,7 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<CardGrid>\n  <MediaCard image={item.photo} title={item.name} chips={<Chip tone=\"accent\">Хочу</Chip>}\n    footer={<><b className=\"num\">{item.price}</b><Button size=\"sm\">Открыть</Button></>} />\n</CardGrid>"
+      "usage": "<CardGrid>\n  <MediaCard image={item.photo} title={item.name} chips={<Chip>Хочу</Chip>}\n    footer={<><b className=\"num\">{item.price}</b><Button size=\"sm\">Открыть</Button></>} />\n</CardGrid>"
     },
     {
       "name": "summary-card",
@@ -222,7 +222,7 @@
         "registryDeps": [],
         "peerDependencies": []
       },
-      "usage": "<SummaryCard title=\"Итого\" rows={[{ label: \"Желаний\", value: 12 }]}\n  total={{ label: \"Сумма\", value: \"48 900 ₽\" }} action={<Button variant=\"primary\">Поделиться</Button>} />"
+      "usage": "<SummaryCard title=\"Итого\" rows={[{ label: \"Желаний\", value: 12 }]}\n  total={{ label: \"Сумма\", value: \"48 900 ₽\" }} action={<Button>Поделиться</Button>} />"
     },
     {
       "name": "scrollbox",
@@ -312,7 +312,7 @@
           "@base-ui/react"
         ]
       },
-      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Редактировать желание\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button variant=\"primary\">Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Статус\" options={statuses} /></DialogForm>\n</Dialog>",
+      "usage": "<Dialog open={open} onOpenChange={setOpen} title=\"Редактировать желание\" wide\n  actions={<><Button variant=\"danger\">Удалить</Button><Button onClick={() => setOpen(false)}>Отмена</Button><Button wait={changed}>Сохранить</Button></>}>\n  <DialogForm><Field label=\"Название\" /><Select label=\"Статус\" options={statuses} /></DialogForm>\n</Dialog>",
       "compose": {
         "files": [
           "android-compose/KDialog.kt"
@@ -406,6 +406,34 @@
       "usage": "<Status tone=\"ok\">Синхронизировано</Status>"
     },
     {
+      "name": "note",
+      "title": "Note",
+      "docs": "docs/components/Note.md",
+      "html": "html/note.html",
+      "react": {
+        "files": [
+          "react/Note.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Note action=\"Повторить\" onAction={send}>Сообщение не ушло</Note>\n<State wait={late}>{late ? \"Просрочен на 2 дня\" : \"В работе\"}</State>"
+    },
+    {
+      "name": "message",
+      "title": "Message",
+      "docs": "docs/components/Message.md",
+      "html": "html/message.html",
+      "react": {
+        "files": [
+          "react/Message.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": []
+      },
+      "usage": "<Chat label=\"Переписка\">\n  <Message>Можно забрать в субботу?</Message>\n  <Message from=\"me\">Да, с десяти до шести</Message>\n</Chat>"
+    },
+    {
       "name": "menu",
       "title": "Menu",
       "docs": "docs/components/Menu.md",
@@ -425,6 +453,54 @@
         "registryDeps": [],
         "peerDependencies": []
       }
+    },
+    {
+      "name": "slider",
+      "title": "Slider",
+      "docs": "docs/components/Slider.md",
+      "html": "html/slider.html",
+      "react": {
+        "files": [
+          "react/Slider.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Slider label=\"Скидка\" min={0} max={30} value={off} onChange={setOff} format={(v) => `${v} %`} />"
+    },
+    {
+      "name": "segment",
+      "title": "Segment",
+      "docs": "docs/components/Segment.md",
+      "html": "html/segment.html",
+      "react": {
+        "files": [
+          "react/Tabs.tsx"
+        ],
+        "registryDeps": [],
+        "peerDependencies": [
+          "@base-ui/react"
+        ]
+      },
+      "usage": "<Segment label=\"Период\" value={period} onChange={setPeriod} options={[{ value: \"day\", label: \"День\" }, { value: \"week\", label: \"Неделя\" }]} />"
+    },
+    {
+      "name": "checkbox",
+      "title": "Checkbox",
+      "docs": "docs/components/Checkbox.md",
+      "html": "html/checkbox.html",
+      "react": {
+        "files": [
+          "react/Choice.tsx"
+        ],
+        "registryDeps": [
+          "icon"
+        ],
+        "peerDependencies": []
+      },
+      "usage": "<Checkbox checked={bill} onChange={setBill}>Чек</Checkbox>\n<Radio name=\"remind\" defaultChecked>Сообщением</Radio>"
     }
   ]
 }
