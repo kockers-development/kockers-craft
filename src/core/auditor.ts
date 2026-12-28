@@ -185,11 +185,34 @@ const PAGE_AUDIT = String.raw`(async (M) => {
     for (; n && !(el && n.contains(el)); n = n.parentElement) value *= Number(cs(n).opacity);
     return value;
   };
+  const painted = (n, el, x, y) => {
+    for (const side of ["::after", "::before"]) {
+      const s = getComputedStyle(n, side);
+      if (s.content === "none" || s.content === "normal" || s.position !== "absolute" || Number(s.opacity) < 0.5) continue;
+      const c = rgba(s.backgroundColor);
+      if (c[3] <= 0.5) continue;
+      let raised = Number(s.zIndex) < 0;
+      for (let k = el; !raised && k && k !== n; k = k.parentElement) raised = cs(k).position !== "static";
+      if (!raised) continue;
+      let box = n;
+      while (box.parentElement && cs(box).position === "static" && cs(box).transform === "none") box = box.parentElement;
+      const b = box.getBoundingClientRect();
+      const m = s.transform === "none" ? null : new DOMMatrix(s.transform);
+      const left = b.left + px(cs(box).borderLeftWidth) + px(s.left) + px(s.marginLeft) + (m ? m.e : 0);
+      const top = b.top + px(cs(box).borderTopWidth) + px(s.top) + px(s.marginTop) + (m ? m.f : 0);
+      const grow = s.boxSizing === "border-box" ? 0 : 1;
+      const w = px(s.width) + grow * (px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth));
+      const h = px(s.height) + grow * (px(s.paddingTop) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth));
+      if (x >= left && x <= left + w && y >= top && y <= top + h) return c;
+    }
+    return null;
+  };
   let movedAt = -Infinity;
   const layerUnder = (el) => {
     if (opacityOf(el) < 0.1) return null;
+    let line;
     const stackAt = () => {
-      const [line] = lineRects(el, true);
+      [line] = lineRects(el, true);
       const stack = line ? document.elementsFromPoint(line.x, (line.top + line.bottom) / 2) : [];
       return stack.includes(el) ? stack.slice(stack.indexOf(el)) : [];
     };
@@ -203,6 +226,8 @@ const PAGE_AUDIT = String.raw`(async (M) => {
       const seen = opacityOf(n, el);
       if (seen < 0.1) continue;
       if (n.matches("img, video, canvas, iframe, svg, svg *") || n.shadowRoot?.querySelector("img, video, canvas")) return null;
+      const layer = n.contains(el) && painted(n, el, line.x, (line.top + line.bottom) / 2);
+      if (layer) return layer;
       const c = rgba(cs(n).backgroundColor);
       if (c[3] * seen > 0.5) return c;
       if (cs(n).backgroundImage !== "none") return null;
@@ -260,8 +285,8 @@ const PAGE_AUDIT = String.raw`(async (M) => {
     if (ignored(el) || el.matches(notBtn) || el.closest(".t-seg, .t-menu") || (styled && el.matches("[role=menu] *, [popover]:has(> button ~ button) > button, .t-chip button"))) continue;
     const r = el.getBoundingClientRect();
     const s = cs(el);
-    if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && el.querySelector("img, video, canvas")))) continue;
-    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || (s.flexDirection.startsWith("column") && el.children.length >= 2))) continue;
+    if (styled && ((el.style.height && s.position === "absolute") || (r.height >= 64 && [...el.querySelectorAll("img, video, canvas, svg")].some((n) => n.tagName !== "svg" || n.getBoundingClientRect().height >= 64)))) continue;
+    if (r.height >= 64 && (el.querySelector("h1, h2, h3, h4, h5, h6, p") || ((s.flexDirection.startsWith("column") || (styled && /grid/.test(s.display))) && el.children.length >= 2))) continue;
     const { sizes, radii } = M.button;
     if (sizes.length && r.height > Math.max(...sizes) + 2) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px — текст переносится или кнопка раздута", "Кнопка " + sizes.join("/") + " с white-space: nowrap; длинную подпись сократи");
     else if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-buttons", "error", el, "высота " + Math.round(r.height) + " px вне " + sizes.join("/"), fix("Используй .t-btn и модификаторы s32 / s48", "Возьми кнопку из набора стиля"));
@@ -285,7 +310,8 @@ const PAGE_AUDIT = String.raw`(async (M) => {
     const r = el.getBoundingClientRect();
     const s = cs(el);
     const { sizes } = M.chip;
-    if (sizes.length && !near(r.height, sizes, 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(r.height) + " px" + fix("", " вне " + sizes.join("/")), fix("Чип 28 (или 22 в плотных местах): .t-chip", "Возьми чип из набора стиля"));
+    const tall = s.transform === "none" ? r.height : el.offsetHeight;
+    if (sizes.length && !near(tall, sizes, 2)) add("dom-style-chips", "error", el, "высота чипа " + Math.round(tall) + " px" + fix("", " вне " + sizes.join("/")), fix("Чип 28 (или 22 в плотных местах): .t-chip", "Возьми чип из набора стиля"));
     if (!styled && Number(s.fontWeight) < 500) add("dom-style-chips", "error", el, "font-weight " + s.fontWeight, "Чипы — 500 или 700");
   }
 
