@@ -1,0 +1,6 @@
+<div class="l-step" role="group" aria-label="Копий" id="copies" style="width: 180px">
+  <button type="button" class="l-btn icon" aria-label="Меньше"><i data-icon="minus"></i></button>
+  <output>3</output>
+  <button type="button" class="l-btn icon" aria-label="Больше"><i data-icon="plus"></i></button>
+</div>
+<script>{ const box = document.getElementById("copies"), out = box.querySelector("output"), keys = box.querySelectorAll("button"); keys.forEach((b, i) => { b.onclick = () => { const n = +out.value + (i ? 1 : -1); out.value = n; keys[0].disabled = n <= 1; keys[1].disabled = n >= 9; }; }); }</script>

@@ -1,0 +1,20 @@
+<style>
+  .scene { display: grid; grid-template-columns: 180px minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px 28px; width: 100%; align-items: start; }
+  .scene > div { display: grid; gap: 16px; min-width: 0; }
+  .scene .l-bar { width: 120px; }
+  @media (max-width: 900px) { .scene { grid-template-columns: minmax(0, 1fr); } .scene .l-bar { display: none; } }
+</style>
+<div class="scene">
+  <fieldset class="l-nav"><legend class="l-sr">Показать</legend><label><input type="radio" name="sc-v" checked><span>Все</span><span>5</span></label><label><input type="radio" name="sc-v"><span>Загружаются</span><span>1</span></label><label><input type="radio" name="sc-v"><span>Готовые</span><span>4</span></label><i></i></fieldset>
+  <ul class="l-list">
+    <li class="l-row"><label class="l-hit"><input type="radio" name="sc-f" checked><span class="l-sr">Вебинар</span></label><i data-icon="video"></i><span class="l-text"><b>Вебинар, 14 декабря.mp4</b><small>11 МБ/с, осталось 39 с</small></span><span class="l-bar" role="progressbar" aria-label="Скачано" aria-valuenow="64" style="--p: 64%"></span><button type="button" class="l-btn icon small" aria-label="Пауза"><i data-icon="pause"></i></button></li>
+    <li class="l-row"><label class="l-hit"><input type="radio" name="sc-f"><span class="l-sr">Карелия</span></label><i data-icon="video"></i><span class="l-text"><b>Карелия, июль.mov</b><small>Сегодня, 11:20</small></span><button type="button" class="l-btn icon small" aria-label="Показать в папке"><i data-icon="folder"></i></button></li>
+    <li class="l-row"><label class="l-hit"><input type="radio" name="sc-f"><span class="l-sr">Подкаст</span></label><i data-icon="sound"></i><span class="l-text"><b>Подкаст, выпуск 112.mp3</b><small>Вчера, 19:05</small></span><button type="button" class="l-btn icon small" aria-label="Показать в папке"><i data-icon="folder"></i></button></li>
+  </ul>
+  <div>
+    <fieldset class="l-seg" style="--n: 3"><legend class="l-sr">Качество</legend><label><input type="radio" name="sc-q"><span>720</span></label><label><input type="radio" name="sc-q" checked><span>1080</span></label><label><input type="radio" name="sc-q"><span>4K</span></label><i></i></fieldset>
+    <label class="l-set"><span>Субтитры</span><span class="l-switch"><input type="checkbox" role="switch" checked><i></i></span></label>
+    <span class="l-range"><input type="range" value="70" aria-label="Предел скорости"></span>
+    <div class="l-acts"><button type="button" class="l-btn main">Скачать</button><button type="button" class="l-btn">Удалить</button></div>
+  </div>
+</div>

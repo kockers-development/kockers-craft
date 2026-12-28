@@ -564,7 +564,7 @@ function checkUiLines(
       HARD_SHADOW_RE.lastIndex = 0;
       let shMatch: RegExpExecArray | null;
       while ((shMatch = HARD_SHADOW_RE.exec(clean)) !== null) {
-        const val = shMatch[2];
+        const val = styleId === "kockers-lacuna" ? shMatch[2].replace(/\binset\s[^,]*/g, "") : shMatch[2];
         const offsetMatch = val.match(
           /(-?\d+(?:\.\d+)?)px\s+(-?\d+(?:\.\d+)?)px\s+0(?:px)?(?:\s|$|[^\d.])/,
         );
@@ -629,6 +629,7 @@ function checkUiLines(
     const selectRe = /<select(?:\s|>|\/)/gi;
     let m: RegExpExecArray | null;
     while ((m = selectRe.exec(strippedContent)) !== null) {
+      if (styleId === "kockers-lacuna" && /^<select\b[^<]*?\bclass(?:Name)?\s*=\s*["'{][^<]{0,200}?\bl-select\b/i.test(strippedContent.slice(m.index, m.index + 500))) continue;
       const lineNum = lineNumberAt(strippedContent, m.index);
       issues.push({
         ruleId: "no-native-pickers",
@@ -783,6 +784,8 @@ const RADIUS_SCALE = new Set([0, 6, 12, 16, 20, 28, 999]);
 const STREET_RADIUS_SCALE = new Set([0, 20, 24, 28, 999]);
 const RADIUS_TOKENS: Record<string, number> = { kbd: 6, mini: 12, tile: 16, pocket: 20, block: 20, card: 28, sheet: 28, control: 999, full: 999 };
 const STREET_RADIUS_TOKENS: Record<string, number> = { block: 20, card: 24, sheet: 28, control: 999, full: 999 };
+const LACUNA_RADIUS_SCALE = new Set([0, 5, 8, 12, 999]);
+const LACUNA_RADIUS_TOKENS: Record<string, number> = { "5": 5, "8": 8, "12": 12 };
 const CSS_BODY_RE = /\{([^{}]*)\}/g;
 const INPUT_SELECTOR_RE = /(?:^|[\s,>+~(])input\b(?![\w-])|\.[\w-]*(?:input|field|search)\b(?![\w-])/i;
 const NON_TEXT_INPUT_RE = /type\s*=\s*["']?(?:checkbox|radio|range|color|file|submit|button)|label|wrap/i;
@@ -822,9 +825,10 @@ function declarations(body: string): [string, string][] {
 
 function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean, issues: CheckIssue[], styleId?: string): void {
   const isStreet = styleId === "kockers-premium-street";
-  const scale = isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
-  const scaleLabel = isStreet ? "0, 20, 24, 28, 999" : "0, 6, 12, 16, 20, 28, 999";
-  const tokenMap = isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
+  const isLacuna = styleId === "kockers-lacuna";
+  const scale = isLacuna ? LACUNA_RADIUS_SCALE : isStreet ? STREET_RADIUS_SCALE : RADIUS_SCALE;
+  const scaleLabel = [...scale].join(", ");
+  const tokenMap = isLacuna ? LACUNA_RADIUS_TOKENS : isStreet ? STREET_RADIUS_TOKENS : RADIUS_TOKENS;
   const lines = stripped.split(/\r?\n/);
   const push = (ruleId: string, entryId: string, severity: CheckIssue["severity"], index: number, message: string, suggestion: string) => {
     const line = lineNumberAt(stripped, index);
@@ -851,7 +855,10 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
       }
     }
 
-    if (isInput && ((radius >= 0 && radius < 20) || (!isStreet && border))) {
+    const isWall = isLacuna && border !== undefined && border[1].includes("var(--wall)");
+    if (isLacuna && isInput && radius > 8) {
+      push("input-not-pill", "principles/typography-and-form-rhythm", "error", at, `Поле ввода со скруглением ${radius}px вместо гнезда`, "Используй .l-input: высота var(--h), border-radius 8px, фон var(--slot) со стенкой");
+    } else if (!isLacuna && isInput && ((radius >= 0 && radius < 20) || (!isStreet && border))) {
       push(
         "input-not-pill",
         "principles/typography-and-form-rhythm",
@@ -860,7 +867,7 @@ function checkStyleRules(stripped: string, fileLabel: string, isMarkup: boolean,
         !isStreet && border ? `Поле ввода с рамкой (border: ${border[1]}) вместо фона raised` : `Поле ввода со скруглением ${radius}px вместо капсулы`,
         isStreet ? "Используй .t-field / .input-street: border-radius 999px для однострочных полей и 24px для textarea" : "Используй .t-field: высота 44, border-radius 999px, фон var(--raised), без рамки",
       );
-    } else if (!isStreet && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
+    } else if (!isStreet && !isWall && border && radius >= 12 && !/:focus/.test(selector) && !(radius >= 999 && [1, 2].includes(decls.filter(([p, v]) => /^border-(?:top|right|bottom|left)-color$/.test(p) && v === "transparent").length))) {
       push("card-colored-border", "anti-patterns/side-border-on-rounded-card", "error", at, `Видимая рамка (border: ${border[1]}) на скруглённом блоке ${radius}px`, "Убери рамку: отдели блок тоном поверхности (surface/raised), как .t-card");
     }
 

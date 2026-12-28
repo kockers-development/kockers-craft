@@ -1,0 +1,33 @@
+{
+  "style": "kockers-lacuna",
+  "core": {
+    "files": ["tokens.css", "kockers.css", "kockers.js", "tailwind.css", "fonts/Rubik.woff2", "fonts/Rubik-OFL.txt"],
+    "html": [
+      "<link rel=\"stylesheet\" href=\"{dir}/tokens.css\">",
+      "<link rel=\"stylesheet\" href=\"{dir}/kockers.css\">",
+      "<script src=\"{dir}/kockers.js\"></script>"
+    ],
+    "react": [],
+    "tailwind": ["@import \"tailwindcss\";", "@import \"{dir}/tailwind.css\";", "@import \"{dir}/kockers.css\";"]
+  },
+  "components": [
+    {"name": "button", "title": "Button", "html": "html/button.html", "docs": "docs/components/Button.md", "usage": "<button class=\"l-btn main\">Сохранить</button>"},
+    {"name": "segment", "title": "Segment", "html": "html/segment.html", "docs": "docs/components/Segment.md", "usage": "<fieldset class=\"l-seg\" style=\"--n: 3\">…<i></i></fieldset>"},
+    {"name": "nav", "title": "Nav", "html": "html/nav.html", "docs": "docs/components/Nav.md", "usage": "<fieldset class=\"l-nav\">…<i></i></fieldset>"},
+    {"name": "toggle", "title": "Toggle", "html": "html/toggle.html", "docs": "docs/components/Toggle.md", "usage": "<span class=\"l-switch\"><input type=\"checkbox\" role=\"switch\"><i></i></span>"},
+    {"name": "choice", "title": "Choice", "html": "html/choice.html", "docs": "docs/components/Choice.md", "usage": "<label class=\"l-check\"><input type=\"checkbox\">Обложка</label>"},
+    {"name": "select", "title": "Select", "html": "html/select.html", "docs": "docs/components/Select.md", "usage": "<select class=\"l-select\">…</select>"},
+    {"name": "menu", "title": "Menu", "html": "html/menu.html", "docs": "docs/components/Menu.md", "usage": "<button class=\"l-btn\" popovertarget=\"menu\">Действия</button>\n<div class=\"l-menu\" popover id=\"menu\">…</div>"},
+    {"name": "range", "title": "Range", "html": "html/range.html", "docs": "docs/components/Range.md", "usage": "<span class=\"l-range\"><input type=\"range\" aria-label=\"Громкость\"></span>"},
+    {"name": "stepper", "title": "Stepper", "html": "html/stepper.html", "docs": "docs/components/Stepper.md", "usage": "<div class=\"l-step\"><button>…</button><output>3</output><button>…</button></div>"},
+    {"name": "slots", "title": "Slots", "html": "html/slots.html", "docs": "docs/components/Slots.md", "usage": "<fieldset class=\"l-slots\">\n  <label class=\"l-cell\"><input type=\"radio\" name=\"time\">10:00</label>\n</fieldset>"},
+    {"name": "field", "title": "Field", "html": "html/field.html", "docs": "docs/components/Field.md", "usage": "<div class=\"l-field\"><label for=\"name\">Название</label><input class=\"l-input\" id=\"name\"></div>"},
+    {"name": "list", "title": "List", "html": "html/list.html", "docs": "docs/components/List.md", "usage": "<li class=\"l-row\"><label class=\"l-hit\"><input type=\"radio\" name=\"file\"></label>…</li>"},
+    {"name": "progress", "title": "Progress", "html": "html/progress.html", "docs": "docs/components/Progress.md", "usage": "<span class=\"l-bar\" role=\"progressbar\" aria-valuenow=\"62\" style=\"--p: 62%\"></span>"},
+    {"name": "status", "title": "Status", "html": "html/status.html", "docs": "docs/components/Status.md", "usage": "<span class=\"l-tag live\">Идёт запись</span>"},
+    {"name": "setting", "title": "Setting", "html": "html/setting.html", "docs": "docs/components/Setting.md", "usage": "<label class=\"l-set\"><span>Уведомления</span><span class=\"l-switch\">…</span></label>"},
+    {"name": "dialog", "title": "Dialog", "html": "html/dialog.html", "docs": "docs/components/Dialog.md", "usage": "<dialog class=\"l-dialog\" closedby=\"any\"><form method=\"dialog\">…</form></dialog>"},
+    {"name": "toast", "title": "Toast", "html": "html/toast.html", "docs": "docs/components/Toast.md", "usage": "Kockers.toast(\"Файл удалён\", { action: \"Вернуть\", onAction: restore });"},
+    {"name": "tooltip", "title": "Tooltip", "html": "html/tooltip.html", "docs": "docs/components/Tooltip.md", "usage": "<button class=\"l-btn icon\" aria-label=\"Копировать\" data-tip=\"Копировать\">…</button>"}
+  ]
+}

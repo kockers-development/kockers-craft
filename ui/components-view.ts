@@ -35,7 +35,7 @@ const OVERLAY_EXTRAS: Record<string, { needs: RegExp; before?: string; after?: s
     before: '<button type="button" class="t-btn p" onclick="Kockers.show(document.getElementById(\'details-sheet\'), \'sheet\')">Открыть шторку</button>',
   },
   toast: {
-    needs: /Kockers\.toast|t-toast/,
+    needs: /^<script>Kockers\.toast|t-toast/,
     before:
       '<button type="button" class="t-btn p" onclick="Kockers.toast(\'Изменения сохранены\', { action: \'Вернуть\' })">Показать тост</button>',
   },
@@ -67,7 +67,7 @@ function frameDoc(
     extra?.before ?? "",
     html,
     extra?.after ?? "",
-    "<script>Kockers.mountIcons();Kockers.tips();</script></body></html>",
+    "<script>Kockers.mountIcons();Kockers.tips?.();</script></body></html>",
   ].join("\n");
 }
 
@@ -89,7 +89,8 @@ function fitFrame(frame: HTMLIFrameElement, name: string): void {
     const prev = frame.style.height;
     frame.style.height = "0px";
     const bodyH = doc.body.scrollHeight + 8;
-    const next = `${Math.min(Math.max(doc.documentElement.scrollHeight, bodyH, MENU_ROOM[name] ?? 0, 96), name === "scene" ? 1200 : 560)}px`;
+    const room = doc.querySelector("dialog, [popover]") ? 240 : (MENU_ROOM[name] ?? 0);
+    const next = `${Math.min(Math.max(doc.documentElement.scrollHeight, bodyH, room, 96), name === "scene" ? 1200 : 560)}px`;
     if (next !== prev) frame.style.height = next;
     else frame.style.height = prev;
   };

@@ -1,0 +1,48 @@
+@import "./tokens.css";
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-slot: var(--slot);
+  --color-wall: var(--wall);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-raised: var(--raised);
+  --color-raised-ink: var(--raised-ink);
+  --color-live: var(--live);
+  --color-live-ink: var(--live-ink);
+  --color-danger: var(--danger);
+  --color-danger-key: var(--danger-key);
+  --color-danger-ink: var(--danger-ink);
+  --color-ok: var(--ok);
+
+  --radius-key: 5px;
+  --radius-slot: 8px;
+  --radius-mini: 12px;
+
+  --font-sans: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+
+  --ease-go: cubic-bezier(0.3, 0, 0.1, 1);
+
+  --text-title-40: 40px;
+  --text-title-40--line-height: 1.1;
+  --text-title-40--font-weight: 600;
+  --text-title-40--letter-spacing: -0.015em;
+  --text-title-20: 20px;
+  --text-title-20--line-height: 1.25;
+  --text-title-20--font-weight: 600;
+  --text-strong-15: 15px;
+  --text-strong-15--line-height: 1.45;
+  --text-strong-15--font-weight: 500;
+  --text-text-15: 15px;
+  --text-text-15--line-height: 1.45;
+  --text-text-15--font-weight: 400;
+  --text-label-13: 13px;
+  --text-label-13--line-height: 1.45;
+  --text-label-13--font-weight: 500;
+}

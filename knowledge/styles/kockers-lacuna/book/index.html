@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kockers Lacuna</title><link rel="icon" href="data:,">
+<link rel="preload" href="kit/fonts/Rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/kockers.css">
+<link rel="stylesheet" href="book.css">
+<script>if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<noscript><style>#app, #climate, #visit { display: none; }</style></noscript>
+</head>
+<body>
+
+<header class="top">
+  <b>Kockers Lacuna</b>
+  <label class="l-check"><input type="checkbox" id="sound">Звук</label>
+  <fieldset class="l-seg" id="theme" style="--n:2"><legend class="l-sr">Тема</legend>
+    <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
+    <label><input type="radio" name="theme" value="light"><span>Светлая</span></label><i></i>
+  </fieldset>
+</header>
+
+<main>
+<section class="lead">
+  <h1>Всё, что нажимается, сидит в&nbsp;гнезде</h1>
+  <p>Светлая клавиша — это выбранное или главное действие на экране. Текст, снимки и цифры лежат ровно, их не спутать с кнопками.</p>
+</section>
+
+<section class="desk" aria-labelledby="h-app">
+  <h2 id="h-app" class="l-sr">Программа для компьютера</h2>
+  <div class="win" id="app">
+    <div class="cap"><span>Загрузки</span><span class="sys" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg><svg viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z"/></svg><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></span></div>
+    <aside class="side">
+      <fieldset class="l-nav" id="filter"><legend class="l-sr">Показать</legend></fieldset>
+      <div class="disk"><span class="l-bar" data-idle style="--p:77%"></span><span>Свободно 214 ГБ из 931</span></div>
+    </aside>
+    <div class="work">
+      <form class="bar" id="add" novalidate>
+        <div class="l-field"><label class="l-sr" for="url">Ссылка</label><input class="l-input" id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" aria-describedby="url-e"></div>
+        <fieldset class="l-seg" style="--n:2"><legend class="l-sr">Что скачать</legend><label><input type="radio" name="kind" value="video" checked><span>Видео</span></label><label><input type="radio" name="kind" value="sound"><span>Звук</span></label><i></i></fieldset>
+        <button class="l-btn main"><i data-icon="down"></i>Скачать</button>
+        <p class="l-error" id="url-e" hidden><i data-icon="alert"></i>Нужна полная ссылка, например https://example.com/video</p>
+      </form>
+      <ul class="l-list files" id="files" aria-label="Файлы"></ul>
+    </div>
+    <aside class="info" id="info" aria-label="О файле"></aside>
+  </div>
+</section>
+
+<section class="desk phones" aria-labelledby="h-phone">
+  <h2 id="h-phone" class="l-sr">На телефоне</h2>
+  <div class="phone" data-touch id="climate">
+    <div class="p-top"><h3>Гостиная</h3><button class="l-btn main icon" id="power" type="button" aria-pressed="true" aria-label="Кондиционер"><i data-icon="power"></i></button></div>
+    <div class="deg"><output id="deg">22,5°</output><span class="l-tag live" id="state">Охлаждает, сейчас 24,1°</span></div>
+    <div class="turn"><button class="l-btn" type="button" data-deg="-0.5" aria-label="Холоднее"><i data-icon="minus"></i></button><button class="l-btn" type="button" data-deg="0.5" aria-label="Теплее"><i data-icon="plus"></i></button></div>
+    <fieldset class="l-seg modes" id="mode" style="--n:3"><legend>Режим</legend>
+      <label><input type="radio" name="mode" value="cool" checked><i data-icon="snow"></i><span>Холод</span></label><label><input type="radio" name="mode" value="heat"><i data-icon="flame"></i><span>Тепло</span></label><label><input type="radio" name="mode" value="fan"><i data-icon="wind"></i><span>Обдув</span></label><i></i></fieldset>
+    <fieldset class="l-seg fan" style="--n:5"><legend>Скорость</legend><label><input type="radio" name="fan"><span>1</span></label><label><input type="radio" name="fan" checked><span>2</span></label><label><input type="radio" name="fan"><span>3</span></label><label><input type="radio" name="fan"><span>4</span></label><label><input type="radio" name="fan"><span>5</span></label><i></i></fieldset>
+    <label class="l-set"><span>Ночной режим<small>С 23:00 до 7:00, тише и на градус теплее</small></span><span class="l-switch"><input type="checkbox" role="switch" checked><i></i></span></label>
+  </div>
+
+  <div class="phone" data-touch id="visit">
+    <div class="p-top"><h3>Стрижка</h3></div>
+    <p class="who">Мастер Алина, 45 минут, 1 800 ₽</p>
+    <fieldset class="l-seg days" id="days" style="--n:5"><legend>Январь</legend></fieldset>
+    <fieldset class="l-slots" id="times"><legend>Время</legend></fieldset>
+    <div class="p-end"><button class="l-btn main wide" type="button" id="book"></button></div>
+  </div>
+
+  <div class="phone" data-touch id="prefs">
+    <div class="p-top"><h3>Настройки</h3></div>
+    <label class="l-set"><span>Уведомления</span><span class="l-switch"><input type="checkbox" role="switch" checked><i></i></span></label>
+    <label class="l-set"><span>Копия по ночам<small>Последняя сегодня в 3:12</small></span><span class="l-switch"><input type="checkbox" role="switch" checked><i></i></span></label>
+    <label class="l-set"><span>Мобильный интернет<small>Копия пойдёт и без Wi-Fi</small></span><span class="l-switch"><input type="checkbox" role="switch"><i></i></span></label>
+    <div class="l-set"><label for="lang">Язык</label><select class="l-select" id="lang"><option>Русский</option><option>English</option><option>Deutsch</option><option>Қазақша</option></select></div>
+    <div class="line"><label for="size">Размер текста</label><span class="l-range"><input type="range" id="size" min="13" max="19" value="15"></span></div>
+    <p class="demo" id="demo">Так будет выглядеть текст в сообщениях</p>
+    <div class="p-end"><button class="l-btn wide" type="button" data-open="leave">Выйти из аккаунта</button></div>
+  </div>
+</section>
+
+<section class="parts" aria-labelledby="h-parts">
+  <h2 id="h-parts">Компоненты</h2>
+  <div class="grid">
+    <div class="w3"><h3>Кнопки</h3><div class="row">
+      <button class="l-btn main" type="button">Сохранить</button><button class="l-btn" type="button">Отложить</button><button class="l-btn" type="button"><i data-icon="folder"></i>Открыть папку</button><button class="l-btn live" type="button" id="rec"><i data-icon="pause"></i><span>Остановить запись</span></button><button class="l-btn bad" type="button" data-open="drop">Удалить</button><button class="l-btn" type="button" disabled>Недоступна</button>
+      <button class="l-btn icon" type="button" aria-label="Копировать" data-tip="Копировать"><i data-icon="copy"></i></button><button class="l-btn small" type="button">Маленькая</button></div></div>
+    <div><h3>Сегмент</h3><fieldset class="l-seg" style="--n:3"><legend class="l-sr">Период</legend><label><input type="radio" name="per"><span>День</span></label><label><input type="radio" name="per" checked><span>Неделя</span></label><label><input type="radio" name="per"><span>Месяц</span></label><i></i></fieldset></div>
+    <div><h3>Переключатель</h3><div class="row"><label class="l-check"><span class="l-switch"><input type="checkbox" role="switch" checked><i></i></span>Включён</label><label class="l-check"><span class="l-switch"><input type="checkbox" role="switch"><i></i></span>Выключен</label></div></div>
+    <div><h3>Список с выбором</h3><select class="l-select" aria-label="Порядок"><option>Сначала новые</option><option>Сначала старые</option><option>По размеру</option></select></div>
+    <div><h3>Флажки</h3><label class="l-check"><input type="checkbox" checked>Субтитры</label><label class="l-check"><input type="checkbox">Обложка</label></div>
+    <div><h3>Один из нескольких</h3><label class="l-check"><input type="radio" name="one" checked>В эту папку</label><label class="l-check"><input type="radio" name="one">Спрашивать каждый раз</label></div>
+    <div><h3>Меню</h3><button class="l-btn" type="button" popovertarget="menu" style="anchor-name:--menu">Действия<i data-icon="more"></i></button>
+      <div class="l-menu" popover id="menu" style="position-anchor:--menu"><button type="button"><i data-icon="copy"></i>Копировать ссылку</button><button type="button"><i data-icon="folder"></i>Показать в папке</button><button type="button" class="bad" data-open="drop"><i data-icon="trash"></i>Удалить</button></div></div>
+    <div><h3>Ползунок</h3><span class="l-range"><input type="range" min="0" max="100" value="64" aria-label="Громкость"></span></div>
+    <div><h3>Шаги</h3><div class="l-step" role="group" aria-label="Копий" data-step style="max-width:180px"><button class="l-btn icon" type="button" aria-label="Меньше"><i data-icon="minus"></i></button><output>3</output><button class="l-btn icon" type="button" aria-label="Больше"><i data-icon="plus"></i></button></div></div>
+    <div><h3>Ход работы</h3><div class="bars"><span class="l-bar" role="progressbar" aria-label="Идёт" aria-valuenow="62" style="--p:62%"></span><span class="l-tag live">Идёт</span><span class="l-bar" role="progressbar" aria-label="Пауза" aria-valuenow="38" data-idle style="--p:38%"></span><span class="l-tag">Пауза</span></div></div>
+    <div class="l-field"><label for="f1">Название</label><input class="l-input" id="f1" value="Лекции, осень"></div>
+    <div class="l-field"><label for="f2">Почта</label><input class="l-input" id="f2" type="email" placeholder="name@example.com"></div>
+    <div class="l-field"><label for="f3">Телефон</label><input class="l-input" id="f3" inputmode="tel" value="+7 912 440" aria-invalid="true" aria-describedby="f3e"><p class="l-error" id="f3e"><i data-icon="alert"></i>Не хватает четырёх цифр</p></div>
+    <div><h3>Поверх страницы</h3><div class="row"><button class="l-btn" type="button" data-open="drop">Диалог</button><button class="l-btn" type="button" id="say">Сообщение</button></div></div>
+  </div>
+</section>
+
+<section class="rules" aria-labelledby="h-rules">
+  <h2 id="h-rules">Правила</h2>
+  <div class="pair"><p>Содержимое гнезда не получает: иначе непонятно, что здесь кнопка</p>
+    <figure><figcaption>Так</figcaption><div class="card"><b>Отчёт за декабрь</b><span>12 страниц, PDF</span><button class="l-btn" type="button">Открыть</button></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="card"><span class="fake"><b>Отчёт за декабрь</b></span><span class="fake">12 страниц, PDF</span><button class="l-btn" type="button">Открыть</button></div></figure></div>
+  <div class="pair"><p>Главное действие на экране одно, остальные кнопки серые</p>
+    <figure><figcaption>Так</figcaption><div class="slots wide"><span class="l-btn main">Сохранить</span><span class="l-btn">Копия</span><span class="l-btn">Отмена</span></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="slots wide"><span class="l-btn main">Сохранить</span><span class="l-btn main">Копия</span><span class="l-btn main">Отмена</span></div></figure></div>
+  <div class="pair"><p>Недоступное лежит без гнезда, поэтому на него и не нажимают</p>
+    <figure><figcaption>Так</figcaption><div class="slots"><span class="l-off">10:00</span><label class="l-cell"><input type="radio" name="yes"><span>11:30</span></label><label class="l-cell"><input type="radio" name="yes" checked><span>13:00</span></label></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="slots"><span class="l-cell pale">10:00</span><label class="l-cell"><input type="radio" name="no"><span>11:30</span></label><label class="l-cell"><input type="radio" name="no" checked><span>13:00</span></label></div></figure></div>
+  <div class="pair"><p>Жёлтым горит только то, что идёт прямо сейчас</p>
+    <figure><figcaption>Так</figcaption><div class="slots"><span class="l-btn main">Сохранить</span><span class="l-tag live">Идёт запись</span></div></figure>
+    <figure data-no><figcaption>Не так</figcaption><div class="slots"><span class="l-btn live">Сохранить</span><span class="l-tag live">Новое</span></div></figure></div>
+</section>
+
+<section class="base" aria-labelledby="h-base">
+  <h2 id="h-base">Основа</h2>
+  <div class="tones" id="tones"></div>
+  <div class="face"><p style="font:600 40px/1.1 var(--font-sans);letter-spacing:-.015em">Заголовок экрана</p><p style="font:600 20px/1.25 var(--font-sans)">Заголовок раздела</p><p style="font-weight:500">Кнопка, подпись, строка списка</p><p>Обычный текст. Шрифт Rubik, три веса: 400, 500 и 600.</p><p style="font-size:13px;color:var(--dim)">Пояснение, размер файла, время</p></div>
+  <dl class="nums"><div><dt>Высота на компьютере</dt><dd>40</dd></div><div><dt>Высота на телефоне</dt><dd>48</dd></div><div><dt>Скругление гнезда</dt><dd>8</dd></div><div><dt>Скругление клавиши</dt><dd>5</dd></div><div><dt>Клавиша переезжает</dt><dd>190 мс</dd></div></dl>
+</section>
+</main>
+
+<dialog class="l-dialog" id="drop" closedby="any" aria-labelledby="drop-h"><form method="dialog"><h2 id="drop-h">Удалить файл?</h2><p id="drop-p">Он уйдёт в Корзину</p><div class="l-acts"><button class="l-btn bad" value="yes">Удалить</button><button class="l-btn" value="" autofocus>Оставить</button></div></form></dialog>
+<dialog class="l-dialog" id="leave" closedby="any" aria-labelledby="leave-h"><form method="dialog"><h2 id="leave-h">Выйти из аккаунта?</h2><p>Настройки останутся на этом телефоне</p><div class="l-acts"><button class="l-btn main" value="yes">Выйти</button><button class="l-btn" value="" autofocus>Остаться</button></div></form></dialog>
+<script src="kit/kockers.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

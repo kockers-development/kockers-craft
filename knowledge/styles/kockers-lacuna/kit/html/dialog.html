@@ -1,0 +1,8 @@
+<button type="button" class="l-btn" onclick="const d = document.getElementById('drop'); d.returnValue = ''; d.showModal()">Удалить файл</button>
+<dialog class="l-dialog" id="drop" closedby="any" aria-labelledby="drop-h">
+  <form method="dialog">
+    <h2 id="drop-h">Удалить файл?</h2>
+    <p>Он уйдёт в Корзину</p>
+    <div class="l-acts"><button class="l-btn bad" value="yes">Удалить</button><button class="l-btn" value="" autofocus>Оставить</button></div>
+  </form>
+</dialog>
