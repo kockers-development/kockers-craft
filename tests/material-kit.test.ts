@@ -108,6 +108,12 @@ describe("kit стиля material-3-expressive", () => {
     }
   });
 
+  it("ручка и дорожка ползунка едут от одного значения: свой переход у дорожки даёт отставание", () => {
+    const rules = read("kit/kockers.css").split("\n").filter((l) => /^\.m3-slider(\.m)?(::before|::after| > i)/.test(l));
+    assert.ok(rules.length >= 4);
+    for (const rule of rules) assert.doesNotMatch(rule, /transition/, rule.slice(0, 60));
+  });
+
   it("все переменные из CSS набора и книги объявлены", () => {
     const css = read("kit/tokens.css") + read("kit/shapes.css") + read("kit/kockers.css") + read("book/book.css");
     const known = new Set([...(css + read("book/index.html") + read("book/book.js") + read("kit/kockers.js")).matchAll(/(--[\w-]+)["']?\s*[:,{]/g)].map((m) => m[1]));

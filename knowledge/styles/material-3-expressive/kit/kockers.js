@@ -127,12 +127,13 @@
   let grip = null;
   on("pointerdown", (e) => {
     const box = e.button ? null : e.target.closest(".m3-slider"), input = box?.querySelector("input"); if (!input || input.matches(":disabled")) return;
-    e.preventDefault(); input.focus({ preventScroll: true }); box.setPointerCapture(e.pointerId); box.dataset.press = "";
-    grip = { box, input, id: e.pointerId, x: e.clientX, y: e.clientY, from: span(input).at, was: input.value, moved: false };
+    e.preventDefault(); input.focus({ preventScroll: true }); box.setPointerCapture(e.pointerId); box.dataset.press = box.dataset.hand = "";
+    grip = { box, input, id: e.pointerId, x: e.clientX, y: e.clientY, from: +getComputedStyle(box).getPropertyValue("--v"), was: input.value, moved: false };
   });
   on("pointermove", (e) => {
     if (!grip || e.pointerId !== grip.id) return; const dx = e.clientX - grip.x, need = e.pointerType === "mouse" ? 3 : Math.max(3, Math.abs(e.clientY - grip.y)); if (!grip.moved && Math.abs(dx) < need) return;
-    grip.moved = true; grip.box.dataset.drag = ""; const at = clamp(grip.from + dx / (grip.box.clientWidth - 16), 0, 1); put(grip.input, at); grip.box.style.setProperty("--v", at);
+    if (!grip.moved && e.pointerType !== "mouse") grip.x = e.clientX;
+    grip.moved = true; grip.box.dataset.drag = ""; const at = clamp(grip.from + (e.clientX - grip.x) / (grip.box.clientWidth - 16), 0, 1); put(grip.input, at); grip.box.style.setProperty("--v", at);
   });
   on("pointerup pointercancel", (e) => {
     if (!grip || e.pointerId !== grip.id) return; const { box, input, was, moved } = grip; grip = null; delete box.dataset.press; delete box.dataset.drag;
@@ -140,6 +141,7 @@
     slide(input); if (input.value !== was) input.dispatchEvent(new Event("change", { bubbles: true }));
   });
   on("touchmove", (e) => { if (grip?.moved && e.cancelable) e.preventDefault(); }, { passive: false });
+  on("keydown focusout", (e) => { if (!grip) e.target.closest?.(".m3-slider")?.removeAttribute("data-hand"); });
   on("input", (e) => { if (e.target.matches?.(".m3-slider input") && !grip?.moved) slide(e.target); });
   on("reset", (e) => setTimeout(() => e.target.querySelectorAll(".m3-slider input").forEach(slide)));
 

@@ -10498,6 +10498,7 @@ toast("\u041C\u0435\u0442\u043A\u0430 \u0443\u0431\u0440\u0430\u043D\u0430", { l
 @property --m3-press { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @property --m3-hover { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @property --v { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --grip { syntax: "<length>"; inherits: true; initial-value: 4px; }
 
 *, ::before, ::after { box-sizing: border-box; }
 :where(html) { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
@@ -10769,18 +10770,18 @@ kockers-progress .stop { fill: var(--m3-primary); }
 :is(.m3-switch, .m3-check, .m3-radio):disabled { opacity: .38; cursor: default; }
 .m3-option { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
 
-.m3-slider { --track: 16px; --out: 8px; --bar: 44px; --k: 4px; position: relative; display: block; height: 48px; --at: calc(8px + var(--v, 0) * (100% - 16px)); cursor: pointer; touch-action: pan-y; transition: --v var(--dur-spatial-fast) var(--ease-spatial-fast); }
+.m3-slider { --track: 16px; --out: 8px; --bar: 44px; --grip: 4px; position: relative; display: block; height: 48px; --at: calc(8px + var(--v, 0) * (100% - 16px)); cursor: pointer; touch-action: pan-y; transition: --v var(--dur-effects) var(--ease-effects), --grip var(--dur-spatial-fast) var(--ease-spatial-fast); }
 .m3-slider.m { --track: 40px; --out: 12px; --bar: 52px; height: 56px; }
 .m3-slider > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.m3-slider::before, .m3-slider::after { content: ""; position: absolute; top: calc(50% - var(--track) / 2); height: var(--track); transition: inset var(--dur-spatial-fast) var(--ease-spatial-fast); }
-.m3-slider::before { left: 0; right: calc(100% - var(--at) + var(--k) / 2 + 6px); border-radius: var(--out) 2px 2px var(--out); background: var(--m3-primary); }
-.m3-slider::after { right: 0; left: calc(var(--at) + var(--k) / 2 + 6px); border-radius: 2px var(--out) var(--out) 2px; background: radial-gradient(circle at calc(100% - 8px) 50%, var(--m3-on-secondary-container) 2px, transparent 2.5px) var(--m3-secondary-container); }
-.m3-slider > i { position: absolute; left: var(--at); top: calc(50% - var(--bar) / 2); width: var(--k); height: var(--bar); border-radius: 2px; background: var(--m3-primary); translate: -50% 0; transition: width var(--dur-spatial-fast) var(--ease-spatial-fast); pointer-events: none; }
+.m3-slider::before, .m3-slider::after { content: ""; position: absolute; top: calc(50% - var(--track) / 2); height: var(--track); }
+.m3-slider::before { left: 0; right: calc(100% - var(--at) + var(--grip) / 2 + 6px); border-radius: var(--out) 2px 2px var(--out); background: var(--m3-primary); }
+.m3-slider::after { right: 0; left: calc(var(--at) + var(--grip) / 2 + 6px); border-radius: 2px var(--out) var(--out) 2px; background: radial-gradient(circle at calc(100% - 8px) 50%, var(--m3-on-secondary-container) 2px, transparent 2.5px) var(--m3-secondary-container); }
+.m3-slider > i { position: absolute; left: var(--at); top: calc(50% - var(--bar) / 2); width: var(--grip); height: var(--bar); border-radius: 2px; background: var(--m3-primary); translate: -50% 0; pointer-events: none; }
 .m3-slider > output { position: absolute; left: var(--at); bottom: calc(100% + 4px); min-width: 48px; padding: 12px 16px; border-radius: 28px; background: var(--m3-inverse-surface); color: var(--m3-inverse-on-surface); font: 500 14px/20px var(--font-display); font-feature-settings: "tnum"; letter-spacing: .1px; text-align: center; white-space: nowrap; pointer-events: none; opacity: 0; translate: -50% 0; scale: .6; transform-origin: 50% 100%; transition: scale var(--dur-spatial-fast) var(--ease-spatial-fast), opacity var(--dur-effects-fast) var(--ease-effects-fast); }
-.m3-slider[data-press] { --k: 2px; }
-.m3-slider[data-drag] { transition: none; }
-.m3-slider[data-press] > output, .m3-slider:has(> input:focus-visible) > output { opacity: 1; scale: 1; }
-.m3-slider:has(> input:focus-visible) > i { outline: 3px solid var(--m3-secondary); outline-offset: 2px; }
+.m3-slider[data-press] { --grip: 2px; }
+.m3-slider[data-drag] { transition: --grip var(--dur-spatial-fast) var(--ease-spatial-fast); }
+.m3-slider[data-press] > output, .m3-slider:not([data-hand]):has(> input:focus-visible) > output { opacity: 1; scale: 1; }
+.m3-slider:not([data-hand]):has(> input:focus-visible) > i { outline: 3px solid var(--m3-secondary); outline-offset: 2px; }
 .m3-slider:has(> :disabled) { opacity: .38; cursor: default; }
 
 .m3-dialog, .m3-sheet { --plane: var(--m3-surface-container-high); padding: 24px; border: 0; background: var(--plane); color: var(--m3-on-surface-variant); box-shadow: var(--sh-3); overscroll-behavior: contain; }
@@ -10816,7 +10817,7 @@ kockers-progress .stop { fill: var(--m3-primary); }
 .m3-empty > b { color: var(--m3-on-surface); font: 400 22px/28px var(--font-display); letter-spacing: 0; }
 .m3-empty > .m3-btn { margin-top: 8px; }
 
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-effects-slow); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-effects-fast); }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { transition-duration: 0s !important; transition-delay: 0s !important; }
   .m3-loader, .m3-loader::before { animation: none; }
@@ -10967,12 +10968,13 @@ kockers-progress .stop { fill: var(--m3-primary); }
   let grip = null;
   on("pointerdown", (e) => {
     const box = e.button ? null : e.target.closest(".m3-slider"), input = box?.querySelector("input"); if (!input || input.matches(":disabled")) return;
-    e.preventDefault(); input.focus({ preventScroll: true }); box.setPointerCapture(e.pointerId); box.dataset.press = "";
-    grip = { box, input, id: e.pointerId, x: e.clientX, y: e.clientY, from: span(input).at, was: input.value, moved: false };
+    e.preventDefault(); input.focus({ preventScroll: true }); box.setPointerCapture(e.pointerId); box.dataset.press = box.dataset.hand = "";
+    grip = { box, input, id: e.pointerId, x: e.clientX, y: e.clientY, from: +getComputedStyle(box).getPropertyValue("--v"), was: input.value, moved: false };
   });
   on("pointermove", (e) => {
     if (!grip || e.pointerId !== grip.id) return; const dx = e.clientX - grip.x, need = e.pointerType === "mouse" ? 3 : Math.max(3, Math.abs(e.clientY - grip.y)); if (!grip.moved && Math.abs(dx) < need) return;
-    grip.moved = true; grip.box.dataset.drag = ""; const at = clamp(grip.from + dx / (grip.box.clientWidth - 16), 0, 1); put(grip.input, at); grip.box.style.setProperty("--v", at);
+    if (!grip.moved && e.pointerType !== "mouse") grip.x = e.clientX;
+    grip.moved = true; grip.box.dataset.drag = ""; const at = clamp(grip.from + (e.clientX - grip.x) / (grip.box.clientWidth - 16), 0, 1); put(grip.input, at); grip.box.style.setProperty("--v", at);
   });
   on("pointerup pointercancel", (e) => {
     if (!grip || e.pointerId !== grip.id) return; const { box, input, was, moved } = grip; grip = null; delete box.dataset.press; delete box.dataset.drag;
@@ -10980,6 +10982,7 @@ kockers-progress .stop { fill: var(--m3-primary); }
     slide(input); if (input.value !== was) input.dispatchEvent(new Event("change", { bubbles: true }));
   });
   on("touchmove", (e) => { if (grip?.moved && e.cancelable) e.preventDefault(); }, { passive: false });
+  on("keydown focusout", (e) => { if (!grip) e.target.closest?.(".m3-slider")?.removeAttribute("data-hand"); });
   on("input", (e) => { if (e.target.matches?.(".m3-slider input") && !grip?.moved) slide(e.target); });
   on("reset", (e) => setTimeout(() => e.target.querySelectorAll(".m3-slider input").forEach(slide)));
 
