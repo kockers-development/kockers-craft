@@ -2,7 +2,7 @@
   "id": "material-3-expressive",
   "name": "Material 3 Expressive",
   "tagline": "Дизайн-система Google: кнопка меняет форму под пальцем, загрузка идёт волной, а вся палитра растёт из одного цвета.",
-  "status": "draft",
+  "status": "stable",
   "author": "Google Material Design, редакция kockers-development",
   "law": "Форма отвечает на действие",
   "boundary": "Форму меняет то, что нажали, выбрали или ждут. Таблицы, длинный текст и меняющиеся числа стоят на месте, цвет меняется без перелёта.",

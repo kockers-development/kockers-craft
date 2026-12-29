@@ -1,6 +1,6 @@
 {
   "version": "2.6.0",
-  "builtAt": "2026-12-29T07:56:10.949Z",
+  "builtAt": "2026-12-29T07:58:24.244Z",
   "counts": {
     "total": 66,
     "byKind": {
@@ -4311,7 +4311,7 @@
       "id": "material-3-expressive",
       "name": "Material 3 Expressive",
       "tagline": "Дизайн-система Google: кнопка меняет форму под пальцем, загрузка идёт волной, а вся палитра растёт из одного цвета.",
-      "status": "draft",
+      "status": "stable",
       "author": "Google Material Design, редакция kockers-development",
       "bestFor": [
         "Приложения для Android и их веб-версии: почта, заметки, плеер, таймер, умный дом",
