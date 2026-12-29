@@ -45,8 +45,13 @@
     var a11y = label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"';
     return '<svg class="t-ic" width="' + s + '" height="' + s + '" viewBox="0 0 24 24"' + a11y + ">" + body + "</svg>";
   }
+  function whole(scan) {
+    scan();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan, { once: true });
+  }
   function mountIcons(scope) {
-    (scope || document).querySelectorAll("i[data-icon]").forEach(function (el) {
+    if (!scope) { whole(function () { mountIcons(document); }); return; }
+    scope.querySelectorAll("i[data-icon]").forEach(function (el) {
       var tmp = document.createElement("span");
       tmp.innerHTML = icon(el.dataset.icon, +el.dataset.size || 16, el.getAttribute("aria-label"));
       var svg = tmp.firstChild;
@@ -434,7 +439,7 @@
   };
   var handOn = false, ate = false;
   function hand() {
-    document.querySelectorAll(".t-slider input").forEach(slide);
+    whole(function () { document.querySelectorAll(".t-slider input").forEach(slide); });
     if (handOn) return;
     handOn = true;
     root.setAttribute("data-hand", "");

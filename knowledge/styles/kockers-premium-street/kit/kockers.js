@@ -51,8 +51,13 @@
     var a11y = label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"';
     return '<svg class="t-ic' + (s === 16 ? " s16" : s === 24 ? " s24" : "") + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24"' + a11y + '><g fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">' + body + "</g></svg>";
   }
+  function whole(scan) {
+    scan();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan, { once: true });
+  }
   function mountIcons(scope) {
-    each((scope || document).querySelectorAll("i[data-icon]"), function (el) {
+    if (!scope) { whole(function () { mountIcons(document); }); return; }
+    each(scope.querySelectorAll("i[data-icon]"), function (el) {
       var tmp = document.createElement("span");
       tmp.innerHTML = icon(el.dataset.icon, +el.dataset.size || 20, el.getAttribute("aria-label"));
       var svg = tmp.firstChild;
@@ -187,7 +192,8 @@
   }
   var mineOn = false;
   function mine(scope) {
-    each((scope || document).querySelectorAll(OWN), function (input) { factory(input, true); });
+    if (!scope) { whole(function () { mine(document); }); return; }
+    each(scope.querySelectorAll(OWN), function (input) { factory(input, true); });
     refresh(scope, true);
     if (mineOn) return;
     mineOn = true;

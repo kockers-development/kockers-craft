@@ -27,7 +27,6 @@ let selectedTier = kits[0]?.tiers[0]?.id ?? "";
 const OVERLAY_EXTRAS: Record<string, { needs: RegExp; before?: string; after?: string }> = {
   dialog: {
     needs: /editDialog/,
-    before: '<button type="button" class="t-btn p" onclick="editDialog.open()">Открыть диалог</button>',
     after: "<script>editDialog.open();</script>",
   },
   sheet: {

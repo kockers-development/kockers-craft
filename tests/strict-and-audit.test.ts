@@ -148,6 +148,7 @@ describe("craft audit", { skip: browser ? false : "нет Edge/Chrome/Chromium" 
   let server: http.Server;
   let base = "";
   const outRoot = fs.mkdtempSync(path.join(os.tmpdir(), "kc-audit-shots-"));
+  process.env.TEMP = process.env.TMP = process.env.TMPDIR = outRoot;
   const types: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
   before(async () => {
