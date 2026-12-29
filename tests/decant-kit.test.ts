@@ -79,6 +79,20 @@ describe("kit стиля kockers-decant", () => {
     }
   });
 
+  it("у каждого компонента есть React-версия: классы, функции и импорты существуют", () => {
+    const registry = loadKitRegistry(ROOT, STYLE);
+    const css = read("kit/kockers.css");
+    const js = ["kockers.js", "decant.js", "law.js"].map((f) => read(`kit/${f}`)).join("\n");
+    for (const c of registry.components) {
+      const src = c.react!.files.map((f) => read(`kit/${f}`)).join("\n");
+      for (const [, cls] of src.matchAll(/["\s`](d-[a-z]+)\b/g)) assert.ok(css.includes(`.${cls}`), `${c.name}: ${cls}`);
+      for (const [, fn] of src.matchAll(/window\.Law\.(\w+)/g)) assert.match(js, new RegExp(`window\\.Law = \\{[^}]*\\b${fn}\\b`), `${c.name}: ${fn}`);
+      for (const [, name] of src.matchAll(/from "\.\/(\w+)"/g)) assert.ok(c.react!.registryDeps.includes(name.toLowerCase()), `${c.name}: импорт ./${name} не в registryDeps`);
+      assert.equal(/@base-ui\/react/.test(src), c.react!.peerDependencies.includes("@base-ui/react"), `${c.name}: peer @base-ui/react`);
+      assert.ok(c.usage.split("\n").length <= 10, `${c.name}: пример длиннее 10 строк`);
+    }
+  });
+
   it("все переменные из CSS набора и книги объявлены", () => {
     const css = read("kit/tokens.css") + read("kit/kockers.css") + read("book/book.css");
     const known = new Set([...(css + read("book/index.html") + read("book/book.js") + read("kit/law.js") + read("kit/decant.js")).matchAll(/(--[\w-]+)["']?\s*[:,]/g)].map((m) => m[1]));

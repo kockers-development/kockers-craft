@@ -383,18 +383,19 @@
     const all = () => [...list.querySelectorAll('[role="menuitem"]')], lit = (el) => { box.querySelectorAll("[data-lit]").forEach((e) => e !== el && e.removeAttribute("data-lit")); el.setAttribute("data-lit", ""); };
     const pool = box.closest("kockers-pool"), card = Object.assign(document.createElement("span"), { className: "d-menu__card", hidden: true }); list.before(card); lit(btn);
     const turn = swing(() => [card, list].map((e) => e.animate([{ clipPath: box.dataset.up === undefined ? "inset(0 0 100% 0 round 34px)" : "inset(100% 0 0 0 round 34px)" }, { clipPath: "inset(0 0 0 0 round 34px)" }], { duration: 380, easing: soft, fill: "both" }))), isOpen = () => btn.getAttribute("aria-expanded") === "true"; let away;
-    const pick = (i) => { i.focus({ preventScroll: true }); lit(i); };
+    const pick = (i) => { i.focus({ preventScroll: true }); lit(i); }, fit = () => { if (!list.hidden) card.style.cssText = `width:${list.offsetWidth}px;height:${list.offsetHeight}px;left:${list.offsetLeft}px;top:${list.offsetTop}px`; };
     const open = (i = 0) => {
       const items = all(); if (!items.length) return; btn.setAttribute("aria-expanded", "true"); pool?.setAttribute("data-open", "");
-      if (list.hidden) { list.hidden = card.hidden = false; box.removeAttribute("data-up"); const r = list.getBoundingClientRect(); box.toggleAttribute("data-up", r.bottom > innerHeight - 8 && btn.getBoundingClientRect().top - r.height - 18 > 0); card.style.cssText = `width:${list.offsetWidth}px;height:${list.offsetHeight}px;left:${list.offsetLeft}px;top:${list.offsetTop}px`; }
+      if (list.hidden) { list.hidden = card.hidden = false; box.removeAttribute("data-up"); const r = list.getBoundingClientRect(); box.toggleAttribute("data-up", r.bottom > innerHeight - 8 && btn.getBoundingClientRect().top - r.height - 18 > 0); fit(); }
       turn(true); pick(items.at(i)); away?.abort(); away = new AbortController(); addEventListener("pointerdown", (e) => { if (!box.contains(e.target)) close(false); }, { signal: away.signal });
     };
     const close = (back = true) => { if (!isOpen()) return; away.abort(); btn.setAttribute("aria-expanded", "false"); lit(btn); if (back) btn.focus({ preventScroll: true }); turn(false, () => { list.hidden = card.hidden = true; pool?.removeAttribute("data-open"); }); };
+    new ResizeObserver(fit).observe(list);
     btn.addEventListener("click", () => (isOpen() ? close() : open()));
     btn.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(e.key === "ArrowUp" ? -1 : 0); } });
     list.addEventListener("pointermove", (e) => { const i = e.target.closest('[role="menuitem"]'); if (i && isOpen() && i !== document.activeElement) pick(i); });
     list.addEventListener("mousedown", (e) => { if (!isOpen()) e.preventDefault(); });
-    list.addEventListener("click", (e) => { const i = e.target.closest('[role="menuitem"]'); if (!i || !isOpen()) return; close(); box.dispatchEvent(new CustomEvent("choose", { bubbles: true, detail: i.textContent.trim() })); });
+    list.addEventListener("click", (e) => { const i = e.target.closest('[role="menuitem"]'); if (!i || !isOpen()) return; close(); i.dispatchEvent(new CustomEvent("choose", { bubbles: true, detail: i.textContent.trim() })); });
     list.addEventListener("keydown", (e) => {
       const items = all(), n = items.indexOf(document.activeElement), to = { ArrowDown: n + 1, ArrowUp: n - 1, Home: 0, End: items.length - 1 }[e.key];
       if (to !== undefined) { e.preventDefault(); pick(items[(to + items.length) % items.length]); }
@@ -405,7 +406,7 @@
   const dialog = (el) => {
     let from, closing = null;
     const turn = swing(() => {
-      const d = el.getBoundingClientRect(), b = from?.isConnected ? from.getBoundingClientRect() : d, x = b.left + b.width / 2 - d.left - d.width / 2, y = b.top + b.height / 2 - d.top - d.height / 2;
+      const d = el.getBoundingClientRect(), b = from?.isConnected && from !== document.body ? from.getBoundingClientRect() : d, x = b.left + b.width / 2 - d.left - d.width / 2, y = b.top + b.height / 2 - d.top - d.height / 2;
       const ix = Math.max(0, (d.width - b.width) / 2), iy = Math.max(0, (d.height - b.height) / 2), o = { duration: 460, fill: "both" };
       return [
         el.animate([{ transform: `translate(${x}px,${y}px)`, clipPath: `inset(${iy}px ${ix}px round 26px)` }, { transform: "none", clipPath: "inset(0px 0px round 36px)" }], { ...o, easing: soft }),
@@ -414,11 +415,11 @@
       ];
     });
     const api = {
-      open(btn) { if (el.open) return; from = btn || document.activeElement; el.showModal(); turn(true); },
+      open(btn) { if (el.open && !closing) return; closing = null; if (!el.open) { from = btn || document.activeElement; el.showModal(); } turn(true); },
       close(v) { if (!el.open) return Promise.resolve(); return (closing ??= new Promise((done) => turn(false, () => { closing = null; el.close(v); from?.focus({ preventScroll: true }); done(); }))); }
     };
-    el.addEventListener("cancel", (e) => { e.preventDefault(); api.close(""); });
-    el.addEventListener("click", (e) => { const v = e.target.closest("[data-close]"); if (v) api.close(v.value || ""); });
+    el.addEventListener("cancel", (e) => { if (e.target !== el) return; e.preventDefault(); api.close(""); });
+    el.addEventListener("click", (e) => { const v = e.target.closest("[data-close]"); if (v?.closest("dialog") === el) api.close(v.value || ""); });
     return api;
   };
 

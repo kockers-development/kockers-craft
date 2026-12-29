@@ -9,23 +9,33 @@
       "<script src=\"{dir}/decant.js\"></script>",
       "<script src=\"{dir}/law.js\"></script>"
     ],
-    "react": [],
-    "tailwind": ["@import \"tailwindcss\";", "@import \"{dir}/tailwind.css\";", "@import \"{dir}/kockers.css\";"]
+    "react": [
+      "import \"{dir}/tokens.css\";",
+      "import \"{dir}/kockers.css\";",
+      "import \"{dir}/kockers.js\";",
+      "import \"{dir}/decant.js\";",
+      "import \"{dir}/law.js\";"
+    ],
+    "tailwind": [
+      "@import \"tailwindcss\";",
+      "@import \"{dir}/tailwind.css\";",
+      "@import \"{dir}/kockers.css\";"
+    ]
   },
   "components": [
-    { "name": "tray", "title": "Tray", "html": "html/tray.html", "docs": "docs/components/Tray.md", "usage": "<kockers-pool><kockers-tray>…</kockers-tray></kockers-pool>\ntray.addEventListener(\"pour\", (e) => save(tray.values));" },
-    { "name": "pool", "title": "Pool", "html": "html/pool.html", "docs": "docs/components/Pool.md", "usage": "<kockers-pool><div data-body>…</div></kockers-pool>" },
-    { "name": "line", "title": "Line", "html": "html/line.html", "docs": "docs/components/Line.md", "usage": "<h1><kockers-line>Три сосуда, один объём</kockers-line></h1>" },
-    { "name": "split", "title": "Split", "html": "html/split.html", "docs": "docs/components/Split.md", "usage": "<div class=\"d-split\"><i data-body></i><i data-body></i><input type=\"range\"></div>" },
-    { "name": "progress", "title": "Progress", "html": "html/progress.html", "docs": "docs/components/Progress.md", "usage": "bar.value = 64;\nbar.closest(\".d-split\").paint();" },
-    { "name": "button", "title": "Button", "html": "html/button.html", "docs": "docs/components/Button.md", "usage": "<button class=\"d-btn\" data-body>Перелить час</button>" },
-    { "name": "tabs", "title": "Tabs", "html": "html/tabs.html", "docs": "docs/components/Tabs.md", "usage": "Kockers.tabs(document.querySelector(\"[data-tabs]\"));" },
-    { "name": "menu", "title": "Menu", "html": "html/menu.html", "docs": "docs/components/Menu.md", "usage": "box.addEventListener(\"choose\", (e) => run(e.detail));" },
-    { "name": "toggle", "title": "Toggle", "html": "html/toggle.html", "docs": "docs/components/Toggle.md", "usage": "<span class=\"d-switch\"><input type=\"checkbox\" role=\"switch\"><i data-body=\"spring\"></i></span>" },
-    { "name": "choice", "title": "Choice", "html": "html/choice.html", "docs": "docs/components/Choice.md", "usage": "<label class=\"d-pick\"><input type=\"radio\" name=\"days\">Каждый день</label>" },
-    { "name": "field", "title": "Field", "html": "html/field.html", "docs": "docs/components/Field.md", "usage": "<div class=\"d-field\"><label for=\"deal\">Новое дело</label><input class=\"d-input\" id=\"deal\"></div>" },
-    { "name": "table", "title": "Table", "html": "html/table.html", "docs": "docs/components/Table.md", "usage": "<table class=\"d-table\">…<tfoot><tr><th>Итого</th><td>24</td></tr></tfoot></table>" },
-    { "name": "dialog", "title": "Dialog", "html": "html/dialog.html", "docs": "docs/components/Dialog.md", "usage": "const lack = Law.dialog(document.querySelector(\"dialog\"));\nlack.open(button);" },
-    { "name": "toast", "title": "Toast", "html": "html/toast.html", "docs": "docs/components/Toast.md", "usage": "Law.toast({ text: \"Час ушёл из телефона в книгу\", undo: () => tray.pour(d.to, d.from, d.amount, true) });" }
+    {"name": "tray", "title": "Tray", "html": "html/tray.html", "docs": "docs/components/Tray.md", "react": {"files": ["react/Tray.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "const tray = useRef<TrayElement>(null);\n<Tray ref={tray} label=\"Часы по делам\" onPour={(p) => { setHours(p.values); if (!p.back) toast({ text: p.text, quiet: true, undo: () => tray.current?.undo() }); }}\n  parts={[{ key: \"work\", name: \"Работа\", out: \"работы\", in: \"работу\", value: hours.work }, { key: \"book\", name: \"Книга\", out: \"книги\", in: \"книгу\", value: hours.book }]} />"},
+    {"name": "pool", "title": "Pool", "html": "html/pool.html", "docs": "docs/components/Pool.md", "react": {"files": ["react/Pool.tsx"], "registryDeps": [], "peerDependencies": []}, "usage": "<Pool capillary={22}><div data-body=\"\" style={{ width: 200, height: 120, borderRadius: 50 }}>4 часа</div></Pool>"},
+    {"name": "line", "title": "Line", "html": "html/line.html", "docs": "docs/components/Line.md", "react": {"files": ["react/Line.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<h1><Line>Три сосуда,</Line><Line>один объём</Line></h1>"},
+    {"name": "split", "title": "Split", "html": "html/split.html", "docs": "docs/components/Split.md", "react": {"files": ["react/Split.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Split label=\"Работа и телефон, всего 10 часов\" max={10} value={work} onChange={setWork} valueText={(v) => `Работа ${v}, телефон ${10 - v}`} />"},
+    {"name": "progress", "title": "Progress", "html": "html/progress.html", "docs": "docs/components/Progress.md", "react": {"files": ["react/Progress.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Progress label=\"Перенос снимков\" value={64}>Осталось 1,2 ГБ</Progress>"},
+    {"name": "button", "title": "Button", "html": "html/button.html", "docs": "docs/components/Button.md", "react": {"files": ["react/Button.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Button main onClick={pour}>Перелить час</Button>\n<Button>Отменить</Button>"},
+    {"name": "tabs", "title": "Tabs", "html": "html/tabs.html", "docs": "docs/components/Tabs.md", "react": {"files": ["react/Tabs.tsx"], "registryDeps": ["pool"], "peerDependencies": ["@base-ui/react"]}, "usage": "<Tabs label=\"Период\" items={[{ value: \"day\", label: \"День\", content: \"Осталось 17 часов\" }, { value: \"week\", label: \"Неделя\", content: \"Осталось 89 часов\" }]} />"},
+    {"name": "menu", "title": "Menu", "html": "html/menu.html", "docs": "docs/components/Menu.md", "react": {"files": ["react/Menu.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Menu label=\"Ещё\" items={[{ label: \"Повторить завтра\", onSelect: repeat }, { label: \"Разделить пополам\", onSelect: halve }]} />"},
+    {"name": "toggle", "title": "Toggle", "html": "html/toggle.html", "docs": "docs/components/Toggle.md", "react": {"files": ["react/Toggle.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Toggle label=\"Не беспокоить ночью\" hint=\"С 23:00 до 7:00\" checked={quiet} onChange={setQuiet} />"},
+    {"name": "choice", "title": "Choice", "html": "html/choice.html", "docs": "docs/components/Choice.md", "react": {"files": ["react/Choice.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<RadioGroup label=\"Когда повторять\" value={days} onChange={setDays}\n  options={[{ value: \"all\", label: \"Каждый день\" }, { value: \"work\", label: \"Только по будням\" }]} />\n<Checkbox checked={remind} onChange={setRemind}>Напоминать за час</Checkbox>"},
+    {"name": "field", "title": "Field", "html": "html/field.html", "docs": "docs/components/Field.md", "react": {"files": ["react/Field.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Field label=\"Новое дело\" hint=\"Например, «Плавание»\" value={name} onChange={(e) => setName(e.target.value)} />\n<TextArea label=\"Заметка к дню\" maxLength={140} value={memo} onChange={(e) => setMemo(e.target.value)} />"},
+    {"name": "table", "title": "Table", "html": "html/table.html", "docs": "docs/components/Table.md", "react": {"files": ["react/Table.tsx"], "registryDeps": [], "peerDependencies": []}, "usage": "<Table rows={[{ name: \"Работа\", was: 8, now: 7 }, { name: \"Книга\", was: 2, now: 3 }]} />"},
+    {"name": "dialog", "title": "Dialog", "html": "html/dialog.html", "docs": "docs/components/Dialog.md", "react": {"files": ["react/Dialog.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "<Button main onClick={() => setAsk(true)}>Добавить 2 часа сна</Button>\n<Dialog open={ask} title=\"Не хватает двух часов. Откуда взять?\" onClose={(v) => { setAsk(false); if (v === \"ok\") pour(from, \"sleep\", 2); }}\n  actions={<><Button main data-close value=\"ok\">Перелить 2 часа</Button><Button data-close value=\"\">Оставить как есть</Button></>}>\n  <RadioGroup label=\"Источник\" value={from} onChange={setFrom} options={sources} />\n</Dialog>"},
+    {"name": "toast", "title": "Toast", "html": "html/toast.html", "docs": "docs/components/Toast.md", "react": {"files": ["react/Toast.tsx"], "registryDeps": ["pool"], "peerDependencies": []}, "usage": "toast({ text: \"Час ушёл из телефона в книгу\", undo: () => tray.current?.undo() });"}
   ]
 }
