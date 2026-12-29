@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/Node.js-22.4%2B-5fc98a?style=flat-square" alt="Node.js 22.4+" />
     <img src="https://img.shields.io/badge/license-MIT-a8a8af?style=flat-square" alt="MIT License" />
   </p>
-  <img src="assets/screenshot.png" width="900" alt="Дашборд Kockers Craft: поиск по базе знаний и карточки" />
+  <img src="assets/screenshot.png" width="900" alt="Дашборд Kockers Craft: полка стилей с обложками" />
 </div>
 
 ---
@@ -27,8 +27,20 @@
   - `ru-text/` — русский текст интерфейса, типографика, ошибки и пустые состояния;
   - `engineering-qa/` — проверка через CDP, автотесты без подгонки, гигиена Git и релизов.
 - **`knowledge/checklists/`** — сводные чеклисты старта и сдачи по платформам.
-- **`knowledge/styles/`** — стили дизайна (`kockers-soft-minimal`, `kockers-premium-street`, `kockers-decant`, `kockers-lacuna`, `material-3-expressive`) с `style.json`, `GUIDE.md`, `tokens.json` и `kit/tokens.css`. У каждого есть закон, его граница, обложка и живая книга, она открывается в дашборде.
+- **`knowledge/styles/`** — стили дизайна с `style.json`, `GUIDE.md`, `tokens.json` и набором компонентов. Список — в разделе «[Стили](#стили)».
 - **`knowledge/projects.json`** — общий реестр проектов организации `kockers-development` с режимами защиты и применения дизайна.
+
+## Стили
+
+У каждого стиля есть закон — одна фраза, из которой выводятся цвет, форма и движение, — и граница, за которой он не действует. Обложка и книга с живыми экранами открываются в дашборде: `craft ui` → «Стили».
+
+| Стиль | Закон | Стеки набора |
+|---|---|---|
+| `kockers-decant` | Прибавить можно, только убавив | HTML, React |
+| `kockers-lacuna` | Всё, что нажимается, сидит в гнезде | HTML |
+| `kockers-premium-street` | Общее напечатано, твоё наклеено | HTML, React |
+| `kockers-soft-minimal` | Громко только то, что ждёт тебя | HTML, React, Compose |
+| `material-3-expressive` | Форма отвечает на действие | HTML, Compose |
 
 ## Установка
 
